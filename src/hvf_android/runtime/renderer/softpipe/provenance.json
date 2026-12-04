@@ -1,0 +1,277 @@
+{
+  "profile": "mesa-cpu-dualabi-v2",
+  "mesa": {
+    "version": "22.3.7",
+    "source": "https://archive.mesa3d.org/older-versions/22.x/mesa-22.3.7.tar.xz",
+    "sha256": "894ce2f4a1c2e76177cdd2284620192d0da3066b243eec2fbb1d7cf37f13042c",
+    "llvm": {
+      "aarch64": "15.0.7",
+      "armv7": false
+    },
+    "compatibility": [
+      "DRI software frontend only; DRM/DRI2 kernel frontend disabled",
+      "NDK __ANDROID__ disables unavailable Expat XML config parser",
+      "optional atrace requires actual cutils header",
+      "private GL dispatch DSO named mbglapi.so to preserve installed loader ABI"
+    ],
+    "compatibility_source_hashes": [
+      {
+        "path": "meson.build",
+        "sha256": "b9318d87697287d70cc57228b1efbc897e1081523ed17ba44757cda9740a5bac"
+      },
+      {
+        "path": "src/mapi/shared-glapi/meson.build",
+        "sha256": "31822896f9c9b6848878769ed98988138f314dd28487244e7d6139805485ff30"
+      },
+      {
+        "path": "src/util/xmlconfig.h",
+        "sha256": "491f1c6bb2a6e605eee37cc1650d57293911fad42a8aef53be82722ec3e68074"
+      },
+      {
+        "path": "src/util/perf/cpu_trace.h",
+        "sha256": "317f5c8cf8b4df0de54f4a24c0bc29a990453b7bd71f5b6b4888284e656c167d"
+      }
+    ]
+  },
+  "ndk": {
+    "version": "r26d",
+    "source": "https://dl.google.com/android/repository/android-ndk-r26d-linux.zip",
+    "sha256": "eefeafe7ccf177de7cc57158da585e7af119bb7504a63604ad719e4b2a328b54"
+  },
+  "wrapper_source_sha256": "d6ee8959d32e52c122503d0ef657ee7c5c0be33c5629f6822dd3533f794643f6",
+  "files": {
+    "aarch64/mbgles1.so": {
+      "bytes": 27272,
+      "sha256": "f3c14ea7103f19140e75f0e5df955b4eed940d8aa67444efd1de4842c806b5d5",
+      "needed": [
+        "mbglapi.so",
+        "libc.so"
+      ]
+    },
+    "aarch64/swrast_dri.so": {
+      "bytes": 11595696,
+      "sha256": "5f0f3e981c21cce470f9af0c30f7beaf6420d503de95f4a4dd11acaba15fe5bd",
+      "needed": [
+        "mbglapi.so",
+        "libLLVM-15.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so",
+        "libdl.so"
+      ]
+    },
+    "aarch64/mbegl.so": {
+      "bytes": 353432,
+      "sha256": "499135e116860b8ea55d2a7b868a5c8c79f09b85851521b442a6e860bf0393c4",
+      "needed": [
+        "mbglapi.so",
+        "libm.so",
+        "libc.so",
+        "libdl.so"
+      ]
+    },
+    "aarch64/libc++_shared.so": {
+      "bytes": 1822720,
+      "sha256": "8dfbd800f0d4b8ff2b664b0e5012a4a5f08794668dccfaa29b8b1c2cdcdc18b3",
+      "needed": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    "aarch64/mbgles2.so": {
+      "bytes": 63976,
+      "sha256": "7cd6c8a9209056a539d033c3f874f421bea83473ac259ff772ce38213d66bcd0",
+      "needed": [
+        "mbglapi.so",
+        "libc.so"
+      ]
+    },
+    "aarch64/mbglapi.so": {
+      "bytes": 403496,
+      "sha256": "9bbabbd367671fbf167fd400adf56f09ce047515f328f5113ee50c4aa98375ab",
+      "needed": [
+        "libc.so"
+      ]
+    },
+    "aarch64/libGLES_meb.so": {
+      "bytes": 146760,
+      "sha256": "249c3e99d90503169515bf2c8d16e780f82fed15f84f276801d784283b18a795",
+      "needed": [
+        "libc.so",
+        "libdl.so"
+      ]
+    },
+    "armv7/mbgles1.so": {
+      "bytes": 21724,
+      "sha256": "47642a0f5daa4db89ba71cfd8d7d3a21040400b93f1cfa8ac75afb6dda264a90",
+      "needed": [
+        "mbglapi.so",
+        "libc.so"
+      ]
+    },
+    "armv7/swrast_dri.so": {
+      "bytes": 10189936,
+      "sha256": "3b467ccfd5df2a361eec61da8dc491acfdd922b6092f3a8da015b85ad02ff6e2",
+      "needed": [
+        "mbglapi.so",
+        "libm.so",
+        "libc++_shared.so",
+        "libc.so",
+        "libdl.so"
+      ]
+    },
+    "armv7/mbegl.so": {
+      "bytes": 338296,
+      "sha256": "6036b1b860dbb83e188bb6d240e2f92b84ade1b1a28aea4f132125bf99ff87c3",
+      "needed": [
+        "mbglapi.so",
+        "libm.so",
+        "libc.so",
+        "libdl.so"
+      ]
+    },
+    "armv7/libc++_shared.so": {
+      "bytes": 1331388,
+      "sha256": "5ce66185949f0a078b67f4f76e34bd5e342877f927ea91561eba28c61c2a51e2",
+      "needed": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    "armv7/mbgles2.so": {
+      "bytes": 52764,
+      "sha256": "ddafb71359937bc2111787cb4ea3da04f1e4edd97371f44db9dee5c3c39683dd",
+      "needed": [
+        "mbglapi.so",
+        "libc.so"
+      ]
+    },
+    "armv7/mbglapi.so": {
+      "bytes": 268772,
+      "sha256": "5faaac6059b73503e2922b5cbb8aa5c04bee228db13fe95c20a245940fce9bf7",
+      "needed": [
+        "libc.so"
+      ]
+    },
+    "armv7/libGLES_meb.so": {
+      "bytes": 881216,
+      "sha256": "b697fe0dc97738302bfd5998f8f68b1be111e28d40b2abf49769e6ea92f2b0a5",
+      "needed": [
+        "libc.so",
+        "libdl.so"
+      ]
+    },
+    "aarch64/libLLVM-15.so": {
+      "bytes": 45422376,
+      "sha256": "c1a5e09d564624b12dcb3aa98e6a3679d5f69817a8d4ff6ae40e3ec18ea9c1d8",
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "libm.so",
+        "libc++_shared.so"
+      ]
+    },
+    "aarch64/mbforward.so": {
+      "bytes": 959784,
+      "sha256": "973113dea40dcd66eb1bec3f0493d1cf397b87bff68f95a40919b4dd46986585",
+      "needed": [
+        "libc.so"
+      ]
+    }
+  },
+  "wrapper_build": {
+    "compiler": "Zig 0.15.2 / Clang 20.1.2",
+    "ndk_header_range_source": "https://dl.google.com/android/repository/android-ndk-r26d-linux.zip",
+    "native_tls": true,
+    "damage_swap": "KHR and EXT route through native ANativeWindow queue",
+    "symbolic": true,
+    "runpath": "$ORIGIN/meb",
+    "original_loader_contract_preserved": true,
+    "pixel_transfer": "ES3 pack/unpack row length, skips and PBO isolated; source read framebuffer selected; caller GL state restored; ES2-only state preserved",
+    "window_surface_resize": "Stable native window handles; pbuffer resize/query; current draw/read preserved; draw-surface pixels copied before dequeue resize; next resized frame redrawn",
+    "native_error_receipts": "Original liblog __android_log_write resolved dynamically; actual swap stage/rc/geometry; original linked loader dependencies preserved",
+    "fork_selection": "backend choice at actual eglInitialize, not zygote library preload",
+    "external_texture_defaults": "First external-native-texture bind initializes GL_LINEAR and CLAMP_TO_EDGE in original PID/share group; subsequent caller sampler state retained; deletion releases namespace state",
+    "RGBA_copy": "whole native RGBA rows; original stride, vertical window flip and mapper lock/unlock retained",
+    "pixel_transfer_query": "five transfer states in one host request; fallback to individual queries on non-forward backend"
+  },
+  "native_image_row_origin": {
+    "source_sha256": "172ae16519200d2235dd4dd3172a64810a5b978dc7bdf3c7ae4c53240b6f9196",
+    "read_buffer": "native top-first to GL bottom-first",
+    "write_buffer": "GL bottom-first to native top-first",
+    "same_input_BMR": [
+      2,
+      0,
+      2
+    ],
+    "formats": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "stride_padding_preserved": true,
+    "active_guest_not_replaced_until_controlled_deployment": true
+  },
+  "config_selection": {
+    "source_sha256": "f97b830522ebc99a51b87d09dc95e7e65dd3b8cd104ead690c1c7d02c90839b5",
+    "default_surface_type": "implicit WINDOW_BIT selects real backend PBUFFER_BIT, DONT_CARE preserved",
+    "recordable": "all software configs non-recordable; true selects zero, false or DONT_CARE selects validated backend configs",
+    "same_input_native_successful_contexts": [
+      0,
+      3,
+      0
+    ],
+    "same_input_native_BMR": [
+      2,
+      0,
+      2
+    ],
+    "proc_address_consistent": true
+  },
+  "llvm": {
+    "version": "15.0.7",
+    "source": "https://github.com/llvm/llvm-project/releases/download/llvmorg-15.0.7/llvm-15.0.7.src.tar.xz",
+    "sha256": "4ad8b2cc8003c86d0078d15d987d84e3a739f24aae9033865c027abae93ee7a4",
+    "target": "AArch64",
+    "jit": "MCJIT",
+    "source_patches": []
+  },
+  "cpu_backends": {
+    "aarch64": "llvmpipe when anonymous RW-to-RX mprotect succeeds; softpipe otherwise",
+    "armv7": "softpipe"
+  },
+  "forward": {
+    "profile": "native-metal-owned-ram-v1",
+    "architecture": "aarch64",
+    "backend": "host-Metal-owned-shared-RAM-v1",
+    "sources": {
+      "src/emu/gl-forward/gles-client.c": "71c614d92664aa5cb49681f23efdf983f06eddd3afafb373e65fb0426ac4110f",
+      "src/emu/gl-forward/fd-transport.h": "546146dcf364053da1ed5deb705f0cea17971ad2d792f78bc1edfbd1f9acb86a",
+      "src/emu/gl-forward/egl-client.h": "b6f59e72ae1b77d48595308d9426d44762d4636875a8c6d4ef0a1ddf14e4f4a3",
+      "src/emu/gl-forward/gl-procs.inc": "0488cbf180e68bbd6ba19ebb1959e9d54bb7c0e2408a01961ff56077883a2664",
+      "src/emu/gl-forward/glhost-darwin.c": "bbe6e3251940f6f3e0d9a9ba0528a71f6af9763620e3a74f1d871ba42f41259f",
+      "src/emu/gl-forward/android-buffer-map.h": "a7be6bb586f93ea0071ae488d964f46042321172f35c53431aabc5486cded5f3",
+      "src/emu/gl-forward/android-gles3-client.h": "a67aa86a4e933456e38edf2117213654abd28013acbd0d1a5fdce48aeb551ac2",
+      "src/emu/gl-forward/android-gles3-host.h": "4de3d0c2cecc0c8b685e3f1b5c7f16969eeb76bde299aab671067757653bba4d",
+      "src/emu/gl-forward/android-gles3-procs.inc": "4a69cae4b21c3109d99a97c5c3e00d8e45d8c29e890d2b44074462e258c7e3d9",
+      "src/emu/gl-forward/android-shared-ram.h": "7dff58c94924c35368428e47fc8f21909befb63f3244b52a8ba8be5db91eb865",
+      "src/emu/gl-forward/egl-wire.h": "e70cb02cc9b436ddb8d3e039241b2c798e39a497cb94d09540c600c3138477d5",
+      "src/emu/gl-forward/native-aliases.inc": "94b72a02fae9a4a14424b087bb7eb76734b74793681b3e748aed861eb3b425d9",
+      "src/emu/gl-forward/android-gl-capabilities.h": "a4ff60b5c4ae18e6cd19349e7db894eacb3ad37dd2fa2bfd540cd018f91226e7",
+      "src/emu/gl-forward/egl-host-darwin.h": "b46fd93bd2ac3d401ae4007a40649bb8b94fe75ac609b0cae9550f3cbbb030ed",
+      "src/emu/gl-forward/native-bulk.h": "4f872998d4be64aa6ee7ed10cb228aa9afb11648680d1c37b7406871084f47df"
+    },
+    "extension_contract": "actual host intersection with implemented extension procedures; coherent indexed and scalar queries; native-buffer image extensions supplied by wrapper",
+    "bulk_transport": "lossless 32-bit runs; 64-byte repeated-value decode blocks; raw fallback retained",
+    "closed_queue": "EPIPE terminates interrupted sends/receives; protocol overflow EPROTO",
+    "scalar_state_query": "owned PID/TID host GL snapshot, 1..16 allowlisted scalar integer queries, no cross-frame cache",
+    "owned_readback": "original GPU RGBA readback to owned locked gralloc mapping; PID/mm, queue, VMA, PTE validation under quiescence; padding preserved",
+    "owned_upload": "original mapper read-lock held through owned source snapshot and true GL texture upload; no guest frame copy/RLE; source VMA read-only permitted; PID/mm, queue, epoch and PTE validated under quiescence; only completion ACK forwarded",
+    "thread_identity": "TLS Record captures real thread identity once; every record retains opcode119 PID/TID; Android atfork resets TLS key, owner, queue and mutex; private FD owner checks retained"
+  },
+  "wrapper_dispatch_sha256": "94aefa8d4965b1b2fbf85a8707abdfd876017746228c23c90e9e8e916e085ef4"
+}

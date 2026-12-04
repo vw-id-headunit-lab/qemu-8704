@@ -443,7 +443,7 @@ def fixture(output, exe, mac, sysmmu=False, dpp=False, decon_window=False, pcie2
                       [0x105,0x106,0x107])
                 check('All three guest channels were visited',runtime_state(qmp)['channel-write-mask']&0xe0,0xe0)
                 qt.write(CHANNEL_BASE+5*0x1000+0x38,0xffffffff)
-                check('RX watchdog interval latches the OEM 8-bit field',qt.read(CHANNEL_BASE+5*0x1000+0x38),0xff)
+                check('RX watchdog interval and count units latch',qt.read(CHANNEL_BASE+5*0x1000+0x38),0x300ff)
                 check('RX watchdog is per-channel',qt.read(CHANNEL_BASE+6*0x1000+0x38),0)
                 check('RX watchdog config alone does not assert DMA status',qt.read(CHANNEL_BASE+5*0x1000+0x60),0)
                 qt.write(CHANNEL_BASE+5*0x1000+0x64,1)
@@ -1027,7 +1027,8 @@ def packet_options(conf):
     if not conf or not conf.get('network_port'):return []
     args=['-netdev',f'socket,id=bench-qnx,listen=127.0.0.1:{conf["network_port"]}',
             '-global','driver=exynos-auto9.eqos,property=netdev,value=bench-qnx',
-            '-global','driver=exynos-auto9.eqos,property=descriptor-bytes,value=32']
+            '-global','driver=exynos-auto9.eqos,property=descriptor-bytes,value=32',
+            '-global','driver=exynos-auto9.eqos,property=client-rx-buffer-bytes,value=2048']
     port=int(os.environ.get('MEB_QNX_NETWORK_QMP_PORT','0'))
     if port:
         if not 1024<=port<=65535:raise ValueError('Private network observer port must be1024..65535')

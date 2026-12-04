@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* 88Q211x management-plane endpoint. No MDI partner or packet transport.
+/* 88Q211x management-plane endpoint.
  * Infineon MV-S110850-00 Rev. K, tables 46-55, 91-93 and 181.
  * The original QNX driver uses Clause 22 registers 13/14 as an MMD window.
  */
 #define AUTO9_Q2112_ADDRESS 7
 #define AUTO9_Q2112_RESET_NS 100000
 #define AUTO9_Q2112_ID1 0x002b
-#define AUTO9_Q2112_ID2 0x0981 /* Virtual family revision 1, not silicon identification. */
+#define AUTO9_Q2112_ID2 0x0981 /* Virtual family revision 1. */
 #define AUTO9_Q2112_LATCHES 192
 
 typedef struct Auto9Q2112Latch {
@@ -28,14 +28,13 @@ typedef struct Auto9Q2112 {
 static void auto9_q2112_reset(Auto9Q2112 *p)
 {
     memset(p, 0, sizeof(*p));
-    /* Virtual 100 Mb/s slave strap; the OEM configures its own mode. */
+    /* Virtual 100 Mb/s slave strap. */
     p->pma_t1 = 0x8000;
 }
 
 static bool auto9_q2112_vendor(unsigned dev, uint16_t reg)
 {
-    /* Retain the original driver's opaque tuning writes, without analog
-     * effects. Reserved/unknown reads without a preceding write stay open. */
+    /* Retain opaque tuning writes; untouched registers read open. */
     return (dev == 3 || dev == 7 || dev == 31) && reg >= 0x8000;
 }
 

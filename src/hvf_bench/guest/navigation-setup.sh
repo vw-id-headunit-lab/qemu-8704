@@ -40,4 +40,12 @@ if [ -f /navigation-motion-route.json ]; then
 fi
 printf '0x31' >"$ROOT/tmp/bench-navigation/variant_id" || exit 11
 printf '0x3' >"$ROOT/tmp/bench-navigation/display_id" || exit 11
-$B sh /navigation-run
+$B sh /navigation-run || exit 14
+if [ -f /bench-hashedvin-snapshot.json ]; then
+ $B cp /bench-hashedvin-snapshot.json "$ROOT/tmp/bench-hashedvin-snapshot.json" || exit 15
+ $B cp /bench-hashedvin-offline "$ROOT/tmp/bench-hashedvin-offline" || exit 15
+ $B chmod 0600 "$ROOT/tmp/bench-hashedvin-snapshot.json" "$ROOT/tmp/bench-hashedvin-offline" || exit 15
+ $B cp /hashedvin-snapshot-service.py "$ROOT/tmp/hashedvin-snapshot-service.py" || exit 15
+ $B chroot "$ROOT" /usr/bin/python3 /tmp/hashedvin-snapshot-service.py </dev/null >"$ROOT/tmp/hashedvin-snapshot-launch.log" 2>&1 3>&- &
+ echo "ORIGINAL_HASHEDVIN_SNAPSHOT_WATCHER_PID=$!"
+fi

@@ -181,9 +181,9 @@ struct VirtMachineState {
     uint64_t exynos_ufs_prelink; /* 0=off, 1=original QNX prelink config. */
     bool exynos_ufs_shareability; /* Single UFS0 FSYS2 word, opt-in. */
     bool exynos_ufs_phy_isolation; /* Single UFS0 PMU config bit, opt-in. */
-    uint64_t exynos_acpm_hz; /* Explicit virtual, not measured silicon clock. */
+    uint64_t exynos_acpm_hz; /* Virtual clock frequency. */
     uint64_t exynos_pscdc_profile; /* 0=strict, 1=explicit virtual-oem-v1. */
-    uint64_t exynos_pscdc_cycles; /* Virtual transaction latency, not silicon timing. */
+    uint64_t exynos_pscdc_cycles; /* Virtual transaction latency. */
     uint64_t exynos_pmu_profile; /* 0=absent, 1=explicit virtual-cold-v1. */
     uint64_t exynos_tmu_profile; /* 0=absent, 1=legacy ADC, 2=QNX finite controller. */
     uint64_t exynos_lk_pwm_profile; /* 0=absent, 1=upstream virtual 24MHz PWM. */
@@ -221,8 +221,8 @@ struct VirtMachineState {
     uint64_t exynos_sysmmu_discovery; /* 0=off, 1=virtual v7 identity. */
     uint64_t exynos_eqos_mac; /* 0 = absent, otherwise explicit local MAC. */
     uint64_t exynos_cal_init_profile; /* 0=strict, 1=source-bound CAL config retention. */
-    char *exynos_acpm_firmware; /* Verified scatter-load bytes, not runtime snapshot. */
-    bool exynos_acpm_doorbells; /* Diagnostic until the downstream peripherals are modeled. */
+    char *exynos_acpm_firmware; /* Verified scatter-load input bytes. */
+    bool exynos_acpm_doorbells;
     MemoryRegion exynos_usi;
     DeviceState *exynos_uart;
     uint32_t exynos_usi_con;

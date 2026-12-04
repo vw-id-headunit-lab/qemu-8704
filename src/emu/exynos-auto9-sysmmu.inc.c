@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native VM4 and optional VM3 SysMMU discovery and owner-specific root latches.
- * Version 7.0 is explicitly virtual, not silicon readback.
- * No optional CAPA1 facilities, table walk, DMA translation, or IRQ.
+ * VM4 and optional VM3 SysMMU discovery with owner-specific root latches.
+ * Version 7.0 is a virtual-board parameter.
  */
 #define TYPE_AUTO9_SYSMMU_DISCOVERY "exynos-auto9.sysmmu-discovery"
 #define AUTO9_SYSMMU_INT_STATUS 0x60
@@ -54,8 +53,7 @@ static MemTxResult auto9_sysmmu_reject(Auto9SysmmuDiscovery *s, hwaddr offset,
     return MEMTX_DECODE_ERROR;
 }
 
-/* Stock VM3 CA32, ABOX_DMA only. Original non-VCR resume writes four
- * indexed configurations. These latches never issue a table walk or DMA. */
+/* VM3 CA32 ABOX_DMA: four indexed non-VCR resume configurations. */
 static uint32_t *auto9_abox_sysmmu_config(Auto9SysmmuDiscovery *s, hwaddr off,
                                          uint32_t *expected, unsigned *index_bit)
 {
@@ -84,11 +82,8 @@ static uint32_t *auto9_abox_sysmmu_config(Auto9SysmmuDiscovery *s, hwaddr off,
     return NULL;
 }
 
-/*
- * OEM Linux samsung_sysmmu_runtime_resume uses these non-VCR words.
- * MFC port1 also carries the single DT property tuple for TLB index one.
- * These are register latches only: no fabricated translation or DMA result.
- */
+/* samsung_sysmmu_runtime_resume non-VCR words; MFC port1 also has
+ * the DT property tuple for TLB index one. */
 static uint32_t *auto9_mfc_sysmmu_reg(Auto9SysmmuDiscovery *s, hwaddr offset,
                                       uint32_t *expected, uint32_t *index_mask)
 {
@@ -183,7 +178,6 @@ static MemTxResult auto9_sysmmu_read(void *opaque, hwaddr offset, uint64_t *valu
             return MEMTX_OK;
         }
         if (offset == 0 || offset == 8) {
-            /* BLOCK has no outstanding transaction to drain. */
             *value = offset == 0 ? s->ctrl : (s->ctrl == 7);
             return MEMTX_OK;
         }
@@ -194,7 +188,6 @@ static MemTxResult auto9_sysmmu_read(void *opaque, hwaddr offset, uint64_t *valu
         *value = 0x70000000;
         return MEMTX_OK;
     case AUTO9_SYSMMU_INT_STATUS:
-        /* The disconnected controller has no producer of DMA faults. */
         s->status_reads++;
         *value = s->pending;
         return MEMTX_OK;
@@ -214,8 +207,7 @@ static bool auto9_sysmmu_vm3_high_root(uint64_t address)
         (address & (AUTO9_SYSMMU_ROOT_SIZE - 1))) {
         return false;
     }
-    /* The OEM bank is optional. Never accept an unbacked high root or a
-     * region clipped by MMIO. The latch still performs no table walk. */
+    /* Require the entire high-root region to be backed by RAM. */
     MemoryRegionSection region = memory_region_find(get_system_memory(),
         address, AUTO9_SYSMMU_ROOT_SIZE);
     if (!region.mr) {
@@ -310,8 +302,7 @@ static MemTxResult auto9_sysmmu_write(void *opaque, hwaddr offset, uint64_t valu
     /* VM3's original early-enable port invalidates before any driver root write. */
     if (offset == context + 0x10 && value == 1 &&
         (s->ptbase_page || (s->linux_vm3 && s->base == 0x19e00000))) {
-        /* Invalidate the selected context's empty translation cache. With no
-         * requester connected there are no entries, no ready bit and no IRQ. */
+        /* Invalidate the selected context's empty translation cache. */
         s->flush_all++;
         return MEMTX_OK;
     }

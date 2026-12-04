@@ -18,7 +18,7 @@ try:
  assert paths.count(target)==1 and '/oem/offline-dev/vendor-init.rc'not in paths
  assert b'import /odm/etc/init\n'in captured['files']['init.rc'] and b'/vendor/etc/init/init.exynosauto9.rc'not in captured['files']['init.rc'] and b'/oem/offline-dev/vendor-init.rc'not in captured['files']['init.rc']
  action=b'    write /sys/devices/system/cpu/cpu1/online 1\n';assert action not in captured['files']['services.rc'] and captured['files']['vendor-init.rc'].count(action)==1
- expected=o._source('vendor_a','/etc/init/init.exynosauto9.rc').replace(b'    exec_start wait_for_keymaster\n',b'').replace(b'/vendor/etc/fstab.exynosauto9',b'/odm/etc/fstab.offline-dev');assert captured['files']['vendor-init.rc'].replace(action,b'',1)==expected
+ expected=o._source('vendor_a','/etc/init/init.exynosauto9.rc').replace(b'/vendor/etc/fstab.exynosauto9',b'/odm/etc/fstab.offline-dev');assert captured['files']['vendor-init.rc'].replace(action,b'',1)==expected
  audit=json.loads((o.SOURCE/'result.json').read_bytes());label=next(x['selinux_context']for x in audit['files']if x['partition']=='vendor_a'and x['path']=='/etc/init/init.exynosauto9.rc')
  assert captured['odm_labels'][target]==label and captured['odm_labels']['/odm/etc/init']==label
  assert meta['native_cpu_online']['execution_context']=='u:r:vendor_init:s0' and meta['native_cpu_online']['init_script']==target

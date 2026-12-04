@@ -1,5 +1,5 @@
 import hashlib,json,os,struct,threading,time
-from hvf_qnx import ROOT,owner
+from hvf_qnx import ROOT,bound_owner as owner
 from native_domain_state import require_running
 
 _lock=threading.Lock()

@@ -14,7 +14,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 PUBLIC_DIRS={'src','tools','native','runtime','config','licenses','tests','docs'}
-PUBLIC_ROOT={'README.md','VERSION','LICENSE','NOTICE.md','MEB-EMU.ps1','MEB-EMU.sh','requirements.txt','requirements-macos.txt','pyproject.toml','.gitignore','.gitattributes'}
+PUBLIC_ROOT={'README.md','VERSION','LICENSE','NOTICE.md','MEB-EMU.ps1','MEB-EMU.sh','requirements.txt','requirements-macos.txt','pyproject.toml','.gitignore','.gitattributes','总进度.md','项目说明.md'}
 VERSION=(ROOT/'VERSION').read_text(encoding='utf8').strip()
 
 
@@ -25,6 +25,8 @@ def sha(path):
 
 def public_files(root=ROOT):
     files=[]
+    asset_manifest=root/'config/runtime-assets.json'
+    external={row['path'] for row in json.loads(asset_manifest.read_text())['files']} if asset_manifest.exists() else set()
     candidates=[root/name for name in PUBLIC_ROOT if (root/name).exists()]
     for name in sorted(PUBLIC_DIRS):
         base=root/name
@@ -32,6 +34,7 @@ def public_files(root=ROOT):
         if base.exists():candidates.extend(base.rglob('*'))
     for path in candidates:
         relative=path.relative_to(root)
+        if relative.as_posix() in external or relative.as_posix()=='config/hvf-8704.json' or relative.parts[:3] in (('src','hvf_android','local'),('src','hvf_bench','reports')) or relative.parts[:2]==('tools','persistence-fixture'):continue
         if path.is_symlink() or path.is_junction():raise ValueError('Public paths cannot be links')
         if not path.is_file() or '__pycache__' in relative.parts or path.suffix in ('.pyc','.pyo'):continue
         files.append(path)
@@ -43,6 +46,7 @@ def privacy_findings(root=ROOT):
     patterns={
         'personal-home':rb'(?i)[a-z]:[\\/]Users[\\/][^\x00\r\n\\/ ]+',
         'research-workspace':rb'(?i)MEB'+rb'-MKII|scratch[/\\][^\x00\r\n ]*20\d{6}T\d{6}Z',
+        'macos-home':rb'/' + rb'Users/(?!FIXTURE(?:/|_))[^/\s\x00\"\']+/',
         'private-key':rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{24}',
     }
     for path in public_files(root):

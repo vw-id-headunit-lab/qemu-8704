@@ -114,7 +114,7 @@ class Measurement:
                     metrics['qemu_launch_to_' + key + '_operator_confirmed'] = round(observation['elapsed_seconds'] - at('qemu_launch_started'), 6)
 
     def exclusions(self, session_record):
-        """A manual host stop is not a complete cold-start trial merely because QEMU exits 0."""
+        """Retain host-timeout and interruption flags for the trial."""
         with self.lock:
             self.record['trial_flags'] = {name: bool(session_record.get(name))
                 for name in ('host_timeout', 'interrupted')}
@@ -218,7 +218,7 @@ class Measurement:
 
 
 def process_stats(pid):
-    """Read QEMU CPU and resident memory with native APIs, without psutil."""
+    """Read QEMU CPU and resident memory with native APIs."""
     if os.name == 'nt':
         import ctypes
         from ctypes import wintypes

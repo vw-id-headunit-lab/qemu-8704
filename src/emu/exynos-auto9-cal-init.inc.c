@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Original QNX CAL lpm_init op1/op3 configuration retention only.
  * Source: 1936013a8c897dcae7b11503634c445b68d9c63dbbaf9aa1b4d5b404bef69ceb
- * Explicit profile, cold zero assumed. No clock/power/IRQ/ready side effects.
  */
 static bool exynos_auto9_cal_init_enabled;
 static const uint64_t exynos_auto9_cal_cmu_config[] = {

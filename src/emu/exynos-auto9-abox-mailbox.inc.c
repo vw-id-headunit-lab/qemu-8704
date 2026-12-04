@@ -1,9 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/*
- * Auto9 ABOX mailbox: narrow, two-direction native hardware model.
- * AP -> DSP uses INTGR0 bits 31:16, DSP -> AP INTGR1 bits 15:0.
- * Two peers exchange register snapshots and ACKs, not canned IPC responses.
- */
+/* ABOX mailbox directions: AP -> DSP INTGR0[31:16], DSP -> AP INTGR1[15:0]. */
 #include "chardev/char-fe.h"
 #include "chardev/char.h"
 #include "hw/core/irq.h"
@@ -235,9 +231,7 @@ static MemTxResult auto9_mb_write(void *opaque, hwaddr off, uint64_t value,
             if (!seq) {
                 seq = 1;
             }
-            /* INTGR is a present mailbox strobe. A missing DSP peer must not
-             * turn this store into a synchronous external abort: OEM
-             * tdm_mux_ipc wrote 0x19c95008 and the resulting SEA panicked VM3. */
+            /* Accept INTGR strobes while the DSP peer is disconnected. */
             if (!auto9_mb_emit(b, ABOX_MB_SEND, seq, value, b->tx)) {
                 if (l->dsp) {
                     goto reject;

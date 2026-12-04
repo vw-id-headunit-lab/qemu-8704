@@ -15,6 +15,32 @@ seed_car_coding() {
  echo ORIGINAL_NAVIGATION_CAR_CODING_IMPORTED=33554432:1536:1:25
 }
 seed_car_coding || exit $?
+configure_someip_binding() {
+ [ "$(cat /sys/class/net/eth0.3/address 2>/dev/null)" = 52:54:00:87:04:01 ] || return 0
+ $B grep -q '^fd537cb803830003000000000000f108 .* eth0.3$' /proc/net/if_inet6 || return 16
+ $B chroot "$ROOT" /usr/bin/python3 - <<'PY_SOMEIP_BIND' || return 16
+from pathlib import Path
+import json
+p=Path('/etc/someip_config.json')
+original='fd53:7cb8:383:3::108'
+local='fd53:7cb8:383:3::f108'
+data=json.loads(p.read_bytes())
+if data['unicast'] not in(original,local):raise SystemExit('SOMEIP_BIND_CONFLICT')
+if data['unicast']==original:
+ baseline=Path('/tmp/bench-navigation/someip-original.json')
+ if not baseline.exists():baseline.write_bytes(p.read_bytes())
+ data['unicast']=local
+ Path('/tmp/bench-navigation/someip-local.json').write_text(json.dumps(data,indent=2)+'\n')
+print('SOMEIP_BIND_PREFLIGHT='+local)
+PY_SOMEIP_BIND
+ [ -f "$ROOT/tmp/bench-navigation/someip-local.json" ] || return 16
+ current=$($B chroot "$ROOT" /usr/bin/python3 -c 'import json;print(json.load(open("/etc/someip_config.json"))["unicast"])') || return 16
+ if [ "$current" != fd53:7cb8:383:3::f108 ]; then
+  $B mount -o bind "$ROOT/tmp/bench-navigation/someip-local.json" "$ROOT/etc/someip_config.json" || return 16
+ fi
+ echo ORIGINAL_SOMEIP_BIND_ADDRESS=fd53:7cb8:383:3::f108
+}
+configure_someip_binding || exit $?
 $B cp /navigation-log.py "$ROOT/tmp/navigation-log.py" || exit 14
 someip=
 for process in /proc/[0-9]*/exe; do

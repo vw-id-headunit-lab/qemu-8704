@@ -1,4 +1,4 @@
-"""Build the local Java 8 adapter without including vendor classes."""
+"""Build the local Java 8 adapter."""
 import argparse
 import hashlib
 import json

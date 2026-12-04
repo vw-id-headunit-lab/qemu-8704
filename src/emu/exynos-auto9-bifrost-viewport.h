@@ -15,12 +15,10 @@
 #define AUTO9_BIFROST_VM3_VIEWPORT_SHA256 \
     "233e85d1630e303eed9f723c671bd4e02cd0cf12c691e815535abf4b85a2edc8"
 
-/* Executes the floating-point part of the 8704 Bifrost vertex program.
- * The caller must match the exact program and resolve attribute, uniform,
- * and varying descriptors first. No guest memory is accessed here.
- * Uniform words are in FAU order: u0.w0, u0.w1, u1.w0, u1.w1, and so on.
- * FRCP uses IEEE binary32 division, not Mali's hardware approximation.
- */
+/* Floating-point part of the 8704 Bifrost vertex program.
+ * Resolve attribute, uniform and varying descriptors after matching the program.
+ * FAU order: u0.w0, u0.w1, u1.w0, u1.w1, ...
+ * FRCP uses IEEE binary32 division. */
 static inline bool auto9_bifrost_viewport_alu(const float position[4],
                                              const float uniform[8],
                                              float varying[4])
@@ -75,9 +73,7 @@ static inline bool auto9_bifrost_viewport_alu(const float position[4],
     return true;
 }
 
-/* Binary32-to-binary16 with explicit nearest-even rounding, independent of
- * host FP environment. Callers still decide whether their shader flushes
- * denormals or suppresses NaNs/infinities before this store. */
+/* Binary32-to-binary16 with nearest-even rounding. */
 static inline uint16_t auto9_bifrost_f32_half_rne(float f)
 {
     uint32_t bits;
@@ -129,10 +125,8 @@ static inline bool auto9_bifrost_snap4(float result[4])
     return true;
 }
 
-/* The six observed clauses of the exact VM3 program, not a general shader
- * interpreter. u[n*2 + word] is the live FAU word; no values are captured
- * or baked in. Restrict this lowering to finite arithmetic. The reciprocal
- * uses host IEEE binary32 division, not the hardware's estimate. */
+/* VM3 program lowering; u[n*2 + word] is the FAU word.
+ * Reciprocal uses IEEE binary32 division. */
 static inline bool auto9_bifrost_vm3_viewport(const float input[4], const float u[28],
                                              uint16_t uv[2], float snap[4])
 {

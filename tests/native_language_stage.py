@@ -12,7 +12,7 @@ try:
   if name.startswith('OEM_8704_'):os.environ.pop(name)
  os.environ.update(OEM_8704_OFFLINE_DEVELOPMENT='android-private-unencrypted-v1',OEM_8704_OFFLINE_BENCH='virtual-bench-v1',OEM_8704_OFFLINE_BENCH_POWER='factory-rsi-power-v1',OEM_8704_OFFLINE_BENCH_LANGUAGE='zh_CN')
  records=module.language_records();assert set(records)=={'settings','requestedSettings','changeTransactions','strategies','components'}
- expected={'changeTransactions':'37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570','requestedSettings':'37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570','components':'12c495f3daa2fb5884505fbf4998630120df57f7c48c09924e59352bffaa6623','settings':'58beb198a9b97290f81698e0913e51026eed15be6c377931ed8622f33d1e174c','strategies':'0b69882765ad11a9f6d164f3b4ae256434f8f26d27f7b5dda0a9778cc1e69004'}
+ expected={'changeTransactions':'37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570','requestedSettings':'37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570','components':'3c7c3d6ae7afdb622f5c937bb01763b05b3fbd864540aa4862d20ed6d63aa6be','settings':'58beb198a9b97290f81698e0913e51026eed15be6c377931ed8622f33d1e174c','strategies':'0b69882765ad11a9f6d164f3b4ae256434f8f26d27f7b5dda0a9778cc1e69004'}
  assert {k:hashlib.sha256(v).hexdigest()for k,v in records.items()}==expected
  from dissect.extfs import ExtFS
  with(ROOT/'var/inputs/analysis/cpu/ivi/icas3cn-gp-image-euto-v9.ext4').open('rb')as image:
@@ -40,7 +40,8 @@ try:
   replay=block.replace('/run/oem-bench-power',str(data)).replace('/sys/firmware/devicetree/base/chosen',str(chosen_dir)).replace('/usr/bin/sha256sum','/usr/bin/shasum -a 256');p=subprocess.run(['sh','-eu','-c',replay],capture_output=True,text=True);assert p.returncode==0,(p.stdout,p.stderr)
   assert (data/'services').read_text()=='vehicledynamics:system\nlanguage:system\n'
   for key,raw in records.items():assert (data/'language'/(key+'.json')).read_bytes()==raw
-  component=json.loads(records['components'])[0];assert component['type']=='graphicalUserInterface'and component['state']=='idle'and component['currentSetting']['language']=='zh-cn'
+  components={item['name']:item for item in json.loads(records['components'])};assert set(components)=={'onboardUserInterface','VehicleLanguageService'}
+  for component in components.values():assert component['type']=='graphicalUserInterface'and component['state']=='idle'and component['currentSetting']['language']=='zh-cn'
   assert json.loads(records['requestedSettings'])==[]and json.loads(records['changeTransactions'])==[]
   result.update(exit=0,stdout=p.stdout,stderr=p.stderr,preparation_exit=p.returncode,resource_hashes=expected,service='language:system',current_language='zh-cn',original_language_1_4_schema_sha256=hashlib.sha256(spec_bytes).hexdigest(),schema_resources_checked=sorted(schema['resources']),legacy_empty_resources=['changeTransactions'],mutated_readiness_or_authentication=False)
  os.environ['OEM_8704_OFFLINE_BENCH_LANGUAGE']='unsupported'

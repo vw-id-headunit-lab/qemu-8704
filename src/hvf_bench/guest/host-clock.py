@@ -27,8 +27,6 @@ def decode_sample(line, parse_json):
 
 
 def update(path, body):
-    # Both arguments are generated/validated locally. Never accepts a URL or
-    # shell command from the clock stream. Path is a previously discovered UUID.
     command = ("/usr/bin/curl -g -f -sS --noproxy '*' --connect-timeout 1 --max-time 2 "
                "-H 'Content-Type: application/json' -X POST -d '%s' "
                "'http://[::1]:7770%s' >/dev/null 2>&1") % (body, path)

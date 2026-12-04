@@ -1,12 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Explicit virtual-spi1-v1 and virtual-linux-spi-v1: source-pinned original
- * DT ports1/6/7/10, selector mask7/value2, flush_fifo, RX15/TXDONE25.
- * Bounded real FIFOs, virtual deadlines, IRQ and PL330 backpressure. SSI
- * transports real transfers; optional SPI6 peer is limited to the OEM startup
- * protocol. Timing,
- * cold state and one-word PIO ready thresholds are virtual assumptions.
- * CLK_CFG/USI_OPTION retain bounded config, not a recovered clock model.
- * No slave mode, extended CS delay or trailing interrupt is implemented.
+ * Virtual-spi1-v1 and virtual-linux-spi-v1: DT ports1/6/7/10, selector
+ * mask7/value2, flush_fifo, RX15/TXDONE25. FIFOs, virtual deadlines, IRQ,
+ * PL330 backpressure and SSI transfers; optional SPI6 startup peer. Virtual
+ * cold state and one-word PIO thresholds; CLK_CFG/USI_OPTION retain config.
  */
 #include "hw/ssi/ssi.h"
 #define TYPE_EXYNOS_AUTO9_USI_SPI "exynos-auto9.usi-spi"

@@ -1,8 +1,5 @@
-/* Optional pacing for the native bench's absent KIPC reader.
- * Always invoke real ioctl first. Only ioctl(-1, 0, ...) returning EBADF is
- * paced, never a valid device or a successful request. Preserve result/errno.
- * No messages, state or hardware readiness are synthesized here.
- */
+/* Pace only ioctl(-1, 0, ...) returning EBADF after the real ioctl call.
+ * Preserve its result and errno; other requests are returned directly. */
 typedef long time_t;
 struct bench_timespec { time_t tv_sec; long tv_nsec; };
 extern void *dlsym(void *, const char *);

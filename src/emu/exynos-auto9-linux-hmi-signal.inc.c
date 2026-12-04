@@ -1,4 +1,4 @@
-/* Observe the shipped VM3 Linux signal frame input without changing it. */
+/* Observe the VM3 Linux signal frame input. */
 #ifndef CONFIG_USER_ONLY
 #include "qemu/bswap.h"
 #include "trace.h"

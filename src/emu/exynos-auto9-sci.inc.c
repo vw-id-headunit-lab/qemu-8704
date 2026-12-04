@@ -1,9 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Bounded SCI/VCH configuration and asynchronous invalidation model.
- * Original ACPM sub_B13C issues bit0 and polls bit2 at SCI+0x488.
- * Interpretation of those bits is inferred from the shipped code. The
- * completion latency is an explicit virtual parameter, not silicon timing.
- * QEMU's coherent backing has no modeled LLC data lines to invalidate.
+ * SCI/VCH configuration and queued invalidation. ACPM sub_B13C issues
+ * bit0 and polls bit2 at SCI+0x488; completion latency is virtual.
  */
 #define TYPE_EXYNOS_AUTO9_SCI "exynos-auto9.sci"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Sci, EXYNOS_AUTO9_SCI)
@@ -37,10 +34,6 @@ static bool exynos_auto9_sci_config_offset(hwaddr offset)
 static void exynos_auto9_sci_complete(void *opaque)
 {
     ExynosAuto9Sci *s = opaque;
-    /* There are no hidden cache lines in this coherent virtual fabric. This
-     * invalidates its empty LLC state, never erases the backing guest RAM.
-     * Busy comes from actual queued work, not a fixed ready value on reads.
-     */
     s->busy = false;
     s->completed++;
 }
@@ -117,9 +110,8 @@ static const MemoryRegionOps exynos_auto9_vch_ops = {
     .impl.min_access_size = 4, .impl.max_access_size = 4,
 };
 
-/* Original ACPM sub_20E72 RMWs AP1B221004's low byte; BL2 sub_984 also
- * configures it. Retain exactly this configuration word, not a SYSREG RAM
- * window or readiness register. Zero is the explicit virtual reset value. */
+/* ACPM sub_20E72 RMWs AP1B221004 low byte; BL2 sub_984 also configures
+ * this word. Virtual reset value is zero. */
 static uint64_t exynos_auto9_lane_read(void *opaque, hwaddr offset, unsigned size)
 {
     return ((ExynosAuto9Sci *)opaque)->lane_config;

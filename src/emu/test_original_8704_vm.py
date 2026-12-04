@@ -364,23 +364,50 @@ class LayoutTests(unittest.TestCase):
         bridge.socket.sendall.assert_not_called()
         self.assertEqual([c.args[0] for c in bridge.direct_wire.socket.sendall.call_args_list],
                          [b'i',b'd',b'\r'])
-        bridge.focus.return_value=None
+        bridge.focus.side_effect=[None,None,dict(vmid=4,read_only=True)]
+        with patch.object(vm.time,'sleep'):
+            self.assertTrue(bridge.return_key('linux')['sent'])
+        self.assertEqual(bridge.direct_wire.socket.sendall.call_count,4)
+        bridge.direct_wire.closed.set()
         with self.assertRaisesRegex(ValueError,'heartbeat'):
             bridge.return_key('linux')
-        self.assertEqual(bridge.direct_wire.socket.sendall.call_count,3)
+        self.assertEqual(bridge.direct_wire.socket.sendall.call_count,4)
+        bridge.direct_wire.closed.clear()
+        bridge.focus.side_effect=None
+        bridge.focus.return_value=None
+        with patch.object(vm.time,'monotonic',side_effect=[0,4]), \
+                patch.object(vm.time,'sleep',side_effect=RuntimeError('heartbeat wait did not expire')):
+            with self.assertRaisesRegex(ValueError,'heartbeat'):
+                bridge.return_key('linux')
+        self.assertEqual(bridge.direct_wire.socket.sendall.call_count,4)
+
+    def test_native_usi03_pause_mid_line_retains_exact_byte_offset(self):
+        import linux_early_uart as early
+        bridge=vm.NativeInteractiveConsole.__new__(vm.NativeInteractiveConsole)
+        bridge.direct=dict(source=early.DIRECT_SOURCE)
+        bridge.direct_wire=Mock(lock=threading.Lock(),closed=threading.Event(),socket=Mock())
+        bridge.socket=Mock()
+        bridge.byte_delay=.003
+        bridge.focus=Mock(side_effect=[dict(vmid=4),None,None,dict(vmid=4),dict(vmid=4)])
+        command='0123456789abcdefghijklmnopqrstuv'
+        with patch.object(vm.time,'sleep'):
+            self.assertTrue(bridge.serial('linux',command)['sent'])
+        self.assertEqual(b''.join(c.args[0]for c in bridge.direct_wire.socket.sendall.call_args_list),
+                         command.encode()+b'\r')
+        bridge.socket.sendall.assert_not_called()
 
     def test_native_usi03_proof_rechecks_binding_and_separate_wire(self):
         import linux_early_uart as early
         from linux_local_shell import read_verified_proof
         with tempfile.TemporaryDirectory() as directory:
-            session=Path(directory)
+            session=Path(directory).resolve()
             vm.save(session/'linux-native-console.json',dict(source='vlm-console-mux',
                 serial_index=1,host='127.0.0.1'))
-            profile=dict(ports=[dict(index=3,base=early.DIRECT_BASE,spi=early.DIRECT_SPI,fifo=64)],
+            profile=dict(ports=[dict(index=early.DIRECT_INDEX,base=early.DIRECT_BASE,spi=early.DIRECT_SPI,fifo=64)],
                          hcb_sha256='a'*64)
             args,meta=early.direct_serial(session,32229,profile)
             command=['qemu','-machine','virt,x-exynos-linux-usi-uart=1']
-            command+=['-serial','null']*3+args
+            command+=['-serial','null']*early.DIRECT_INDEX+args
             vm.save(session/early.DIRECT_META,meta)
             vm.save(session/'linux-usi-uart-profile.json',profile)
             vm.save(session/'launch.json',dict(command=command))
@@ -562,7 +589,7 @@ class LayoutTests(unittest.TestCase):
         for invalid in ({'scanned-frames':0},{'scanned-source':addr+4096},{'scanned-nonzero':0}):
             self.assertIsNone(verified_plane('ic',[window],state|invalid,[allocation]))
         with tempfile.TemporaryDirectory() as directory:
-            path=Path(directory)
+            path=Path(directory).resolve()
             native=Mock(session=path,focus=Mock(return_value={'running':True}))
             displays=vm.Displays({},native)
             png=to_png(bytes((5,17,37,255))*w*h,w,h)

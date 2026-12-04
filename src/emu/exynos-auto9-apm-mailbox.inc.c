@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * APM mailbox transport, not an ACPM firmware replacement. Native acpm_ipc
- * writes INTGR0@8, INTCR1@0x20, INTMR1@0x24 and reads INTSR1@0x28.
- * Channel table/FVMap SRAM is real RAM and initially empty. Messages are never
- * echoed or acknowledged without an actual remote producer/firmware.
+ * APM mailbox transport. Native acpm_ipc writes INTGR0@8, INTCR1@0x20,
+ * INTMR1@0x24 and reads INTSR1@0x28. Channel-table/FVMap SRAM starts empty.
  */
 #define TYPE_EXYNOS_AUTO9_APM "exynos-auto9.apm-mailbox"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Apm, EXYNOS_AUTO9_APM)

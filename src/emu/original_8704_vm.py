@@ -744,15 +744,26 @@ class NativeInteractiveConsole(NativeConsoleTap,NativeUartWire):
         if guest=='linux' and direct:
             with direct.lock:
                 for i,byte in enumerate(line):
-                    if (i%16==0 or i==len(line)-1) and (direct.closed.is_set() or self.focus() is None):
-                        raise ValueError('Native VM3 UART or board heartbeat unavailable')
+                    if i%16==0 or i==len(line)-1:
+                        deadline=time.monotonic()+3
+                        while not direct.closed.is_set() and self.focus() is None:
+                            if time.monotonic()>=deadline:
+                                raise ValueError('Native VM3 UART or board heartbeat unavailable')
+                            time.sleep(.05)
+                        if direct.closed.is_set():
+                            raise ValueError('Native VM3 UART or board heartbeat unavailable')
                     direct.socket.sendall(bytes((byte,)))
                     if i+1<len(line):time.sleep(self.byte_delay)
             return dict(sent=True,route_verified=True,route=self.direct['source'],
                         vmid=3,execution_verified=False)
         vmid,key=self.keys[guest]
         with self.lock:
-            if self.closed.is_set() or self.focus() is None:
+            initial_deadline=time.monotonic()+3
+            initial_focus=self.focus()
+            while initial_focus is None and not self.closed.is_set() and time.monotonic()<initial_deadline:
+                time.sleep(.01)
+                initial_focus=self.focus()
+            if self.closed.is_set() or initial_focus is None:
                 raise ValueError('Native console or live focus unavailable')
             before=time.monotonic()
             self.socket.sendall(key)
@@ -766,6 +777,11 @@ class NativeInteractiveConsole(NativeConsoleTap,NativeUartWire):
                     for i,byte in enumerate(line):
                         if i and (i%16==0 or i==len(line)-1):
                             latest=self.focus()
+                            if not latest and not self.closed.is_set():
+                                resume_deadline=time.monotonic()+3
+                                while latest is None and not self.closed.is_set() and time.monotonic()<resume_deadline:
+                                    time.sleep(.01)
+                                    latest=self.focus()
                             if (self.closed.is_set() or not latest or latest.get('vmid')!=vmid or
                                     latest.get('read_only') is not False):
                                 raise ValueError('Original vLM focus changed; command transmission was interrupted')

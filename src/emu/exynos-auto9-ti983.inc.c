@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * OEM TI983 control subset: separate I2C17/0C peer, no FPD or video link.
- * Linux VM3 reaches this bus via the original VM2 vi2c backend. The QNX
- * TI941 remains a distinct peripheral. Untrained virtual registers read
- * zero, never a fabricated chip revision or successful training signature.
+ * TI983 control subset: I2C17/0C peer accessed by VM3 through VM2 vi2c.
+ * TI941 remains a separate peripheral; virtual registers start at zero.
  */
 #define TYPE_EXYNOS_AUTO9_TI983 "exynos-auto9.ti983-abt"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Ti983, EXYNOS_AUTO9_TI983)
@@ -40,7 +38,7 @@ static void exynos_auto9_ti983_gpio(void *opaque, int line, int level)
     s->powered = 0;
     exynos_auto9_ti983_clear(s);
     if (s->rails == 7) {
-        /* Virtual settling delay; not a recovered analog specification. */
+        /* Virtual settling delay. */
         timer_mod(s->start, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 100000);
     }
 }
@@ -161,7 +159,7 @@ static uint8_t exynos_auto9_ti983_recv(I2CSlave *dev)
     case 0x48: return s->ctl;
     case 0x49: return s->low;
     case 0x4a: return s->high;
-    default: return 0; /* No HPD, lock, trained lanes or analog telemetry. */
+    default: return 0;
     }
 }
 

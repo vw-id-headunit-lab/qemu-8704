@@ -5,6 +5,11 @@ ROOT=Path(__file__).resolve().parents[1]
 STATE=ROOT/'var/hvf/network-current.json'
 sys.path.insert(0,str(ROOT/'src/emu'))
 
+NATIVE_DOMAIN_MACS={bytes.fromhex('027dfa010800'):'linux',bytes.fromhex('027dfa009900'):'android'}
+
+def duplicated_native_source(source,peers):
+ return NATIVE_DOMAIN_MACS.get(source)=='android'and 'android'in peers
+
 def read(path):
  return json.loads(Path(path).read_bytes())
 
@@ -76,8 +81,7 @@ async def worker():
       now=time.time()
       with capture.open('ab')as file:file.write(struct.pack('<IIII',int(now),int(now%1*1e6),len(frame),len(frame))+frame)
     if name=='qnx':
-     duplicate_macs={bytes.fromhex('027dfa010800'),bytes.fromhex('027dfa009900')}
-     if frame[6:12]in duplicate_macs:
+     if duplicated_native_source(frame[6:12],peers):
       counts[name]['duplicate_native_domain_dropped']=counts[name].get('duplicate_native_domain_dropped',0)+1
       continue
      if len(frame)>=18 and frame[12:14]==b'\x81\x00'and int.from_bytes(frame[14:16],'big')&4095==3:

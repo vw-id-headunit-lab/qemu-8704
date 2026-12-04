@@ -81,8 +81,6 @@ def objects():
     full['intelligentFunctions'] = ref(intelligent)
     zones.append(full)
     row['zones'] = [ref(zone) for zone in zones]
-    # The stock client publishes these attributes per row even when visiting
-    # left/right zones. Missing fields there would overwrite the full-row data.
     for zone in zones:
         zone.update(autoMode=ref(auto), autoModeAirVolume=ref(auto),
                     autoModeAirDistribution=ref(auto), airVolumeManual=ref(fan),

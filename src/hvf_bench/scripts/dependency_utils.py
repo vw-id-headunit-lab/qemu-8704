@@ -133,7 +133,7 @@ def zstd_tar(path):
 
 
 def extract_tar_files(archive, root, select=lambda name: True, prefix=''):
-    """Regular files only; package scripts/symlinks/devices are never executed."""
+    """Extract selected regular archive members after validating their paths."""
     rows, total = [], 0
     for member in archive:
         name = member.name.removeprefix('./')

@@ -28,7 +28,7 @@ void glUniform4iv(i32,i32,const i32 *);
 
 struct ClientAttrib { u32 size,type,norm,stride,buffer,enabled;const void *pointer; };
 struct Record { unsigned char *data;unsigned size,used,capacity,reply;
-    u32 array_buffer,element_buffer;struct ClientAttrib attribs[16]; };
+    u32 array_buffer,element_buffer;struct ClientAttrib attribs[16];u32 thread_id; };
 static pthread_key_t record_key;
 static pthread_once_t record_once=PTHREAD_ONCE_INIT;
 static pthread_once_t connection_once=PTHREAD_ONCE_INIT;
@@ -44,6 +44,15 @@ static uint32_t record_thread(void)
 #endif
 }
 
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+#include "android-shared-ram.h"
+#define bridge_write(fd,p,n) meb_wire_send(p,n)
+#define bridge_read(fd,p,n) meb_wire_recv(p,n)
+#else
+#define bridge_write write
+#define bridge_read read
+#endif
+
 static void transport_failed(void)
 {
     fputs("GL-forward: owned IPC disconnected or unavailable\n",stderr);
@@ -51,7 +60,9 @@ static void transport_failed(void)
 }
 static void connect_once(void)
 {
-#ifdef GL_FORWARD_FIXTURE_STDIO
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+    meb_wire_connect();bridge_owner=(uint32_t)getpid();
+#elif defined(GL_FORWARD_FIXTURE_STDIO)
     bridge_in=0;bridge_out=1;
 #else
     const char *profile=getenv("OEM_8704_GL_FORWARD");
@@ -89,7 +100,7 @@ static struct Record *current_record(void)
 {
     pthread_once(&record_once,init_record_key);
     struct Record *r=pthread_getspecific(record_key);
-    if(!r){r=calloc(1,sizeof(*r));if(!r||pthread_setspecific(record_key,r))abort();}
+    if(!r){r=calloc(1,sizeof(*r));if(!r)abort();r->thread_id=record_thread();if(pthread_setspecific(record_key,r))abort();}
     return r;
 }
 static void unlock_record(void) { pthread_mutex_unlock(&record_mutex); }
@@ -100,14 +111,14 @@ static void send_all(const void *data,unsigned long length)
     if(bridge_owner!=(uint32_t)getpid())transport_failed();
 #endif
     const unsigned char *p=data;
-    while(length){long n=write(bridge_out,p,length);
+    while(length){long n=bridge_write(bridge_out,p,length);
         if(n<0&&errno==EINTR)continue;
         if(n<=0)transport_failed();p+=n;length-=n;}
 }
 static int recv_bytes(void *data,unsigned long length,int release)
 {
     unsigned char *p=data;
-    while(length){long n=read(bridge_in,p,length);
+    while(length){long n=bridge_read(bridge_in,p,length);
         if(n<0&&errno==EINTR)continue;
         if(n<=0)transport_failed();p+=n;length-=n;}
     if(release)unlock_record();return 0;
@@ -115,6 +126,14 @@ static int recv_bytes(void *data,unsigned long length,int release)
 static int recv_all(void *p,unsigned long n) { return recv_bytes(p,n,1); }
 static unsigned char pending_records[65536];
 static unsigned pending_used;
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+static void android_wire_after_fork(void){
+ meb_wire_reset();connection_once=(pthread_once_t)PTHREAD_ONCE_INIT;record_once=(pthread_once_t)PTHREAD_ONCE_INIT;
+ record_mutex=(pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;bridge_owner=0;pending_used=0;g_id=0;
+}
+__attribute__((constructor)) static void android_wire_fork_handlers(void){if(pthread_atfork(NULL,NULL,android_wire_after_fork))abort();}
+#endif
+
 static void flush_records(void)
 {
     if(pending_used){send_all(pending_records,pending_used);pending_used=0;}
@@ -130,11 +149,20 @@ static void commit_record(struct Record *r)
 }
 static void rec(u32 op,u32 total)
 {
-    struct Record *r=current_record();if(total>16*1024*1024)abort();
+    struct Record *r=current_record();if(total>
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+64*1024*1024
+#else
+16*1024*1024
+#endif
+)abort();
     unsigned size=24+total;
     if(size>r->capacity){r->data=realloc(r->data,size);if(!r->data)abort();r->capacity=size;}
-    u32 *h=(u32 *)r->data;h[0]=119;h[1]=8;h[2]=getpid();h[3]=record_thread();h[4]=op;h[5]=total;
+    u32 *h=(u32 *)r->data;h[0]=119;h[1]=8;h[2]=getpid();h[3]=r->thread_id;h[4]=op;h[5]=total;
     r->size=size;r->used=24;r->reply=(op>=100&&op<=109)||op==120||op==121||op==123||op==124||op==126||op==127||op==131||op==132||op==138||op==140||op==142||op==145||op==146||op==147||op==148||op==162||op==150||op==152||op==200||(op>=134&&op<=137);
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+    r->reply=r->reply||op==201||op==173||op==174||op==175||op==176||op==177||(op>=153&&op<=157);
+#endif
     if(!total)commit_record(r);
 }
 static void record_part(const void *p,unsigned n)

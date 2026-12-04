@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original QNX BTS DMC outstanding-request limits. This stores eight
- * independent configuration words; it does not change host DMA or latency.
+ * QNX BTS DMC outstanding-request limit configuration: eight independent
+ * register words.
  */
 #define TYPE_AUTO9_QNX_BTS "exynos-auto9.qnx-bts"
 #define AUTO9_QNX_BTS_LIMIT_MASK UINT32_C(0x3f3f0000)
@@ -108,8 +108,7 @@ static MemTxResult auto9_qnx_bts_trex_write(void *opaque, hwaddr off, uint64_t v
                                             unsigned size, MemTxAttrs attrs)
 {
     Auto9QnxBtsTrexWord *word = opaque;
-    /* Only the five OEM boot-init values are known. No traffic control or
-     * ITMON status is simulated by these isolated configuration latches. */
+    /* Five OEM boot-init values. */
     if (value != word->expected) {
         word->bank->rejected++;
         return MEMTX_DECODE_ERROR;

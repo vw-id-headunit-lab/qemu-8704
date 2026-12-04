@@ -1,4 +1,4 @@
-"""Small synthetic external-service data. No shipped JSON/spec is redistributed."""
+import hashlib
 import json
 from uuid import NAMESPACE_URL, uuid5
 
@@ -27,8 +27,9 @@ def language_values(language: str = "en_US") -> dict:
         "language/changeTransactions.json": [],
         "language/strategies.json": [element("language", "strategies", "Local language",
                                              main=selected, default=selected, fallback=selected)],
-        "language/components.json": [element("language", "components", "onboardUserInterface",
-                                             type="graphicalUserInterface", state="idle", currentSetting=selected)],
+        "language/components.json": [element("language", "components", name,
+                                             type="graphicalUserInterface", state="idle", currentSetting=selected)
+                                     for name in ("onboardUserInterface", "VehicleLanguageService")],
     }
 
 
@@ -52,8 +53,6 @@ def payloads(language: str = "en_US") -> dict[str, bytes]:
         "PermissionManagement/permissions.json": [element("PermissionManagement", "permissions",
             "Local permission state", locationService=False, micService=False)],
         "PermissionManagement/popups.json": [],
-        # The original HMI creates its client and entry points through the original
-        # mockup POST handlers. Never predeclare the HMI available or invent intents.
         "displaymanagement/displays.json": [element("displaymanagement", "displays", "mainunit",
             controlClient="HMI", width=1920, height=1080)],
         "displayintentcenter/clients.json": [],
@@ -69,4 +68,14 @@ def payloads(language: str = "en_US") -> dict[str, bytes]:
     values.update({'wifi/%s.json' % name: rows for name, rows in wifi_objects().items()})
     from .host_clock import time_objects
     values.update(time_objects())
-    return {name: (json.dumps(value, indent=2) + "\n").encode() for name, value in values.items()}
+    result = {name: (json.dumps(value, indent=2) + "\n").encode() for name, value in values.items()}
+    from .config import PROJECT
+    for name, source, digest in [
+        ('users.json', 'bench-anonymous-users.json', '5d04dbfcae8161b8c6a948de878219c34e1f7fb4b0d798207173f58faacf1c24'),
+        ('userContexts.json', 'bench-anonymous-contexts.json', '4442b8ff52bd1637db4648ae908590dc94fda2fccd4e99bc30410e26fa274c1f'),
+    ]:
+        raw = (PROJECT.parent / 'emu' / source).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError('Original factory level0 user input differs')
+        result['usermanagement/' + name] = raw
+    return result

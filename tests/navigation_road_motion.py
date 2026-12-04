@@ -9,8 +9,14 @@ try:
     for i in range(10000):
         t=i*.2;a=route.sample(t);b=route.sample(t+.2)
         assert route.distance((a['longitude'],a['latitude']),(b['longitude'],b['latitude'])) <= route.speed*.2+.02
-        assert 0<=a['heading_deg']<360 and 32<a['latitude']<32.1 and 118.7<a['longitude']<118.9
-    assert route.distance(route.position(route.length-.0001),route.position(.0001))<.001
+        assert 0<=a['heading_deg']<360
+        assert min(p[0]for p in route.points)-1e-8<=a['longitude']<=max(p[0]for p in route.points)+1e-8
+        assert min(p[1]for p in route.points)-1e-8<=a['latitude']<=max(p[1]for p in route.points)+1e-8
+    if getattr(route,'shuttle',False):
+        a,b=route.sample((route.length-route.offset)/route.speed-.00001),route.sample((route.length-route.offset)/route.speed+.00001)
+        assert route.distance((a['longitude'],a['latitude']),(b['longitude'],b['latitude']))<.001
+        assert a['direction']=='outbound'and b['direction']=='inbound'
+    else:assert route.distance(route.position(route.length-.0001),route.position(.0001))<.001
     with tempfile.TemporaryDirectory(prefix='gnss-live-fixture-')as tmp:
         d=Path(tmp);frame=d/'gnss.bin';packet=bytearray(847);packet[32]=1;struct.pack_into('<I',packet,33,3);frame.write_bytes(packet)
         c='#include <stdint.h>\n#include <stddef.h>\n#include <fcntl.h>\n#include <unistd.h>\n'+body.replace('"/tmp/bench-navigation/gnss-frame.bin"',json.dumps(str(frame)))+'\nint main(void){unsigned char a[847],b[847];if(!load_gnss_frame(a))return 1;int fd=open('+json.dumps(str(frame))+',O_WRONLY);a[37]=7;if(write(fd,a,847)!=847)return 2;close(fd);if(!load_gnss_frame(b)||b[37]!=7)return 3;return 0;}\n'

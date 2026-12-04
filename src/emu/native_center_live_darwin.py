@@ -18,7 +18,7 @@ class NativeCenterReader:
   self.session=Path(session).resolve(strict=True)
   if self.session.parent not in (BASE,ROOT/'var/hvf') or (self.session/'integrity.json').exists():raise ValueError('Require current owned native session')
   rt=json.loads((self.session/'native-runtime-state.json').read_bytes());self.pid=rt['qemu_pid']
-  if not rt['running']:raise ValueError('Original board is not running')
+  if rt.get('vm_status')not in ('running','paused')or rt.get('stop_reason'):raise ValueError('Original board producer is not available')
   self.check_current_owner()
   self.maps=[];self.handle=self.pid
   try:
@@ -47,7 +47,7 @@ class NativeCenterReader:
   except BaseException:self.close();raise
  def check_current_owner(self):
   if self.session.parent==ROOT/'var/hvf':
-   from hvf_qnx import owner
+   from hvf_qnx import bound_owner as owner
    from native_domain_state import require_running
    session,pid=owner()
    if session!=self.session or pid!=self.pid:raise ValueError('Original native HMI epoch differs')

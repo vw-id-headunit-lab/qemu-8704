@@ -1,14 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original ACPM MFD driver, local A0560000/A0570000 -> AP 10560000/10570000.
- * Register layout/error bits cross-checked against the 2024-12-12 Linux
- * Samsung SPEEDY driver proposal (Markuss Broks / Maksym Holovach).
- * Default: no slave attached. An explicit virtual common-interface endpoint
- * may expose device0/register0x10. A separate explicit virtual revision-zero
- * policy adds only five BL2-proven bytes and a declared virtual revision;
- * no physical chip identity, OTP or arbitrary register defaults are inferred.
- * The deadline is an explicit virtual parameter, not physical bus timing.
- * Only the observed single-byte/random path is supported; no physical IRQ
- * route, burst transfer, IP_BATCHER or electrical line model is claimed.
+ * ACPM MFD local A0560000/A0570000 maps to AP10560000/10570000. Register
+ * layout follows the Samsung SPEEDY driver proposal by Broks/Holovach.
+ * Single-byte/random transfers use virtual deadlines. Optional interface
+ * device0/register0x10 and revision-zero policy retain selected BL2 bytes.
  */
 #define TYPE_EXYNOS_AUTO9_SPEEDY "exynos-auto9.speedy"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Speedy, EXYNOS_AUTO9_SPEEDY)
@@ -30,10 +24,8 @@ struct ExynosAuto9Speedy {
     uint32_t selector[6]; /* 256 = unknown until an actual successful write. */
     uint32_t pmu_input_byte, pmu_input_reads; /* Explicit optional device1/0x0C input. */
 };
-/* Original ACPM table at local 0x2487c, 12 x 44-byte selector descriptors.
- * These are full-byte voltage selector registers, not power-good/status.
- * Preserve the written code only; no analog voltage or ramp model is claimed.
- */
+/* ACPM+0x2487c: 12 x 44-byte voltage-selector descriptors.
+ * Retain full-byte selector codes. */
 static const uint8_t exynos_auto9_selector_regs[2][6] = {
     { 0x4a, 0x4c, 0x4e, 0x50, 0x52, 0x48 },
     { 0x48, 0x4a, 0x4c, 0x4e, 0x50, 0x56 },
@@ -46,15 +38,13 @@ static uint32_t *exynos_auto9_speedy_profile_register(ExynosAuto9Speedy *s,
     *writable = true;
     if (s->bl2_rev0 != 1) { return NULL; }
     if (s->controller == 0 && device == 1 && reg == 0x0c && s->pmu_input_byte <= 255) {
-        /* Original PMU init13188 reads this byte and consumes bit0.
-         * Its physical meaning/reset value is NOT recovered. A caller must
-         * explicitly select a virtual byte; it is never a blanket PMIC ACK. */
+        /* Explicit virtual byte read by PMU init13188 (bit0). */
         *writable = false;
         return &s->pmu_input_byte;
     }
     if (device == 0 && reg == 0) {
         *writable = false;
-        return &s->virtual_revision; /* Explicit virtual revision 0; NOT physical PMIC ID. */
+        return &s->virtual_revision; /* Virtual revision 0. */
     }
     if (device == 15 && reg == 0xbd) { return &s->reg_bd; }
     if (device == 1 && reg == 0x47) { return &s->reg_47; }
@@ -81,10 +71,6 @@ static void exynos_auto9_speedy_response(void *opaque)
     s->pending = false;
     s->tx_valid = false;
     s->rx_index = s->rx_count = 0;
-    /* This is a stateful virtual interface endpoint, NOT a blanket PMIC
-     * register bank. Unknown registers/device IDs and injected missing
-     * responses cannot return an ACK, data, voltage or device identity.
-     */
     if ((!interface && (!profile || (write && !writable))) || s->response_timeout) {
         s->status |= 2;
         s->timeouts++;
@@ -102,12 +88,8 @@ static void exynos_auto9_speedy_response(void *opaque)
         }
         response = *profile;
     }
-    /* The original driver consumes an error trailer before the read byte
-     * when controller bit6 is enabled (sub_56E0 then sub_573C). The virtual
-     * transport has no electrical corruption; an absent response above
-     * never manufactures this valid-frame trailer. No wire encoding model
-     * or Auto9 silicon reset-byte measurement is claimed.
-     */
+    /* With controller bit6 enabled, sub_56E0/sub_573C consumes an error
+     * trailer before the read byte. Successful virtual frames use zero. */
     if (s->control & 0x40) { s->rx[s->rx_count++] = 0; }
     if (!write) { s->rx[s->rx_count++] = response; }
     s->status |= 1;
@@ -199,7 +181,7 @@ static MemTxResult exynos_auto9_speedy_write(void *opaque, hwaddr offset,
         if (!(value & 0x100000) || s->tx_valid) { exynos_auto9_speedy_start(s); }
         break;
     case 0x0c: s->enable = value; break;
-    case 0x10: s->status &= ~value; break; /* W1C, cannot invent success. */
+    case 0x10: s->status &= ~value; break; /* W1C status. */
     case 0x34:
         if (!s->pending || !(s->command & 0x100000) || s->tx_valid || value > 255 ||
             s->latency_ns == 0 || s->latency_ns > 1000000000) {
@@ -247,9 +229,8 @@ static void exynos_auto9_speedy_init(Object *obj)
     s->pmu_input_byte = 256;
     object_property_add_uint32_ptr(obj, "virtual-pmu-input-byte", &s->pmu_input_byte, OBJ_PROP_FLAG_READWRITE);
     object_property_add_uint32_ptr(obj, "pmu-input-reads", &s->pmu_input_reads, OBJ_PROP_FLAG_READ);
-    /* Inactive unless the hash-verified, explicitly selected virtual profile
-     * is enabled. These are known BL2 writes, not guessed power-on values. */
-    s->virtual_revision = 0; /* Explicit supported virtual revision, not a measured ID. */
+    /* Initialize BL2 writes for the selected, hash-verified virtual profile. */
+    s->virtual_revision = 0; /* Virtual revision selector. */
     s->reg_bd = 0x16; s->reg_47 = 0xfc; s->reg_55 = 0x7c;
     for (unsigned i = 0; i < 6; i++) {
         g_autofree char *name = g_strdup_printf("selector%u-byte", i);

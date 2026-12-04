@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * VM2 DPUM DECON0/1 and optional DPUS0 DECON0 configuration.
- * DSI/DP0 routing, timing and a bounded original single-plane pixel scan.
- * Composition, scaling and silicon color CRC are not implemented.
+ * VM2 DPUM DECON0/1 and optional DPUS0 DECON0: DSI/DP0 routing, timing
+ * and bounded single-plane pixel scanning.
  */
 #define TYPE_AUTO9_QNX_DECON "exynos-auto9.qnx-decon"
 #define DECON_AUTO9_RESET_NS 2000
@@ -168,8 +167,7 @@ static bool auto9_decon_mapped_rgb(const uint8_t *pixels, unsigned bytes)
     return (bits & UINT64_C(0x00ffffff00ffffff)) != 0;
 }
 
-/* Consume actual VM2 pixels only for the original direct linear plane. A
- * timing event, missing source, blend, or MMIO alias is not a scanned frame. */
+/* Scan the VM2 direct linear pixel plane. */
 static bool auto9_decon_scan_plane(Auto9DeconPipe *p)
 {
     Auto9QnxDecon *s = p->parent;
@@ -214,9 +212,8 @@ static bool auto9_decon_scan_plane(Auto9DeconPipe *p)
         return false;
     }
     int64_t begin = qemu_clock_get_ns(QEMU_CLOCK_REALTIME);
-    /* Compare alternate initial frames with the existing read path. After
-     * this bounded sample, map once rather than translating/copying each page.
-     * A partial map keeps the checked copy path, not a short/fake scan. */
+    /* Compare initial frames against checked copy, then map the full plane.
+     * Partial mappings retain the checked-copy path. */
     if (p->scanned_frames >= DECON_AUTO9_SCAN_COMPARE_FRAMES ||
         (p->scanned_frames & 1)) {
         hwaddr length = bytes;
@@ -294,20 +291,18 @@ static unsigned auto9_decon_mode_period(const Auto9DeconPipe *p)
         uint32_t ht = auto9_dp0_sst_value(dp, stream, 0x414);
         uint32_t vt = auto9_dp0_sst_value(dp, stream, 0x418);
         uint32_t mvid = auto9_dp0_sst_value(dp, stream, 0x44);
-        /* Original dp_reg_set_video_clock divides its pixel clock by 2000.
-         * Only time the selected 1560x700 mode with plausible programmed totals. */
-        if (p->active_size == ((700u << 16) | 1560u) && mvid == 37281 &&
-            ht >= 1560 && ht <= 2200 && vt >= 700 && vt <= 950) {
-            uint64_t ns = (uint64_t)ht * vt * 1000000000 / (2000 * mvid);
+        uint32_t width = p->active_size & 0x3fff;
+        uint32_t height = (p->active_size >> 16) & 0x3fff;
+        if (width && height && mvid && ht >= width && ht <= 0x3fff &&
+            vt >= height && vt <= 0x3fff) {
+            uint64_t ns = (uint64_t)ht * vt * 1000000000 / (UINT64_C(2000) * mvid);
             if (ns >= 15384615 && ns <= 18181819) {
                 return ns;
             }
         }
         return 0;
     }
-    /* Same two modes and routes selected by the OEM WFD display stack.
-     * The observed refresh rates are 60.000183 and 59.999619 Hz.
-     * Timing only: no assumption about pixel data or another mode. */
+    /* WFD-selected modes/routes: refresh rates 60.000183 and 59.999619 Hz. */
     if (!p->running || p->active_dsi != 1 - p->index) {
         return 0;
     }
@@ -356,7 +351,6 @@ static void auto9_decon_timer(void *opaque)
 
     p->update_pending = 0;
     if (start && ((!dp && dsi < 0) || !(size >> 16) || !(size & 0x3fff))) {
-        /* Refuse the mode transition; do not manufacture an active output. */
         p->rejected_updates++;
         return;
     }
@@ -385,11 +379,9 @@ static MemTxResult auto9_decon_main_read(void *opaque, hwaddr off,
     Auto9DeconPipe *p = opaque;
     int i = auto9_decon_word_index(off);
     if (off == 0x290) {
-        *value = p->crc_control; /* No checksum data without a pixel source. */
+        *value = p->crc_control;
     } else if (off == 0x280 || off == 0x284 || off == 0x288 || off == 0x28c) {
-        /* OEM selects a color component via CRC control. The virtual result
-         * latches remain empty until an actual pixel pipeline feeds them;
-         * timing IRQs and geometry commits alone never produce a checksum. */
+        /* CRC latches await pixel-pipeline input. */
         p->crc_empty_reads++;
         *value = 0;
     } else if (off == 0x2a0) {
@@ -604,7 +596,6 @@ static void auto9_decon_win_update(void *opaque)
     w->active_control = c->control;
     unsigned channel = (c->control >> 4) & 0xf;
     hwaddr idma = auto9_decon_window_idma(c->pipe, channel);
-    /* A color-map selection or an unobserved channel is not a DMA source. */
     w->source = enable && !(c->control & 2) && idma ?
         auto9_qnx_dpp_source(w->parent->dpp, idma) :
         (Auto9QnxDppSource) { 0 };

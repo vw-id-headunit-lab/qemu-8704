@@ -44,22 +44,31 @@
 #define AUTO9_EQOS_MTL_FTQ BIT(0)
 #define AUTO9_EQOS_CH_START 0x18000
 #define AUTO9_EQOS_CH_STRIDE 0x1000
-/* OEM dwmac510_rx_watchdog writes the receive IRQ watchdog at +0x38.
- * The disconnected model keeps its interval; no RX arrival can arm it. */
+/* Retain the receive IRQ watchdog interval at +0x38 (dwmac510_rx_watchdog). */
 #define AUTO9_EQOS_CH_RIWT 0x38
 #define AUTO9_EQOS_CH_RX_DROP 0x64
+#define AUTO9_EQOS_CLIENT_FIRST_CH 5
 #define AUTO9_EQOS_CH_COUNT 8 /* VM2 ch0..4, VM3 ch5..7; original vLM owns grants. */
 #define AUTO9_EQOS_READ_WORDS ((AUTO9_EQOS_CH_START + AUTO9_EQOS_CH_COUNT * AUTO9_EQOS_CH_STRIDE) / 4)
 #define AUTO9_EQOS_FEATURE1 ((7u << 6) | 7u) /* Declared 16 KiB TX/RX FIFOs. */
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9Eqos, AUTO9_EQOS)
 
+typedef struct Auto9EqosRxWatchdog {
+    Auto9Eqos *device;
+    unsigned channel;
+} Auto9EqosRxWatchdog;
+
 struct Auto9Eqos {
     SysBusDevice parent_obj;
     MemoryRegion regs, clk, fsys2;
     QEMUTimer *reset, *mdio;
+    QEMUTimer *rx_watchdog[AUTO9_EQOS_CH_COUNT];
+    Auto9EqosRxWatchdog rx_watchdog_context[AUTO9_EQOS_CH_COUNT];
+    uint32_t rx_watchdog_clock_hz;
     NICConf conf;
     NICState *nic;
-    uint32_t descriptor_bytes;
+    uint32_t descriptor_bytes, client_descriptor_bytes;
+    uint32_t client_rx_buffer_bytes;
     qemu_irq rx_irq[8], tx_irq[8];
     unsigned tx_index[8], rx_index[8], tx_length[8];
     uint32_t tx_vlan[8];
@@ -160,8 +169,8 @@ static bool auto9_eqos_mmc_counter(hwaddr off)
     case 0x754: case 0x758: case 0x75c: case 0x760: case 0x764:
     case 0x768: case 0x76c: case 0x788: case 0x78c: case 0x790:
     case 0x794: case 0x798: case 0x79c: /* RX runt error. */
-    case 0x7dc: /* MMC RX watchdog errors; no received frames on this link. */
-    case 0x7e0: /* MMC RX receive errors, same disconnected counter bank. */
+    case 0x7dc: /* MMC RX watchdog errors. */
+    case 0x7e0: /* MMC RX receive errors. */
     case 0x7a0: case 0x7a4: case 0x7a8:
     case 0x7c8: case 0x7cc: case AUTO9_EQOS_MMC_RX_FIFO_OVERFLOW:
         return true;
@@ -173,7 +182,7 @@ static bool auto9_eqos_mmc_counter(hwaddr off)
 static bool auto9_eqos_mmc_snapshot_extra(hwaddr off)
 {
     switch (off) {
-    case 0x808: /* IPC interrupt status: no incoming packets or pending IRQ. */
+    case 0x808:
     case 0x80c: case 0x848: case 0x84c:
         /* Read-only padding touched by the original 0x808/0x848 LDP. */
         return true;
@@ -209,6 +218,7 @@ static bool auto9_eqos_mdio_busy(Auto9Eqos *s)
     if (timer_pending(s->mdio) &&
         timer_expired(s->mdio, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL))) {
         timer_del(s->mdio);
+    for (unsigned q = 0; q < AUTO9_EQOS_CH_COUNT; q++) { timer_del(s->rx_watchdog[q]); }
         s->mdio_due_on_access++;
         auto9_eqos_mdio_done(s);
     }
@@ -217,9 +227,14 @@ static bool auto9_eqos_mdio_busy(Auto9Eqos *s)
 
 static void auto9_eqos_reset_regs(Auto9Eqos *s)
 {
+    for (unsigned q = 0; q < AUTO9_EQOS_CH_COUNT; q++) { timer_del(s->rx_watchdog[q]); }
     timer_del(s->mdio);
+    for (unsigned q = 0; q < AUTO9_EQOS_CH_COUNT; q++) { timer_del(s->rx_watchdog[q]); }
     memset(s->words, 0, sizeof(s->words));
     memset(s->channels, 0, sizeof(s->channels));
+    for (unsigned q = AUTO9_EQOS_CLIENT_FIRST_CH; q < AUTO9_EQOS_CH_COUNT; q++) {
+        s->channels[q][2] = (s->client_rx_buffer_bytes & 0x3fff) << 1;
+    }
     s->armed_tx = s->armed_rx = 0;
     memset(s->tx_index, 0, sizeof(s->tx_index));
     memset(s->rx_index, 0, sizeof(s->rx_index));
@@ -289,8 +304,7 @@ static uint32_t auto9_eqos_presentation_ns(uint64_t epoch, uint32_t roll)
 
 static void auto9_eqos_record_read(Auto9Eqos *s, hwaddr off)
 {
-    /* Accepted 32-bit MMIO is BQL-serialized. No per-access allocation,
-     * QMP, timing, or logging on the vCPU path. */
+    /* MMIO read counters. */
     s->reads++;
     if (off / 4 < G_N_ELEMENTS(s->read_by_word)) {
         s->read_by_word[off / 4]++;
@@ -360,12 +374,9 @@ static MemTxResult auto9_eqos_ptp_write(Auto9Eqos *s, hwaddr off, uint32_t v)
                 epoch = (epoch + delta) % modulus;
             }
         }
-        /*
-         * Original seqos_config_mcgr_dma stages an unsigned correction at
-         * MAC+0x244, then uses TSUPDT and the PTP ADDSUB direction. Consume
-         * the staged correction once; a later ordinary PTP update does not
-         * replay the old media correction. No MCGR pulses or DMA are emitted.
-         */
+        /* Original seqos_config_mcgr_dma stages an unsigned correction at
+         * MAC+0x244, then uses TSUPDT and PTP ADDSUB. Consume the staged
+         * correction once so later PTP updates do not replay it. */
         if ((cmd == AUTO9_PTP_INIT || cmd == AUTO9_PTP_ADJUST) &&
             s->ptp_presentation_pending) {
             uint32_t staged = s->ptp_presentation_latch;
@@ -383,8 +394,7 @@ static MemTxResult auto9_eqos_ptp_write(Auto9Eqos *s, hwaddr off, uint32_t v)
         } else if (cmd == AUTO9_PTP_INIT) {
             s->ptp_presentation_bias = 0;
         }
-        /* Clock state is committed in this MMIO transaction; commands do
-         * not complete on a later read, and cannot fabricate packet events. */
+        /* Commit clock state in this MMIO transaction. */
         s->ptp_control = v & ~AUTO9_PTP_COMMANDS;
         s->ptp_commands += !!cmd;
         s->ptp_epoch = epoch;
@@ -404,8 +414,7 @@ static MemTxResult auto9_eqos_ptp_write(Auto9Eqos *s, hwaddr off, uint32_t v)
         s->ptp_pps0_writes++;
         break;
     case AUTO9_PTP_PPS_CONTROL:
-        /* Original seqos_config_mcgr programs output zero only. Retain
-         * its mode/config; no PPS pins or DMA request pulses are connected. */
+        /* Retain output-zero mode/config from seqos_config_mcgr. */
         if (v & ~0xffu) {
             return auto9_eqos_reject(s, off, true, v);
         }
@@ -435,8 +444,7 @@ static MemTxResult auto9_eqos_read(void *opaque, hwaddr off, uint64_t *value,
         auto9_eqos_record_read(s, off);
         return MEMTX_OK;
     }
-    /* Both OEM drivers read this per-channel counter. The native vLM still
-     * owns the VM2/VM3 aperture grants. No ingress means no missed frames. */
+    /* Per-channel counter read by both OEM drivers; vLM owns aperture grants. */
     if (off >= AUTO9_EQOS_CH_START &&
         off < AUTO9_EQOS_CH_START + AUTO9_EQOS_CH_COUNT * AUTO9_EQOS_CH_STRIDE &&
         (off & 0xfff) == AUTO9_EQOS_CH_RX_DROP) {
@@ -510,7 +518,7 @@ static MemTxResult auto9_eqos_write(void *opaque, hwaddr off, uint64_t value,
         if (reg == 0x60) {
             *channel &= ~(uint32_t)value;
         } else {
-            *channel = reg == AUTO9_EQOS_CH_RIWT ? value & 0xff : value;
+            *channel = reg == AUTO9_EQOS_CH_RIWT ? value & 0x300ff : value;
             if (reg == 4 || reg == 8) {
                 unsigned index = (off - AUTO9_EQOS_CH_START) / AUTO9_EQOS_CH_STRIDE;
                 uint32_t *armed = reg == 4 ? &s->armed_tx : &s->armed_rx;
@@ -520,6 +528,8 @@ static MemTxResult auto9_eqos_write(void *opaque, hwaddr off, uint64_t value,
         }
         if (reg == 0x14 || reg == 0x10) { s->tx_index[q] = 0; }
         if (reg == 0x18 || reg == 0x1c) { s->rx_index[q] = 0; }
+        if ((reg == AUTO9_EQOS_CH_RIWT && !(value & 0xff)) ||
+            (reg == 8 && !(value & 1))) { timer_del(s->rx_watchdog[q]); }
         auto9_eqos_irq_update(s, q);
         if (reg == 4 || reg == 0x20) { auto9_eqos_tx(s, q); }
         if (s->nic && (reg == 8 || reg == 0x28)) {
@@ -532,9 +542,7 @@ static MemTxResult auto9_eqos_write(void *opaque, hwaddr off, uint64_t value,
     }
     if (off == AUTO9_EQOS_MDIO_ADDR || off == AUTO9_EQOS_MDIO_DATA) {
         if (auto9_eqos_mdio_busy(s)) {
-            /* The register exists. Preserve the in-flight command/data and
-             * deadline on an out-of-contract write, rather than aborting
-             * the CPU's interconnect access or queuing a second transfer. */
+            /* Ignore busy writes, preserving the in-flight command, data and deadline. */
             s->mdio_busy_writes++;
             return MEMTX_OK;
         }
@@ -555,8 +563,7 @@ static MemTxResult auto9_eqos_write(void *opaque, hwaddr off, uint64_t value,
     }
     if (off >= AUTO9_EQOS_MTL_TXQ_START && off < AUTO9_EQOS_MTL_TXQ_END &&
         !(off & 0xfff) && (value & AUTO9_EQOS_MTL_FTQ)) {
-        /* No TX FIFO or pending TX status exists on this model. The empty
-         * queue's flush completes in this transaction; FTQ never latches. */
+        /* Empty-queue flush completes in this transaction; FTQ never latches. */
         s->mtl_txq_flushes++;
         s->mtl_txq_flush_mask |= BIT((off - AUTO9_EQOS_MTL_TXQ_START) / 0x1000);
         value &= ~AUTO9_EQOS_MTL_FTQ;
@@ -579,7 +586,7 @@ static MemTxResult auto9_eqos_write(void *opaque, hwaddr off, uint64_t value,
     }
     s->words[off / 4] = value;
     if (off == 0 && s->nic) {
-        for (unsigned q = 0; q < 5; q++) { auto9_eqos_tx(s, q); }
+        for (unsigned q = 0; q < AUTO9_EQOS_CH_COUNT; q++) { auto9_eqos_tx(s, q); }
         qemu_flush_queued_packets(qemu_get_queue(s->nic));
     }
     s->writes++;
@@ -601,12 +608,9 @@ static void auto9_eqos_clock_write(void *opaque, hwaddr off, uint64_t value,
     s->clock = value & BIT(1);
 }
 
-/*
- * Original Linux EQoS ETH0 resource (final 4-byte DT reg), seqos_platform_probe
- * + exact read/OR 0x11/write sequence at 0xffffffc0105f11d4..11f8.
- * Virtual reset is zero; only the two original configuration bits latch.
- * This SYSREG is separate from MAC DMA reset and does not imply link, DMA,
- * interrupt, or timestamp readiness.
+/* Original Linux EQoS ETH0 SYSREG (final 4-byte DT resource):
+ * seqos_platform_probe read/OR 0x11/write at 0xffffffc0105f11d4..11f8.
+ * Virtual reset is zero; only these two configuration bits latch.
  */
 static uint64_t auto9_eqos_fsys2_read(void *opaque, hwaddr off, unsigned size)
 {
@@ -684,6 +688,11 @@ static void auto9_eqos_init(Object *obj)
     for (unsigned q = 0; q < 8; q++) {
         sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->rx_irq[q]);
         sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->tx_irq[q]);
+    }
+    for (unsigned q = 0; q < AUTO9_EQOS_CH_COUNT; q++) {
+        s->rx_watchdog_context[q] = (Auto9EqosRxWatchdog){ s, q };
+        s->rx_watchdog[q] = timer_new_ns(QEMU_CLOCK_VIRTUAL,
+            auto9_eqos_rx_watchdog_expire, &s->rx_watchdog_context[q]);
     }
     s->reset = timer_new_ns(QEMU_CLOCK_VIRTUAL, auto9_eqos_dma_reset_done, s);
     s->mdio = timer_new_ns(QEMU_CLOCK_VIRTUAL, auto9_eqos_mdio_done, s);
@@ -826,6 +835,7 @@ static void auto9_eqos_finalize(Object *obj)
     Auto9Eqos *s = AUTO9_EQOS(obj);
     timer_free(s->reset);
     timer_free(s->mdio);
+    for (unsigned q = 0; q < AUTO9_EQOS_CH_COUNT; q++) { timer_free(s->rx_watchdog[q]); }
 }
 
 static void auto9_eqos_class(ObjectClass *klass, const void *data)
@@ -834,6 +844,9 @@ static void auto9_eqos_class(ObjectClass *klass, const void *data)
         DEFINE_PROP_BOOL("phy-88q2112", Auto9Eqos, phy_88q2112, false),
         DEFINE_NIC_PROPERTIES(Auto9Eqos, conf),
         DEFINE_PROP_UINT32("descriptor-bytes", Auto9Eqos, descriptor_bytes, 16),
+        DEFINE_PROP_UINT32("client-descriptor-bytes", Auto9Eqos, client_descriptor_bytes, 16),
+        DEFINE_PROP_UINT32("client-rx-buffer-bytes", Auto9Eqos, client_rx_buffer_bytes, 0),
+        DEFINE_PROP_UINT32("rx-watchdog-clock-hz", Auto9Eqos, rx_watchdog_clock_hz, 125000000),
     };
     DeviceClass *dc = DEVICE_CLASS(klass);
     dc->realize = auto9_eqos_realize;

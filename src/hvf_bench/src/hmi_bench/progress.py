@@ -1,4 +1,4 @@
-"""Report actual boot milestones, never an invented percentage or UI success."""
+"""Report boot log milestones."""
 from functools import lru_cache
 import os
 from pathlib import Path
@@ -18,10 +18,9 @@ MARKERS = (
 
 
 class _LogProgress:
-    """Incrementally retain milestones even after they leave the log tail.
+    """Retain log milestones incrementally in bounded chunks.
 
-    Read an existing log once in bounded chunks, then only appended bytes. A
-    replaced/truncated log is a new session, not the previous boot's success.
+    Read appended bytes; replaced or truncated logs begin a new session.
     """
     def __init__(self):
         self.lock = threading.Lock()

@@ -39,7 +39,7 @@
 #include "hw/arm/boot.h"
 #include "hw/arm/virt.h"
 
-/* Explicit BL2 entry experiment, not a recovered iROM/PLL reset snapshot. */
+/* BL2 entry experiment. */
 static bool auto9_native_bl2_contract;
 static bool virt_get_bl2_entry(Object *obj, Error **errp)
 {
@@ -1509,12 +1509,10 @@ static void create_gicv3(VirtMachineState *vms, MemoryRegion *mem)
 #define AUTO9_BIFROST_VM3_VIEWPORT_SHA256 \
     "233e85d1630e303eed9f723c671bd4e02cd0cf12c691e815535abf4b85a2edc8"
 
-/* Executes the floating-point part of the 8704 Bifrost vertex program.
- * The caller must match the exact program and resolve attribute, uniform,
- * and varying descriptors first. No guest memory is accessed here.
- * Uniform words are in FAU order: u0.w0, u0.w1, u1.w0, u1.w1, and so on.
- * FRCP uses IEEE binary32 division, not Mali's hardware approximation.
- */
+/* Floating-point part of the 8704 Bifrost vertex program.
+ * Resolve attribute, uniform and varying descriptors after matching the program.
+ * FAU order: u0.w0, u0.w1, u1.w0, u1.w1, ...
+ * FRCP uses IEEE binary32 division. */
 static inline bool auto9_bifrost_viewport_alu(const float position[4],
                                              const float uniform[8],
                                              float varying[4])
@@ -1569,9 +1567,7 @@ static inline bool auto9_bifrost_viewport_alu(const float position[4],
     return true;
 }
 
-/* Binary32-to-binary16 with explicit nearest-even rounding, independent of
- * host FP environment. Callers still decide whether their shader flushes
- * denormals or suppresses NaNs/infinities before this store. */
+/* Binary32-to-binary16 with nearest-even rounding. */
 static inline uint16_t auto9_bifrost_f32_half_rne(float f)
 {
     uint32_t bits;
@@ -1623,10 +1619,8 @@ static inline bool auto9_bifrost_snap4(float result[4])
     return true;
 }
 
-/* The six observed clauses of the exact VM3 program, not a general shader
- * interpreter. u[n*2 + word] is the live FAU word; no values are captured
- * or baked in. Restrict this lowering to finite arithmetic. The reciprocal
- * uses host IEEE binary32 division, not the hardware's estimate. */
+/* VM3 program lowering; u[n*2 + word] is the FAU word.
+ * Reciprocal uses IEEE binary32 division. */
 static inline bool auto9_bifrost_vm3_viewport(const float input[4], const float u[28],
                                              uint16_t uv[2], float snap[4])
 {
@@ -2007,7 +2001,6 @@ static inline bool auto9_bifrost_vm3_indexed_uv(float uv[2], const float u[48],
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Original QNX CAL lpm_init op1/op3 configuration retention only.
  * Source: 1936013a8c897dcae7b11503634c445b68d9c63dbbaf9aa1b4d5b404bef69ceb
- * Explicit profile, cold zero assumed. No clock/power/IRQ/ready side effects.
  */
 static bool exynos_auto9_cal_init_enabled;
 static const uint64_t exynos_auto9_cal_cmu_config[] = {
@@ -2674,9 +2667,8 @@ static void auto9_dpp_irq_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 DP0 LINK reset and optional local PHY initialization. Bind to
- * original VM2 HCB and libDPUexynos. Optional virtual AUX/HPD sink;
- * no stream generation, HDCP, physical display timing, or scanout.
+ * Auto9 DP0 LINK reset and optional local PHY initialization, bound to
+ * VM2 HCB and libDPUexynos. Optional virtual AUX/HPD sink.
  */
 #define TYPE_AUTO9_DP0_RESET "exynos-auto9.dp0-reset"
 #define AUTO9_DP0_RESET_NS 500
@@ -2696,7 +2688,7 @@ typedef struct Auto9Dp0LinkWord {
     bool w1c;
 } Auto9Dp0LinkWord;
 
-/* Per-source SST programming; these latches do not emit pixels or IRQs. */
+/* Per-source SST programming latches. */
 static const struct { hwaddr off; uint32_t mask; bool w1c; } auto9_dp0_sst_words[] = {
     /* OEM sets bits 7/8 individually; startup also clears low eight bits. */
     { 0x028, 0x1ff, true }, { 0x02c, 0x1ff, false },
@@ -2705,13 +2697,12 @@ static const struct { hwaddr off; uint32_t mask; bool w1c; } auto9_dp0_sst_words
     { 0x080, 0x3f }, { 0x084, 0x3fffffff }, { 0x088, 0x3fffffff },
     { 0x090, 0x3f }, { 0x094, 0x3fffffff }, { 0x098, 0xf },
     { 0x400, 0x3ff },
-    /* dp_reg_start enables the video request; no vblank without scanout. */
+    /* dp_reg_start enables the video request. */
     { 0x404, 1 }, { 0x408, 1 },
     { 0x414, UINT32_MAX }, { 0x418, UINT32_MAX },
     { 0x41c, UINT32_MAX }, { 0x420, UINT32_MAX },
     { 0x424, UINT32_MAX }, { 0x428, UINT32_MAX },
     { 0x42c, UINT32_MAX }, { 0x430, UINT32_MAX },
-    /* The sink did not advertise DSC. Expose disabled status only. */
     { 0x434, 0 }, { 0x450, 8 },
 };
 typedef struct Auto9Dp0Sst {
@@ -2728,8 +2719,7 @@ static const struct {
     { 0x14, 1, "software-functions", false, false },
     { 0x18, 3, "common-functions", false, false },
     { 0x3004, 0x3333, "lane-map", false, false },
-    /* Original VM2 clears pending with ones, then enables HPD mask bits.
-     * Without a sink there is no HPD input or source of pending events. */
+    /* Original VM2 clears pending with ones, then enables HPD mask bits. */
     { 0x108, 0xf00, "plug-status", true, true },
     { 0x10c, 0xf00, "plug-mask", true, false },
     /* Store only the OEM deglitch field; HPD_STATUS[8] is not writable. */
@@ -2833,8 +2823,7 @@ static const MemoryRegionOps auto9_dp0_reset_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
-/* OEM phy_default_value at libDPUexynos.so.1 VA 0x3e088. The
- * offset/value sequence is not a register specification for other PHYs. */
+/* OEM phy_default_value at libDPUexynos.so.1 VA 0x3e088. */
 static const struct { uint16_t offset; uint8_t value; } auto9_dp0_phy_defaults[] = {
     { 0x0830, 0x07 },
     { 0x085c, 0x80 },
@@ -3017,8 +3006,7 @@ static MemTxResult auto9_dp0_phy_write(void *opaque, hwaddr off, uint64_t value,
                 s->phy_lanes[0] == s->phy_lanes[1] &&
                 s->phy_lanes[0] == s->phy_lanes[2] &&
                 s->phy_lanes[0] == s->phy_lanes[3]) {
-                /* Model a local PLL after the verified programming sequence,
-                 * not a connected sink or an operational DP link. */
+                /* Start the local PLL after the programming sequence completes. */
                 s->pll_requests++;
                 timer_mod(s->pll_timer, MAX(now, s->phy_start_ns + 1000) +
                           AUTO9_DP0_PLL_NS);
@@ -3050,8 +3038,7 @@ static MemTxResult auto9_dp0_phy_write(void *opaque, hwaddr off, uint64_t value,
             s->phy_extra_seen |= 2;
             break;
         case 0x28c:
-            /* dp_reg_phy_get/set_link_bw use bits 6:5 only. Cold zero is
-             * a virtual RBR selector, not a negotiated sink/link rate. */
+            /* dp_reg_phy_get/set_link_bw use bits 6:5; cold selector is virtual RBR. */
             if (value & ~UINT64_C(0x60)) {
                 return auto9_dp0_phy_fault(off, true);
             }
@@ -3116,7 +3103,7 @@ static const MemoryRegionOps auto9_dp0_pll_ops = {
 enum { DP0_PLUG_STATUS = 3, DP0_PLUG_MASK = 4,
        DP0_SOURCE_LANES = 6, DP0_SOURCE_PCS = 7 };
 
-/* Virtual 1560x700 @60 Hz preferred timing, not a captured OEM panel. */
+/* Virtual 1560x700 @60 Hz preferred timing. */
 static const uint8_t auto9_dp0_edid[128] = {
     0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x59, 0xa5, 0x04, 0x87,
     [16] = 1, 30, 1, 4, 0xa0, 35, 16, 120, 10,
@@ -3533,7 +3520,6 @@ static void auto9_dp0_reset_device(DeviceState *dev)
 static void auto9_dp0_reset_init(Object *obj)
 {
     Auto9Dp0Reset *s = AUTO9_DP0_RESET(obj);
-    /* Do not turn unknown adjacent LINK or PHY registers into zero reads. */
     memory_region_init_io(&s->reg, obj, &auto9_dp0_reset_ops, s,
                           "auto9-dp0-sw-reset", 4);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->reg);
@@ -3543,7 +3529,6 @@ static void auto9_dp0_reset_init(Object *obj)
                           "auto9-dp0-pll-status", 4);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->phy);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->pll_status);
-    /* Discrete OEM words, not an open LINK window. */
     for (unsigned i = 0; i < G_N_ELEMENTS(s->link); i++) {
         Auto9Dp0LinkWord *word = &s->link[i];
         const char *name = auto9_dp0_link_words[i].name;
@@ -3687,8 +3672,7 @@ static void auto9_dp0_reset_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original VM3 DWC3 device reset, global registers and upstream xHCI.
- * No downstream USB peripheral or unrestricted DMA is wired.
+ * VM3 DWC3 device reset, global registers and upstream xHCI.
  */
 #include "hw/usb/hcd-dwc3.h"
 #include "system/reset.h"
@@ -3744,13 +3728,13 @@ static MemTxResult auto9_dwc3_dctl_write(void *opaque, hwaddr off, uint64_t valu
         if (s->dctl_active || (value & ~((uint64_t)AUTO9_DWC3_DCFG_SPEED_MASK))) {
             return MEMTX_ACCESS_ERROR;
         }
-        /* Software-advertised maximum speed, not a negotiated USB link. */
+        /* Software-advertised maximum speed. */
         s->dcfg = value;
         s->dcfg_writes++;
         return MEMTX_OK;
     }
     if (value & ~((uint64_t)AUTO9_DWC3_CSFTRST)) {
-        return MEMTX_ACCESS_ERROR; /* No gadget run/stop or event DMA. */
+        return MEMTX_ACCESS_ERROR;
     }
     if (value && !s->dctl_active) {
         s->dctl_active = 1;
@@ -3772,7 +3756,7 @@ static const MemoryRegionOps auto9_dwc3_dctl_ops = {
 static void auto9_usb_empty_dma_init(Object *obj)
 {
     Auto9UsbEmptyDma *s = AUTO9_USB_EMPTY_DMA(obj);
-    /* Deliberately no subregions. Untranslated bus-master requests fail. */
+    /* Empty DMA address space. */
     memory_region_init(&s->blocked, obj, "auto9-dwc3-empty-dma", UINT64_MAX);
     memory_region_init_io(&s->dctl, obj, &auto9_dwc3_dctl_ops, s,
                           "auto9-dwc3-device-config", 8);
@@ -3838,7 +3822,7 @@ static void auto9_dwc3_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * VM3 MFC cold bus quiesce, reset and shutdown; no firmware execution or DMA.
+ * VM3 MFC cold bus quiesce, reset and shutdown.
  */
 #define TYPE_AUTO9_MFC "exynos-auto9.mfc-cold"
 #define AUTO9_MFC_BUS_CTRL 0x7110
@@ -3858,7 +3842,6 @@ static void auto9_mfc_bus_idle(void *opaque)
 {
     Auto9Mfc *s = opaque;
     if (s->request) {
-        /* There are no bus masters; quiesce follows a guest request. */
         s->ack = 1;
         s->bus_acks++;
     }
@@ -3877,7 +3860,7 @@ static MemTxResult auto9_mfc_read(void *opaque, hwaddr off, uint64_t *value,
     Auto9Mfc *s = opaque;
     switch (off) {
     case AUTO9_MFC_BUS_CTRL: *value = s->request | (s->ack << 1); return MEMTX_OK;
-    case 0x7124: *value = 0; return MEMTX_OK; /* No RISC core running. */
+    case 0x7124: *value = 0; return MEMTX_OK;
     case 0x7120: *value = s->off; return MEMTX_OK;
     }
     return auto9_mfc_bad(s, off, "read");
@@ -3995,8 +3978,7 @@ static void auto9_mfc_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * VM3 USB v3.1 HS control bank. No electrical PHY, external VBUS, charger
- * detection, or USB attachment. LINK_SW_RST is asserted/released by software.
+ * VM3 USB v3.1 HS control bank; LINK_SW_RST follows software writes.
  */
 #define TYPE_AUTO9_USB_PHY "exynos-auto9.usb-phy"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9UsbPhy, AUTO9_USB_PHY)
@@ -4012,7 +3994,7 @@ static const struct {
     { 0x54, 0x3340335f }, /* HSP control; physical status bits read inactive */
     { 0x58, 0xf37ff777 }, /* HSP_TUNE */
     { 0x5c, 0x01000000 }, /* HSP_TEST.SIDDQ; test interface not implemented */
-    /* Cold ReWA setup. Enabling the wake engine still fails closed. */
+    /* Cold ReWA configuration. */
     { 0x100, 0 },          /* REWA_ENABLE: no remote wake engine */
     { 0x108, 0x11000000 }, /* HSREWA_CTRL: bypass and line monitor selectors */
     { 0x10c, 0xffffffff }, /* HSREWA_REFTO */
@@ -4159,13 +4141,12 @@ static void auto9_usb_phy_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original VM2 display-PHY SYSREG and two DSIM LINK reset/config banks.
- * Behavior-level PHY/link handshakes and peripheral control short packets.
- * No electrical signaling, pixel packets, frame generation or routed IRQ.
+ * VM2 display-PHY SYSREG and two DSIM LINK reset/config banks; virtual
+ * handshakes and peripheral-control short packets.
  */
 #define TYPE_AUTO9_QNX_DSI "exynos-auto9.qnx-dsi"
 #define AUTO9_DSIM_SWRESET_NS 500
-#define AUTO9_DPHY_LOCK_NS 20000 /* Virtual timing, not an Auto9 measurement. */
+#define AUTO9_DPHY_LOCK_NS 20000 /* Virtual PHY timing. */
 #define AUTO9_DPHY_PLL_ENABLE BIT(12)
 #define AUTO9_DSIM_PLL_ENABLE BIT(23)
 #define AUTO9_DSIM_PLL_STABLE BIT(31)
@@ -4286,7 +4267,7 @@ static MemTxResult auto9_dphy_read(void *opaque, hwaddr off, uint64_t *value,
     } else if (auto9_dphy_word(off)) {
         *value = link->phy_words[off / 4];
         if (auto9_dphy_lane_control(off) && link->pll_locked && (*value & 1)) {
-            *value |= BIT(1); /* Lane-ready readback, not signaling or data. */
+            *value |= BIT(1); /* Lane-ready readback. */
         }
     } else {
         qemu_log_mask(LOG_UNIMP, "Auto9 DPHY unsupported read offset 0x%" HWADDR_PRIx "\n", off);
@@ -4353,7 +4334,7 @@ static const MemoryRegionOps auto9_dphy_bias_ops = {
 
 static bool auto9_dsim_latch(hwaddr off)
 {
-    /* OEM init/start configuration, not FIFO or display output. */
+    /* OEM initialization/start configuration. */
     switch (off) {
     case 0x24: case 0x28: case 0x2c: case 0x30: case 0x38:
     case 0x3c: case 0x44: case 0x48: case 0x54: case 0x64:
@@ -4646,9 +4627,8 @@ static void auto9_qnx_dsi_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * VM2 DPUM DECON0/1 and optional DPUS0 DECON0 configuration.
- * DSI/DP0 routing, timing and a bounded original single-plane pixel scan.
- * Composition, scaling and silicon color CRC are not implemented.
+ * VM2 DPUM DECON0/1 and optional DPUS0 DECON0: DSI/DP0 routing, timing
+ * and bounded single-plane pixel scanning.
  */
 #define TYPE_AUTO9_QNX_DECON "exynos-auto9.qnx-decon"
 #define DECON_AUTO9_RESET_NS 2000
@@ -4815,8 +4795,7 @@ static bool auto9_decon_mapped_rgb(const uint8_t *pixels, unsigned bytes)
     return (bits & UINT64_C(0x00ffffff00ffffff)) != 0;
 }
 
-/* Consume actual VM2 pixels only for the original direct linear plane. A
- * timing event, missing source, blend, or MMIO alias is not a scanned frame. */
+/* Scan the VM2 direct linear pixel plane. */
 static bool auto9_decon_scan_plane(Auto9DeconPipe *p)
 {
     Auto9QnxDecon *s = p->parent;
@@ -4861,9 +4840,8 @@ static bool auto9_decon_scan_plane(Auto9DeconPipe *p)
         return false;
     }
     int64_t begin = qemu_clock_get_ns(QEMU_CLOCK_REALTIME);
-    /* Compare alternate initial frames with the existing read path. After
-     * this bounded sample, map once rather than translating/copying each page.
-     * A partial map keeps the checked copy path, not a short/fake scan. */
+    /* Compare initial frames against checked copy, then map the full plane.
+     * Partial mappings retain the checked-copy path. */
     if (p->scanned_frames >= DECON_AUTO9_SCAN_COMPARE_FRAMES ||
         (p->scanned_frames & 1)) {
         hwaddr length = bytes;
@@ -4941,20 +4919,18 @@ static unsigned auto9_decon_mode_period(const Auto9DeconPipe *p)
         uint32_t ht = auto9_dp0_sst_value(dp, stream, 0x414);
         uint32_t vt = auto9_dp0_sst_value(dp, stream, 0x418);
         uint32_t mvid = auto9_dp0_sst_value(dp, stream, 0x44);
-        /* Original dp_reg_set_video_clock divides its pixel clock by 2000.
-         * Only time the selected 1560x700 mode with plausible programmed totals. */
-        if (p->active_size == ((700u << 16) | 1560u) && mvid == 37281 &&
-            ht >= 1560 && ht <= 2200 && vt >= 700 && vt <= 950) {
-            uint64_t ns = (uint64_t)ht * vt * 1000000000 / (2000 * mvid);
+        uint32_t width = p->active_size & 0x3fff;
+        uint32_t height = (p->active_size >> 16) & 0x3fff;
+        if (width && height && mvid && ht >= width && ht <= 0x3fff &&
+            vt >= height && vt <= 0x3fff) {
+            uint64_t ns = (uint64_t)ht * vt * 1000000000 / (UINT64_C(2000) * mvid);
             if (ns >= 15384615 && ns <= 18181819) {
                 return ns;
             }
         }
         return 0;
     }
-    /* Same two modes and routes selected by the OEM WFD display stack.
-     * The observed refresh rates are 60.000183 and 59.999619 Hz.
-     * Timing only: no assumption about pixel data or another mode. */
+    /* WFD-selected modes/routes: refresh rates 60.000183 and 59.999619 Hz. */
     if (!p->running || p->active_dsi != 1 - p->index) {
         return 0;
     }
@@ -5003,7 +4979,6 @@ static void auto9_decon_timer(void *opaque)
 
     p->update_pending = 0;
     if (start && ((!dp && dsi < 0) || !(size >> 16) || !(size & 0x3fff))) {
-        /* Refuse the mode transition; do not manufacture an active output. */
         p->rejected_updates++;
         return;
     }
@@ -5032,11 +5007,9 @@ static MemTxResult auto9_decon_main_read(void *opaque, hwaddr off,
     Auto9DeconPipe *p = opaque;
     int i = auto9_decon_word_index(off);
     if (off == 0x290) {
-        *value = p->crc_control; /* No checksum data without a pixel source. */
+        *value = p->crc_control;
     } else if (off == 0x280 || off == 0x284 || off == 0x288 || off == 0x28c) {
-        /* OEM selects a color component via CRC control. The virtual result
-         * latches remain empty until an actual pixel pipeline feeds them;
-         * timing IRQs and geometry commits alone never produce a checksum. */
+        /* CRC latches await pixel-pipeline input. */
         p->crc_empty_reads++;
         *value = 0;
     } else if (off == 0x2a0) {
@@ -5251,7 +5224,6 @@ static void auto9_decon_win_update(void *opaque)
     w->active_control = c->control;
     unsigned channel = (c->control >> 4) & 0xf;
     hwaddr idma = auto9_decon_window_idma(c->pipe, channel);
-    /* A color-map selection or an unobserved channel is not a DMA source. */
     w->source = enable && !(c->control & 2) && idma ?
         auto9_qnx_dpp_source(w->parent->dpp, idma) :
         (Auto9QnxDppSource) { 0 };
@@ -5597,8 +5569,8 @@ static void auto9_qnx_decon_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original QNX BTS DMC outstanding-request limits. This stores eight
- * independent configuration words; it does not change host DMA or latency.
+ * QNX BTS DMC outstanding-request limit configuration: eight independent
+ * register words.
  */
 #define TYPE_AUTO9_QNX_BTS "exynos-auto9.qnx-bts"
 #define AUTO9_QNX_BTS_LIMIT_MASK UINT32_C(0x3f3f0000)
@@ -5706,8 +5678,7 @@ static MemTxResult auto9_qnx_bts_trex_write(void *opaque, hwaddr off, uint64_t v
                                             unsigned size, MemTxAttrs attrs)
 {
     Auto9QnxBtsTrexWord *word = opaque;
-    /* Only the five OEM boot-init values are known. No traffic control or
-     * ITMON status is simulated by these isolated configuration latches. */
+    /* Five OEM boot-init values. */
     if (value != word->expected) {
         word->bank->rejected++;
         return MEMTX_DECODE_ERROR;
@@ -6176,8 +6147,8 @@ static void auto9_decon_window_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native Auto9 PCIe2 root-port configuration and unrolled iATU.
- * The secondary bus is deliberately empty: no endpoint, link, IRQ or DMA.
+ * Auto9 PCIe2 root-port configuration and unrolled iATU with an empty
+ * secondary bus.
  */
 #define AUTO9_PCIE2_ATU_BASE 0x13600000
 #define AUTO9_PCIE2_CFG_BASE 0x5fffd000
@@ -6189,8 +6160,7 @@ static void auto9_decon_window_create(VirtMachineState *vms)
 enum { ATU_CR1, ATU_CR2, ATU_BASE_LO, ATU_BASE_HI, ATU_LIMIT,
        ATU_TARGET_LO, ATU_TARGET_HI, ATU_LIMIT_HI, ATU_WORDS };
 
-/* Standard type-1 bridge fields; IDs come from the existing guest DBI writes.
- * Reserved words aren't general RAM. No root BAR backs guest memory. */
+/* Standard type-1 bridge fields; IDs come from guest DBI writes. */
 static const struct {
     uint16_t off;
     uint32_t initial, writable, unlock;
@@ -6223,7 +6193,7 @@ static const struct {
     {0x09c, 0, 0, 0},
     {0x710, 0, 0x003f0000, 0}, /* Port link lane mode. */
     {0x72c, 0, 0, 0},         /* PHY debug: disconnected. */
-    {0x80c, 0, 0x00001f00, 0}, /* Speed change request cannot train link. */
+    {0x80c, 0, 0x00001f00, 0},
 };
 
 typedef struct Auto9Pcie2Root {
@@ -6279,7 +6249,6 @@ static bool auto9_pcie2_root_dbi(Auto9Pcie2Root *s, uint32_t off, unsigned size,
         unsigned bank = (word - 0x828) / 12;
         unsigned kind = (word - 0x828) % 12;
         uint32_t *state = kind == 0 ? &s->msi_enable[bank] : &s->msi_mask[bank];
-        /* No attached producer: status always zero, W1C is inert. */
         if (!write) {
             *v = kind == 8 ? 0 : (*state & lane) >> shift;
         } else if (kind != 8) {
@@ -6403,7 +6372,6 @@ static MemTxResult auto9_pcie2_cfg_access(Auto9Pcie2Root *s, hwaddr off,
         if ((w[ATU_CR2] & AUTO9_PCIE2_ATU_ENABLE) &&
             (w[ATU_CR1] == 4 || w[ATU_CR1] == 5) &&
             first >= w[ATU_BASE_LO] && first + size - 1 <= w[ATU_LIMIT]) {
-            /* Valid routed config transaction to a genuinely empty bus. */
             if (write) {
                 s->cfg_absent_writes++;
             } else {
@@ -6504,15 +6472,13 @@ static void auto9_pcie2_root_map(Object *obj, Auto9Pcie2Root *s)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 PCIe2 cold ELBI probe and opt-in native PHY configuration.
- * Source-bound latches only; no link, PLL lock, IRQ or endpoint producer.
+ * Auto9 PCIe2 cold ELBI probe and optional native PHY configuration latches.
  */
 #define TYPE_AUTO9_PCIE2_ELBI "exynos-auto9.pcie2-elbi"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9Pcie2Elbi, AUTO9_PCIE2_ELBI)
 
-/* Original Linux channel 2, two lanes, bifurcation=false, SRIS=false.
- * Only the original cold/no-link configuration path. Write values are
- * bounded to that path; status words are zero (no endpoint or lock). */
+/* Linux channel 2: two lanes, bifurcation=false, SRIS=false.
+ * Finite cold-configuration words and accepted values. */
 static const struct {
     uint32_t address;
     uint8_t readable, write_count;
@@ -6521,25 +6487,22 @@ static const struct {
     {0x17730804, 1, 1, 0x0, 0x0},
     {0x17a80054, 0, 2, 0x1, 0x0},
     {0x17a80080, 0, 1, 0x4, 0x0},
-    /* Late poweron reads +0x2e8/+0x2c8 then writes 1 at +0x54 and polls
-     * (+0x2c8 & 0x1f)==0x11. The original timeout path then stores 0 at
-     * +0x54 (`str wzr`). Keep status 0 (no link); do not synthesize 0x11. */
+    /* Late poweron reads +0x2e8/+0x2c8, writes 1 at +0x54 and polls
+     * (+0x2c8 & 0x1f)==0x11. Timeout stores 0 at +0x54 (str wzr). */
     {0x17a802c8, 1, 0, 0x0, 0x0},
     {0x17a802e8, 1, 0, 0x0, 0x0},
-    /* Original late consumer: readl +0x3bc, OR 0x11, write; write 2 at
-     * +0x3a0; readl +0x3a8, AND 0xfffff000, write. No link. */
+    /* Late consumer: read/OR 0x11/write +0x3bc; write 2 to +0x3a0;
+     * read/AND 0xfffff000/write +0x3a8. */
     {0x17a803a0, 0, 1, 0x2, 0x0},
     {0x17a803a4, 1, 2, 0x0, 0x2},
     {0x17a803a8, 1, 1, 0x0, 0x0},
     {0x17a803bc, 1, 1, 0x11, 0x0},
     {0x17a803d4, 1, 1, 0x0, 0x0},
-    /* The original late ELBI consumer reads +0xc00, then writes 0/3 and
-     * two exact companion words. Latch them without bringing up a link. */
+    /* Late ELBI consumer reads +0xc00, writes 0/3 and two companion words. */
     {0x17a80c00, 1, 2, 0x0, 0x3},
     {0x17a80c04, 0, 1, 0x200000, 0x0},
     {0x17a80c08, 0, 1, 0xffffffff, 0x0},
-    /* Original timeout dump: readl +0xc88 down to +0xc0c (32 words).
-     * Return 0; this is not link or endpoint state. */
+    /* Timeout dump reads +0xc88 down to +0xc0c (32 words). */
     {0x17a80c0c, 1, 0, 0x0, 0x0},
     {0x17a80c10, 1, 0, 0x0, 0x0},
     {0x17a80c14, 1, 0, 0x0, 0x0},
@@ -6656,8 +6619,7 @@ typedef struct Auto9Pcie2ColdAperture {
     uint32_t base;
 } Auto9Pcie2ColdAperture;
 
-/* Original root-port setup words and the MSI target-address latches.
- * No downstream config window, MSI output, iATU, DMA or link. */
+/* Root-port setup words and MSI target-address latches. */
 static const struct {
     uint32_t address, mask;
     bool ro_unlock;
@@ -6665,7 +6627,7 @@ static const struct {
     {0x13000000, 0xffffffff, true}, /* Vendor/device: original writes both halfwords. */
     {0x13000044, 0x00000103, false}, /* Power-management control. */
     {0x1300007c, 0x000383ff, true}, /* Link capability fields programmed by original. */
-    {0x13000080, 0x00000020, false}, /* Retrain request, never asserts link status. */
+    {0x13000080, 0x00000020, false}, /* Retrain request. */
     {0x130000a0, 0x0000000f, false}, /* Target speed. */
     {0x13000820, 0xffffffff, false}, /* MSI address low/high only. */
     {0x13000824, 0xffffffff, false},
@@ -6699,7 +6661,7 @@ static MemTxResult auto9_pcie2_cold_access(Auto9Pcie2Elbi *s,
                                            uint32_t address,
                                            uint64_t *value, bool write)
 {
-    /* O(log n), never use an address as an array index. */
+    /* Binary search over sorted cold-register addresses. */
     unsigned lo = 0, hi = ARRAY_SIZE(auto9_pcie2_cold_words);
     while (lo < hi) {
         unsigned mid = lo + (hi - lo) / 2;
@@ -6791,7 +6753,7 @@ static MemTxResult auto9_pcie2_dbi_access(Auto9Pcie2ColdAperture *a, hwaddr off,
                 goto rejected;
             }
             uint32_t updated = (s->dbi[i] & ~mask) | ((*value << (offset * 8)) & mask);
-            /* Retrain is a command. A disconnected PHY cannot complete a link. */
+            /* Retrain is a command; retain the disconnected status. */
             s->dbi[i] = base == 0x13000080 ? 0 : updated;
             if (base == 0x130008bc) {
                 s->dbi_ro_write = s->dbi[i] & 1;
@@ -6801,8 +6763,7 @@ static MemTxResult auto9_pcie2_dbi_access(Auto9Pcie2ColdAperture *a, hwaddr off,
         goto accepted;
     }
     if (s->root.enabled && a->base == 0x13000000 && off < 0x700) {
-        /* Architected PCI configuration space: reserved fields read zero,
-         * writes have no side effects. It is not a vendor MMIO catch-all. */
+        /* Reserved PCI configuration fields read zero and ignore writes. */
         if (write) {
             s->dbi_writes++;
         } else {
@@ -7042,7 +7003,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(Auto9MaliG3d1, AUTO9_MALI_G3D1)
 #define AUTO9_G3D1_RESET_DONE BIT(8)
 #define AUTO9_G3D1_CACHE_DONE BIT(17)
 #define AUTO9_G3D1_CACHE_NS 1000
-#define AUTO9_G3D00_CYCLE_PERIOD_NS 10 /* Virtual 100 MHz, not a silicon rate. */
+#define AUTO9_G3D00_CYCLE_PERIOD_NS 10 /* Virtual 100 MHz clock. */
 #define AUTO9_G3D1_JM_SLOTS 3
 #define AUTO9_G3D00_AS0_BASE 0x2400
 #define AUTO9_G3D00_AS_STRIDE 0x40
@@ -7135,8 +7096,7 @@ typedef struct Auto9Vm3AfbcProducer {
     bool tiler;
 } Auto9Vm3AfbcProducer;
 
-/* Bounded internal texture storage for pinned stock atlas jobs. It is not
- * an AFBC bitstream or a guest scanout buffer. */
+/* Bounded internal texture storage for pinned stock atlas jobs. */
 typedef struct Auto9Vm3AtlasImage {
     uint64_t ttbr, va, preload_va, generation;
     unsigned pages, width, height, block, header_offset, body_offset;
@@ -7164,7 +7124,7 @@ struct Auto9MaliG3d1 {
     uint64_t as0_active_ttbr, as0_active_memattr, as0_active_transcfg;
     uint64_t as0_lock_region;
     uint32_t control_jobs, job_starts, job_completions, job_failures;
-    /* Descriptor attempts, not JS submissions or distinct guest indexes. */
+    /* Descriptor-attempt count. */
     uint64_t vm3_desc_attempts, vm3_desc_completed, vm3_desc_failed;
     uint32_t vm3_control, vm3_control_accesses, vm3_control_denied;
     uint32_t vm3_foreign_job_irq_clear, vm3_foreign_mmu_irq_clear;
@@ -7307,7 +7267,6 @@ static bool auto9_mali_g3d1_config_access(Auto9MaliG3d1 *s, hwaddr off,
         }
         latch = &s->coherency;
     } else if (off >= 0xf00 && off <= 0xf0c && !(off & 3)) {
-        /* Preserve implementation-defined bits; no execution side effects. */
         latch = &s->config[(off - 0xf00) / 4];
     } else {
         return false;
@@ -7727,9 +7686,8 @@ static void auto9_g3d00_tiler_bytes(Auto9MaliG3d1 *s, const char *object,
     }
 }
 
-/* Capture the first two real v7 Tiler jobs and their immediate inputs after
- * the preceding vertex writebacks. Every read uses VM2's checked AS0 walker.
- * No tiler heap, polygon list, or render target is modified by this path. */
+/* Capture the first two v7 Tiler jobs and immediate inputs after vertex
+ * writebacks, using the checked AS0 walker. */
 static void auto9_g3d00_tiler_sample(Auto9MaliG3d1 *s, uint64_t head)
 {
     uint8_t job[256], ctx[192], renderer[64], attr[8], buffer[16];
@@ -7903,9 +7861,8 @@ static void auto9_g3d00_fragment_fault_sample(Auto9MaliG3d1 *s, uint64_t head,
  * Preserve submission order and report a full queue rather than evicting
  * in-flight geometry. QNX keeps its original cap. */
 
-/* A list may produce up to MAX_CLIPPED-2 triangles per input primitive.
- * Keep small QNX/VM3 batches inline, but preflight larger VM3 storage against
- * a per-device heap budget. No guest store is performed by this allocator. */
+/* A triangle list can produce MAX_CLIPPED-2 triangles per primitive.
+ * Keep small batches inline; bound larger allocations by the device budget. */
 static unsigned auto9_vm3_triangle_capacity(const Auto9G3d00TileBatch *b)
 {
     return b->expanded_triangle ? b->expanded_capacity : G_N_ELEMENTS(b->triangle);
@@ -8065,7 +8022,6 @@ static void auto9_g3d00_vertex_arrays(Auto9MaliG3d1 *s, uint64_t table,
                                  i, buffer, sizeof(buffer));
         va = ldq_le_p(buffer) & UINT64_C(0x00ffffffffffffc0);
         size = MIN(ldl_le_p(buffer + 12), sizeof(values));
-        /* Preview only the beginning of each real input, not destination RAM. */
         if (!output && (buffer[0] & 63) == 1 && va &&
             auto9_g3d00_dma_read(s, va, values, size)) {
             auto9_g3d00_vertex_bytes(s->vertex_samples, "attribute-input", i,
@@ -8074,11 +8030,7 @@ static void auto9_g3d00_vertex_arrays(Auto9MaliG3d1 *s, uint64_t table,
     }
 }
 
-/*
- * Genxml v7: vertex job has a Draw at +64, its renderer state pointer at
- * Draw+56, and shader VA at renderer+0. Capture only a bounded code prefix
- * for the missing renderer, never mark this descriptor as executed.
- */
+/* Genxml v7 vertex Draw: job+64; renderer state: Draw+56; shader VA: renderer+0. */
 static void auto9_g3d00_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
                                      unsigned slot)
 {
@@ -8145,14 +8097,12 @@ static void auto9_g3d00_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
     }
 }
 
-/* Gen7 format-0 clause header and tag termination. Stop at the first END
- * clause, not at a guessed byte size. This is framing, not ISA validation;
- * the decoder still needs to check branch targets and instruction semantics. */
+/* Gen7 format-0 clause framing terminates at the first END clause. */
 static unsigned auto9_g3d1_bifrost_extent(const uint8_t *code, unsigned capacity,
                                          unsigned *stop, unsigned *reason)
 {
     bool start = true, shader_end = false;
-    *reason = 6; /* Budget without a proven END clause. */
+    *reason = 6; /* No END clause within the input budget. */
     for (unsigned off = 0; off + 16 <= capacity; off += 16) {
         *stop = off;
         const uint8_t *word = code + off;
@@ -8193,8 +8143,6 @@ static unsigned auto9_g3d1_bifrost_extent(const uint8_t *code, unsigned capacity
     return 0;
 }
 
-/* Read descriptor metadata and framed code from VM3's DMA view. Never log
- * vertex values, uniform words, texture data or guest addresses. */
 static void auto9_g3d1_vm3_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
                                         unsigned slot)
 {
@@ -8256,8 +8204,6 @@ static void auto9_g3d1_vm3_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
                                      code + off, MIN(extent - off, 128));
         }
     } else if (!strcmp(digest, "62a6124a87f441f2b2db955321aa278f89e576a6d1ba290052526c77a6c63486")) {
-        /* This exact prefix was independently observed in two OEM VM3
-         * sessions. Do not spill any unframed adjacent GPU memory. */
         auto9_g3d00_sample_bytes("vm3-vertex", sample, "pinned-prefix", 0, code, PREFIX);
     }
     qemu_log_mask(LOG_GUEST_ERROR,
@@ -8268,8 +8214,7 @@ static void auto9_g3d1_vm3_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
     qemu_log_mask(LOG_GUEST_ERROR,
         "Auto9 G3D1 VM3 vertex boundary: sample=%u stop=%u reason=%u\n",
         sample, stop, reason);
-    /* The observed ABI uses two input attributes and two varyings. Report
-     * their descriptors and storage lengths, but not buffer pointers. */
+    /* ABI requires two input attributes and two varyings. */
     if (lduw_le_p(renderer + 12) == 2 && lduw_le_p(renderer + 14) == 2) {
         const unsigned offsets[] = { 72, 88, 64, 80 };
         for (unsigned i = 0; i < G_N_ELEMENTS(offsets); i++) {
@@ -8465,8 +8410,6 @@ static uint32_t auto9_g3d00_tile_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Retain only a bounded, in-process history. No physical or virtual
- * addresses, shader inputs, or raw position/color words enter the trace. */
 static void auto9_vm3_vertex3_origin(Auto9MaliG3d1 *s, const uint64_t pa[4][2],
                                        const uint8_t pos[4][16], const uint8_t vary[4][16])
 {
@@ -8539,8 +8482,7 @@ static void auto9_vm3_color_origin(Auto9MaliG3d1 *s, uint64_t pos, uint64_t vary
         mapped[0], mapped[1], positive, negative, zero, invalid, zero_xyz);
 }
 
-/* VM3's original nonindexed four-vertex fan consumes the real stock
- * viewport outputs. Only the geometry is executed here, not its RSD or texture. */
+/* VM3 nonindexed four-vertex fan consumes viewport outputs. */
 typedef struct Auto9Vm3ClipVertex {
     double xyzw[4], rgba[4], uv[2], uv2[2], model[5];
 } Auto9Vm3ClipVertex;
@@ -8970,8 +8912,7 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
                        !ldq_le_p(draw + 88) && ldq_le_p(draw + 48);
     /* Observed local UV/color layouts; unknown lengths still fault. */
     unsigned count_minus_one = ldl_le_p(job + 52);
-    /* A native list is a bounded multiple of three, not a small enum of
-     * historical draw lengths. Unknown list shaders remain rejected below. */
+    /* Triangle-list vertex count is bounded and divisible by three. */
     unsigned vertices = !list ? 4 : count_minus_one < LIST_VERTICES &&
                         count_minus_one >= 2 && (count_minus_one + 1) % 3 == 0 ?
                         count_minus_one + 1 : 0;
@@ -9045,8 +8986,7 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
         if (!pinned || ldq_le_p(rsd + 8) || ldl_le_p(rsd + 60)) {
             return G3D00_JOB_CONFIG_FAULT;
         }
-        /* This fragment reads only push uniforms. The tiler consumes no
-         * varying data, and must not require or fabricate a varying table. */
+        /* This fragment reads only push uniforms. */
         memset(attr, 0, sizeof(attr));
         memset(buffer, 0, sizeof(buffer));
     }
@@ -9094,9 +9034,8 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
     *stage = 3;
     /* Same storage stride as the older dual-texture fan, but varying 1 is
      * color and varying 2 is a radial coordinate, not a second texture. */
-    /* Render jobs may place this radial shader at any Offset Start.
-     * Pin the local records here; auto9_vm3_radial_program checks the
-     * original renderer and full shader before any triangle is accepted. */
+    /* Match the radial shader by full program and renderer; local records
+     * remain required. */
     bool radial_fan = dual_uv &&
                       ldl_le_p(buffer + 12) == 96 && (vary_va & 63) == 1 &&
                       batch->push_uniforms && batch->textures && batch->samplers &&
@@ -9107,9 +9046,8 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
     bool tagged_interleaved = vary_tag == 0xff && interleaved && !dual_uv &&
                               !list && ldl_le_p(buffer + 12) == 64 &&
                               ldl_le_p(attr + 8) == 0x37c00000;
-    /* A plain type-1 varying buffer addresses bytes. Its divisor byte
-     * and Offset Start do not select the fragment program. Keep the
-     * producer/consumer layout checks and the full program below. */
+    /* Plain type-1 varying buffers use byte addressing; validate layout
+     * and the full fragment program. */
     bool tagged_linear_fan = interleaved && !dual_uv && !list &&
                              vary_tag && !tagged_interleaved && (vary_va & 63) == 1 &&
                              ldl_le_p(buffer + 12) == 64 && !batch->push_uniforms &&
@@ -9117,16 +9055,12 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
     bool tagged_dual = dual_uv && vary_tag && (vary_va & 63) == 1 &&
                        ldl_le_p(buffer + 12) == 96 && !batch->push_uniforms &&
                        batch->textures && batch->samplers;
-    /* Plain 1D local color (four half-float RGBA records). Do not
-     * classify the output by the unused divisor byte or Offset Start.
-     * All such nonzero variants must match the native fragment below. */
+    /* Plain 1D color: four half-float RGBA records; match the full fragment. */
     bool tagged_color = vary_tag && color && !interleaved && !list && !atlas_strip &&
                         ldl_le_p(buffer + 8) == 8 &&
                         ldl_le_p(buffer + 12) == 32 && !batch->push_uniforms &&
                         !batch->textures && !batch->samplers;
-    /* Identify the original A8 consumer from its local ABI, then require
-     * its full native 64 B program and real texture below. Offset Start,
-     * unused divisor byte, scissor and submission index do not select it. */
+    /* A8 consumer requires matching local ABI, full 64-byte program and texture. */
     bool tagged_vartex_fan = vartex_fan && !color && !interleaved &&
                              attr_word == 0x33c00000 && !ldl_le_p(attr + 4) &&
                              ldl_le_p(buffer + 8) == 4 &&
@@ -9475,9 +9409,7 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* The two real slot-1 jobs supplied the same non-instanced, linear ABI.
- * Decode addresses from the guest descriptors; never reuse captured VAs or
- * vertex values. Commit both varyings before the caller completes the job. */
+/* Decode input addresses and commit both varyings before completing the job. */
 static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
                                         unsigned slot, uint64_t status_pa,
                                         unsigned *stage)
@@ -9499,7 +9431,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
     bool signed_grid = false;
     float u[10];
 
-    *stage = 1; /* Slot, then descriptor and invocation. */
+    *stage = 1;
     if (slot != 1) {
         return G3D00_JOB_CONFIG_FAULT;
     }
@@ -9515,7 +9447,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
         return G3D00_JOB_CONFIG_FAULT;
     }
     count++;
-    *stage = 3; /* Pointer layout and renderer state. */
+    *stage = 3;
     uint64_t state = ldq_le_p(draw + 56), fau = ldq_le_p(draw + 48);
     uint64_t attributes = ldq_le_p(draw + 72), varyings = ldq_le_p(draw + 88);
     uint64_t ab = ldq_le_p(draw + 64), vb = ldq_le_p(draw + 80);
@@ -9538,7 +9470,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
         (!warp && (first || counts != 0x00020002 || preload != 0x26000))) {
         return G3D00_JOB_CONFIG_FAULT;
     }
-    *stage = 4; /* Program mapping and identity. */
+    *stage = 4;
     if (!auto9_g3d00_dma_read(s, shader_va, shader, shader_len)) {
         return G3D00_JOB_READ_FAULT;
     }
@@ -9550,7 +9482,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
     if (!match) {
         return G3D00_JOB_CONFIG_FAULT;
     }
-    *stage = 5; /* Attribute/varying ABI and source shape. */
+    *stage = 5;
     if (!auto9_g3d00_dma_read(s, attributes, attr, attribute_len) ||
         !auto9_g3d00_dma_read(s, varyings, vary, sizeof(vary)) ||
         !auto9_g3d00_dma_read(s, ab, source, sizeof(source)) ||
@@ -9612,7 +9544,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
         return G3D00_JOB_CONFIG_FAULT;
     }
     input += input_offset;
-    *stage = 6; /* Output mapping and alias checks. */
+    *stage = 6;
     if (!input) {
         return G3D00_JOB_WRITE_FAULT;
     }
@@ -9687,7 +9619,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
             }
         }
     }
-    *stage = 7; /* Vertex reads and numeric execution. */
+    *stage = 7;
     for (unsigned i = 0; i < (warp ? 10 : 8); i++) {
         uint32_t word = ldl_le_p(uniforms + 4 * i);
         memcpy(&u[i], &word, sizeof(word));
@@ -9777,7 +9709,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
             stl_le_p(position + i * 16 + j * 4, word);
         }
     }
-    *stage = 8; /* Actual DMA store. */
+    *stage = 8;
     for (unsigned i = first_store; i < span_count; i++) {
         if (address_space_write(&address_space_memory, spans[i].pa, MEMTXATTRS_UNSPECIFIED,
                                 data[spans[i].stream] + spans[i].offset, spans[i].bytes) != MEMTX_OK) {
@@ -10136,9 +10068,8 @@ static bool auto9_vm3_clear_plan(Auto9MaliG3d1 *s, uint64_t base, unsigned rows,
     return true;
 }
 
-/* Hash logical rows of the preflighted DMA plan; never expose addresses.
- * Merge contiguous chunks within each row so GPU and DRM page sizes need
- * not agree. Width and height are part of the byte-level format. */
+/* Hash logical rows of the DMA plan, merging contiguous chunks per row.
+ * Width and height are part of the byte format. */
 static void auto9_vm3_center_footprint(const Auto9Vm3ClearSpan *spans, unsigned count,
                                      char digest[65])
 {
@@ -10486,14 +10417,12 @@ static const uint32_t *auto9_vm3_atlas_lookup(Auto9MaliG3d1 *s, unsigned height,
         if (!img) {
             continue;
         }
-        /* The backing check rejects a different head page before reading it. */
         if (auto9_vm3_atlas_backing(s, img, base, false, out, count, &miss)) {
             qemu_log_mask(LOG_GUEST_ERROR,
                 "Auto9 VM3 private atlas hit: height=%u slot=%u generation=%" PRIu64 "\n",
                 height, i, img->generation);
             return img->rgba;
         }
-        /* Report the candidate that passed the most identity checks. */
         if (!failed || (miss >> 4) > (deepest >> 4) ||
             ((miss >> 4) == (deepest >> 4) && (miss & 15) > (deepest & 15))) {
             failed = img;
@@ -10596,7 +10525,7 @@ static void auto9_vm3_blend112_execute(const float rgba[4], uint8_t bgra[4])
         float value = output[k] * 255.0f;
         unsigned integer = value, byte = k == 3 ? 3 : 2 - k;
         float fraction = value - integer;
-        /* UNORM RNE in this software profile; no dither. */
+        /* Software UNORM RNE; dither disabled. */
         integer += fraction > 0.5f || (fraction == 0.5f && (integer & 1));
         bgra[byte] = MIN(integer, 255U);
     }
@@ -11704,9 +11633,8 @@ static uint64_t auto9_vm3_blend_code(const uint8_t renderer[80])
     return (fragment & UINT64_C(0xffffffff00000000)) | pc;
 }
 
-/* Validate the exact OEM VAR_TEX +112B LD_TILE/BLEND pair and source
- * descriptor. Clipped draws remain no-effect; active draws separately
- * load real texels and execute this program per covered sample. */
+/* Validate VAR_TEX +112B LD_TILE/BLEND and source descriptor before
+ * loading texels for covered samples. */
 static uint32_t auto9_vm3_clipped_interleaved_state(Auto9MaliG3d1 *s,
         const uint8_t state[80], const uint8_t texture[32],
         const Auto9Vm3ClearSpan *out, unsigned count)
@@ -11884,8 +11812,7 @@ static uint32_t auto9_vm3_interleaved_texture(Auto9MaliG3d1 *s,
         if (!copy) {
             return G3D00_JOB_CONFIG_FAULT;
         }
-        /* O(W*H) checked copy of the active texels. No padding, AFBC
-         * header interpretation, or destination-overlapping input. */
+        /* O(W*H) checked copy of active texels. */
         for (unsigned y = 0; y < H; y++) {
             uint64_t off = (uint64_t)y * step;
             if (!auto9_vm3_stock_read(s, row < 0 ? base - off : base + off,
@@ -11983,8 +11910,7 @@ static const uint8_t *auto9_vm3_stock_texel(const Auto9Vm3StockTexture *tex,
     return tex->data + (size_t)(y >> 4) * tex->row_stride + (x >> 4) * 1024 + offset * 4;
 }
 
-/* Classify only active texels: unused edges of padded tiles can contain
- * nonzero bytes unrelated to the producer. No texture bytes are logged. */
+/* Classify active texels; unused padded edges can contain unrelated nonzero bytes. */
 static void auto9_vm3_stock_texture_profile(const Auto9Vm3StockTexture *tex,
                                            uint64_t *rgb, uint64_t *alpha)
 {
@@ -12567,10 +12493,8 @@ static bool auto9_vm3_afbc_commit(const Auto9Vm3ClearSpan *spans, unsigned count
     return true;
 }
 
-/* The known RT clears clean pixels in dirty tiles and has no pre-frame
- * shader. The optional exact Z/S profile stores the uniform Z/S clear;
- * its pinned draw state does not test or modify individual Z/S samples.
- * Blend reads per-sample tile color. TE, precision and dither are approximate. */
+/* The RT clears clean pixels in dirty tiles. The optional Z/S profile
+ * stores uniform Z/S clear; blend reads per-sample tile color. */
 static void auto9_vm3_textured_state_fault(Auto9MaliG3d1 *s,
         const Auto9G3d00TileBatch *batch, const Auto9Vm3ClearSpan *out,
         unsigned count, unsigned ordinal, unsigned stage, unsigned status,
@@ -12591,12 +12515,10 @@ static void auto9_vm3_textured_state_fault(Auto9MaliG3d1 *s,
         (unsigned)batch->radial_fan, (unsigned)batch->dual_uv, (unsigned)batch->interleaved_fan,
         (unsigned)!!batch->textures, (unsigned)!!batch->samplers,
         (unsigned)!!batch->push_uniforms);
-    /* Read only the failing batch's descriptors, not texture data or FAU.
-     * Use the resolver's mapping and destination exclusion even on fault. */
     if (batch->textures && !(batch->textures & 31) &&
         auto9_vm3_stock_read(s, batch->textures, texture, sizeof(texture), out, count)) {
         qemu_log_mask(LOG_GUEST_ERROR, "Auto9 VM3 texture surface table: va=0x%" PRIx64 " width=%u height=%u (dump pointer redacted)\n", ldq_le_p(texture + 16), batch->width, batch->height);
-        memset(texture + 16, 0, 8); /* Surface pointer is not needed. */
+        memset(texture + 16, 0, 8);
         auto9_g3d00_sample_bytes("vm3-center-texture-fault", n, "texture", 0, texture, sizeof(texture));
     }
     if (batch->samplers && !(batch->samplers & 31) &&
@@ -12655,9 +12577,8 @@ static void auto9_vm3_textured_state_fault(Auto9MaliG3d1 *s,
     }
 }
 
-/* JM tile-enable payload: v6 word 1 bit 31, address in words 4/5,
- * byte row stride in word 6. Stock 1560x700 input has a 49x22 bit map,
- * corroborating the common JM 32x32 enable-cell layout. */
+/* JM v6 tile enable: word1 bit31, address words4/5, byte stride word6.
+ * This profile uses 32x32 cells: 1560x700 yields a 49x22 bitmap. */
 static bool auto9_vm3_tile_map_layout(const uint8_t job[64], unsigned width,
                                       unsigned height, unsigned *stride, unsigned *bytes)
 {
@@ -12673,8 +12594,7 @@ static bool auto9_vm3_tile_map_layout(const uint8_t job[64], unsigned width,
     return true;
 }
 
-/* Filter the existing 16x16 dirty/CRC grid. Disabled cells produce no
- * colour or CRC store; never turn an absent input map into all-enabled. */
+/* Filter the 16x16 dirty/CRC grid with tile-enable input. */
 static bool auto9_vm3_tile_map_filter(uint8_t *dirty, unsigned tx, unsigned ty,
                                       const uint8_t *bits, unsigned size, unsigned stride)
 {
@@ -13689,9 +13609,7 @@ static uint32_t auto9_g3d1_vm3_textured_resolve(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Capture the exact Z-write descriptor family. Check the same private
- * translation as an actual color job, but
- * record only a destination footprint; no pixel, address, or DMA write. */
+/* Record the exact Z-write descriptor family as a destination footprint. */
 static void auto9_vm3_center_depth_observe(Auto9MaliG3d1 *s, const uint8_t job[64],
                                          const uint8_t fb[128], const uint8_t ext[64],
                                          const uint8_t rt[64], unsigned attempt)
@@ -13737,8 +13655,6 @@ static void auto9_vm3_center_depth_observe(Auto9MaliG3d1 *s, const uint8_t job[6
     }
 }
 
-/* Collect only bounded scalar state from a rejected no-tiler job. Never
- * publish a guest address, source pixels or change the completion status. */
 static void auto9_vm3_empty_fragment_fault(Auto9MaliG3d1 *s, const uint8_t job[64],
                                            const uint8_t fb[128], const uint8_t ext[64],
                                            const uint8_t rt[64], unsigned stage, uint32_t result)
@@ -14006,8 +13922,8 @@ static bool auto9_vm3_pf_header_map(Auto9MaliG3d1 *s, uint64_t base, bool write,
     return true;
 }
 
-/* Record programmed AFBC color header mappings, not write completion.
- * Match the whole 128/256 KiB header footprint across address spaces. */
+/* Match programmed AFBC color header mappings across address spaces,
+ * using the whole 128/256 KiB footprint. */
 static void auto9_vm3_pf_producer(Auto9MaliG3d1 *s, const uint8_t fb[128],
                                   const uint8_t rt[64], bool tiler, unsigned target)
 {
@@ -15414,8 +15330,7 @@ static uint64_t auto9_vm3_point_pack_b(const uint8_t *words)
            (uint32_t)ldl_le_p(words);
 }
 
-/* This pinned fragment has two independent FAU address pairs. Preserve
- * 32-bit low-lane addition semantics and never infer a GPU translation. */
+/* Two independent FAU address pairs; preserve 32-bit low-lane addition. */
 static unsigned auto9_vm3_point_store_addresses(uint64_t a, uint64_t b, uint64_t dst[6])
 {
     const uint64_t limit = UINT64_C(1) << 48;
@@ -15895,11 +15810,8 @@ static uint32_t auto9_vm3_point_fragment_store(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* OEM VM2's no-tiler RGBA8/D24S8 clear. Block-format 1 is tiled
- * U-interleaved, NOT AFBC or linear (Mesa v7.xml/pan_tiling.c).
- * Preserve padding pixels and the unwritten stencil byte. No shader, tiler,
- * pre-frame, partial framebuffer bounds, MSAA or preload is admitted here.
- */
+/* VM2 no-tiler RGBA8/D24S8 clear. Block-format1 uses tiled U-interleaving
+ * (Mesa v7.xml/pan_tiling.c). Preserve padding and the stencil byte. */
 static unsigned auto9_qnx_u_index(unsigned x, unsigned y)
 {
     unsigned offset = 0;
@@ -16025,7 +15937,7 @@ static uint32_t auto9_qnx_tiled_clear(Auto9MaliG3d1 *s, uint64_t head,
         offset += i < ends[1] ? out[i].length : 0;
         bytes_written += out[i].length;
     }
-    /* Invalidate rather than invent transaction-elimination CRCs. */
+    /* Invalidate transaction-elimination CRC entries. */
     s->fragment_bytes_written += bytes_written;
     if (s->fragment_descriptors_completed < 128) {
         qemu_log_mask(LOG_GUEST_ERROR,
@@ -16302,7 +16214,6 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
                 (unsigned)(has_crc_ext && ldq_le_p(ext)), has_crc_ext ? ldl_le_p(ext + 8) : 0,
                 has_crc_ext ? (ldl_le_p(ext + 12) >> 11) & 15 : 0);
         }
-        /* A nonempty tiler context needs real upstream geometry execution. */
         if (*tiler) {
             unsigned matched = 0, indexed = 0;
             bool supported_indexed = true;
@@ -16346,8 +16257,6 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
             if (matched && wh == VM3_PF_WH && (uint32_t)ldl_le_p(rt + 4) == 0x86888d99U) {
                 result = auto9_vm3_atlas_always_resolve(s, head, status_pa, job, fb, ext, rt, stage);
             } else if (indexed && !supported_indexed) {
-                /* An IDVS batch does not imply the downstream fragment
-                 * program is implemented. Never resolve it as a stock fan. */
                 *stage = FRAG_SHADER;
                 qemu_log_mask(LOG_GUEST_ERROR,
                     "Auto9 VM3 indexed fragment pending: dimensions=%ux%u batches=%u\n",
@@ -16452,7 +16361,6 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
     if (!spans || !image) {
         return G3D00_JOB_CONFIG_FAULT;
     }
-    /* Preflight every owning VM page before making any write. */
     *stage = FRAG_TRANSLATE;
     if (crc_read && !auto9_g3d00_crc_span(s, ext, width, height)) {
         return G3D00_JOB_WRITE_FAULT;
@@ -16530,8 +16438,7 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
             return G3D00_JOB_CONFIG_FAULT;
         }
     }
-    /* No transaction elimination on this virtual device. Even when the OEM
-     * requests CRC comparison, write every tile and do not invent CRC data. */
+    /* Write every tile and invalidate CRC entries. */
     *stage = FRAG_WRITE;
     offset = 0;
     for (unsigned i = 0; i < pages; i++) {
@@ -16547,9 +16454,8 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Identify only exactly bounded linear color RT0 mappings. Do not issue
- * stores or broaden the supported descriptor set. Read translation is
- * intentional: a failed write might still have an identifiable mapping. */
+/* Identify bounded linear color RT0 mappings using read translation.
+ * Readable mappings remain identifiable after a failed write. */
 static bool auto9_vm3_center_rt_mapping(Auto9MaliG3d1 *s, const uint8_t fb[128],
                                        const uint8_t rt[64], char footprint[65],
                                        uint32_t shape[4])
@@ -16621,8 +16527,7 @@ static bool auto9_vm3_vertex3_read(Auto9MaliG3d1 *s, uint64_t va,
     return auto9_vm3_vertex_read(s, va, data, size, input, 64, used);
 }
 
-/* Resolve the attribute record's selected, ordinary 1-D buffer. Reject
- * signed offsets, wrapping, instancing modes and truncated fourth records. */
+/* Resolve linear attribute buffers with checked offsets and extents. */
 static bool auto9_vm3_vertex_count_address(const uint8_t rec[16], uint32_t offset,
                                            unsigned first, unsigned count, unsigned width,
                                            unsigned step, bool output, uint64_t *base)
@@ -17489,8 +17394,7 @@ static uint32_t auto9_vm3_vertex3_job(Auto9MaliG3d1 *s, uint64_t head,
             }
         }
     }
-    /* All outputs are planned before the first store; no input/descriptor
-     * or status alias and no overlapping outputs may be overwritten. */
+    /* Plan outputs before storing; require disjoint outputs and input/status regions. */
     for (unsigned i = 0; i < nwrite; i++) {
         const Auto9Vm3Vertex3Span *w = &writes[i];
         for (unsigned j = 0; j < nread; j++) {
@@ -17535,9 +17439,7 @@ static uint32_t auto9_vm3_vertex3_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Bind the 448-byte shader by its instruction-selected attributes, not by
- * captured addresses, offsets or strides. Only the known linear formats
- * are supported. All loads/stores must agree with the live allocation. */
+/* Bind 448-byte shader attributes to checked live linear allocations. */
 static int auto9_vm3_vertex448_span_cmp(const void *a, const void *b)
 {
     uint64_t pa = ((const Auto9Vm3ClearSpan *)a)->pa;
@@ -17571,7 +17473,6 @@ static bool auto9_vm3_vertex448_disjoint(Auto9Vm3ClearSpan *reads, unsigned nrea
 static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
                                        unsigned slot, uint64_t status_pa)
 {
-    /* Count variants observed for this exact 448 B shader. */
     enum { MAX_VERTICES = UINT16_MAX, META_SPANS = 28 };
     typedef uint8_t EncodedVertex[4][16];
     static const uint32_t formats[8] = {
@@ -17688,10 +17589,8 @@ static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
         uint32_t size = ldl_le_p(rec + 12);
         uint64_t bias = (word & 512) ? first : 0;
         stride[i] = ldl_le_p(rec + 8);
-        /* The high byte is the divisor field of Bifrost Attribute Buffer.
-         * Plain 1D (type 1) does not select a divisor addressing mode. Only
-         * accept nonzero values on this pinned program's local outputs;
-         * the tight layout and DMA disjointness still have to pass below. */
+        /* The high byte is the Bifrost divisor; plain1D uses linear addresses.
+         * Validate pinned local-output layout and DMA disjointness. */
         if (output) {
             output_tags[i - 4] = divisor;
             if (vertex45) {
@@ -17799,7 +17698,7 @@ static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
     for (unsigned i = 0; i < nwrite; i++) {
         out[i] = (Auto9Vm3ClearSpan){ writes[i].pa, writes[i].length };
     }
-    /* O(n log n) preflight, followed by the unchanged guest write order. */
+    /* O(n log n) preflight; preserve guest store order. */
     if (!auto9_vm3_vertex448_disjoint(reads, nread, out, nwrite)) {
         return G3D00_JOB_WRITE_FAULT;
     }
@@ -18801,10 +18700,7 @@ static uint32_t auto9_vm3_indexed_job(Auto9MaliG3d1 *s, uint64_t head,
         }
     }
     unsigned interleaved_tag = vbuf[7], position_tag = vbuf[23];
-    /* Bifrost plain 1D has linear address calculation. The high byte
-     * selects no addressing mode by itself: for these two pinned shaders
-     * validate the local buffers and the actual strip order, not job IDs
-     * or old values left in the unused divisor field. */
+    /* Bifrost plain1D uses linear addresses; validate buffers and strip order. */
     bool tagged = interleaved_tag || position_tag;
     bool tagged_quad = tagged && vertices == 4;
     bool tagged_row = tagged && vertices == 8;
@@ -19030,8 +18926,6 @@ static bool auto9_vm3_compute_sum(const uint8_t *pair, uint32_t *result)
     return true;
 }
 
-/* Use the same ordinal as the existing rejected-job reader. This reports
- * exactly one failure site and never logs addresses or shader operands. */
 static uint32_t auto9_vm3_compute_write_fault(Auto9MaliG3d1 *s,
                                               const char *stage, unsigned store,
                                               unsigned detail)
@@ -20610,8 +20504,7 @@ static uint32_t auto9_vm3_matrix_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Two native single-invocation Compute programs, not a generic dispatcher.
- * Their only writes are the exact six STOREs decoded from the pinned ISA. */
+/* Two pinned Compute programs execute the six decoded STOREs. */
 static uint32_t auto9_vm3_compute_job(Auto9MaliG3d1 *s, uint64_t head,
                                       uint64_t status_pa)
 {
@@ -21023,7 +20916,6 @@ static void auto9_qnx_vertex_fault(Auto9MaliG3d1 *s, uint64_t head,
     }
 }
 
-/* Run one supported descriptor. Commit status after its real operation. */
 static uint32_t auto9_g3d00_control_descriptor(Auto9MaliG3d1 *s, uint64_t head,
                                               unsigned slot, unsigned type)
 {
@@ -21219,9 +21111,6 @@ static uint32_t auto9_g3d00_control_descriptor(Auto9MaliG3d1 *s, uint64_t head,
                                                    200 + s->vm3_interleaved_fans, false);
                 }
             }
-            /* The old index-14 stop has a valid zero-offset fan but an
-             * independent blend program. Capture it even if geometry now
-             * succeeds; fragment execution still needs its own checks. */
             if (batch->interleaved_fan && s->vm3_interleaved_fans <= 16 &&
                 qemu_loglevel_mask(LOG_GUEST_ERROR)) {
                 uint8_t descriptor[24];
@@ -21279,8 +21168,7 @@ static uint32_t auto9_g3d00_control_descriptor(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Verify the pinned driver's point program's six DMA destinations without
- * accessing their contents or reporting the underlying guest addresses. */
+/* Validate the pinned point program's six DMA destination mappings. */
 static void auto9_vm3_point_store_map(Auto9MaliG3d1 *s, uint64_t head,
                                     const uint8_t job[48], const uint8_t draw[104],
                                     const uint8_t renderer[80], const uint8_t *code,
@@ -21412,8 +21300,6 @@ static void auto9_vm3_blend_probe(Auto9MaliG3d1 *s, const uint8_t renderer[80], 
     }
 }
 
-/* Distinguish the first downstream draw without capturing guest textures,
- * uniforms, pixels or any of their addresses. Geometry is not executed. */
 static void auto9_g3d1_vm3_geometry_observe(Auto9MaliG3d1 *s, uint64_t head,
                                              unsigned type, unsigned slot,
                                              unsigned sample, bool stopped)
@@ -21619,8 +21505,7 @@ static void auto9_vm3_tiler_stop_sample(Auto9MaliG3d1 *s, uint64_t head,
         return;
     }
     uint32_t word = ldl_le_p(header + 16), deps = ldl_le_p(header + 20);
-    /* Reserve bounded observations by the real submitted tuple, not by
-     * a historical index whitelist. A repeated tuple uses no new slot. */
+    /* Reserve history by submitted tuple; repeated tuples reuse a slot. */
     uint64_t key = (uint64_t)word << 32 | deps;
     for (unsigned i = 0; i < s->vm3_tiler_stop_samples; i++) {
         if (s->vm3_tiler_stop_keys[i] == key) {
@@ -21636,7 +21521,6 @@ static void auto9_vm3_tiler_stop_sample(Auto9MaliG3d1 *s, uint64_t head,
     auto9_g3d1_vm3_geometry_observe(s, head, 7, slot, sample, true);
 }
 
-/* Read only layout metadata for the pinned original vertex programs. */
 static void auto9_vm3_vertex_layout(Auto9MaliG3d1 *s, const uint8_t draw[96],
                                     unsigned fault, unsigned profile)
 {
@@ -21742,8 +21626,6 @@ static void auto9_vm3_vertex4_program(Auto9MaliG3d1 *s, uint64_t program,
     }
 }
 
-/* Read only the type-4 descriptor that actually reached a stop. A snapshot
- * of binding metadata and delimited instructions is not execution. */
 static void auto9_vm3_failed_compute(Auto9MaliG3d1 *s, uint64_t head, unsigned fault)
 {
     uint8_t payload[160], rsd[64], code[4096];
@@ -21827,8 +21709,6 @@ static void auto9_vm3_failed_compute(Auto9MaliG3d1 *s, uint64_t head, unsigned f
     }
 }
 
-/* Independently sample rejected vertex work, not only the first 24
- * submissions (which were typically successful Weston shaders). */
 static void auto9_vm3_failed_vertex(Auto9MaliG3d1 *s, uint64_t head,
                                     unsigned draw_offset, unsigned fault)
 {
@@ -21971,8 +21851,6 @@ static void auto9_vm3_indexed_inputs(Auto9MaliG3d1 *s, const uint8_t primitive[3
     }
 }
 
-/* Observe bounded, readable headers after a real failure. Never call the
- * descriptor executor or mark a skipped job complete. */
 static void auto9_vm3_chain_fault(Auto9MaliG3d1 *s, uint64_t head,
                                   const uint8_t header[32], const uint64_t *prefix,
                                   unsigned count, unsigned slot, const char *why,
@@ -22098,8 +21976,7 @@ static void auto9_qnx_chain_fault(Auto9MaliG3d1 *s, const uint8_t *header,
 static uint32_t auto9_vm3_control_chain(Auto9MaliG3d1 *s, uint64_t head,
                                          unsigned slot, uint32_t config)
 {
-    /* Software resource budget, NOT an asserted silicon chain limit. VM3
-     * submits longer original chains than QNX's historical64-node fixture. */
+    /* Software chain-resource budget. */
     enum { VM3_CHAIN_NODE_BUDGET = 65536, VM3_CHAIN_INITIAL_NODES = 64 };
     g_autofree uint64_t *visited = NULL;
     g_autofree uint8_t *completed = g_try_malloc0(65536 / 8);
@@ -22422,7 +22299,7 @@ static bool auto9_g3d00_job_access(Auto9MaliG3d1 *s, hwaddr off,
         }
         *value = (uint32_t)(job->head >> ((off & 4) ? 32 : 0));
         return true;
-    case 0x08: case 0x0c: /* No hardware replay tail for the synchronous path. */
+    case 0x08: case 0x0c:
         if (write) {
             return false;
         }
@@ -22522,7 +22399,6 @@ static void auto9_mali_g3d1_reset_complete(void *opaque)
 static void auto9_mali_g3d1_cache_complete(void *opaque)
 {
     Auto9MaliG3d1 *s = opaque;
-    /* This model has no cached copies; control-job DMA writes RAM directly. */
     if (s->control_jobs) {
         auto9_g3d00_flush_ordering(s);
     }
@@ -23173,7 +23049,7 @@ static void auto9_mali_g3d1_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 FIMG2D reset handshake only; no job execution, DMA or IRQ.
+ * Auto9 FIMG2D reset handshake.
  */
 #define TYPE_AUTO9_G2D_RESET "exynos-auto9.g2d-reset"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9G2dReset, AUTO9_G2D_RESET)
@@ -23212,7 +23088,7 @@ static MemTxResult auto9_g2d_read(void *opaque, hwaddr off, uint64_t *value,
         *value = s->ready;
         s->status_reads++;
     } else if (off == 0x14) {
-        /* Unspecified virtual version, not a claimed silicon revision. */
+        /* Virtual version selector. */
         *value = 0;
         s->version_reads++;
     } else {
@@ -23302,7 +23178,7 @@ static void auto9_g2d_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original VM3 Scaler POLY discovery/stop/reset. No scaler jobs or DMA.
+ * VM3 Scaler POLY discovery, stop and reset.
  */
 #define TYPE_AUTO9_SCALER_RESET "exynos-auto9.scaler-reset"
 #define AUTO9_SCALER_RESET_NS 128
@@ -23327,7 +23203,6 @@ static void auto9_scaler_done(void *opaque)
 {
     Auto9ScalerReset *s = opaque;
     if (s->cfg == AUTO9_SCALER_STOP_REQ) {
-        /* No job engine is exposed, so no transfer remains after quiesce. */
         s->cfg |= AUTO9_SCALER_STOP_ACK;
         s->stop_acks++;
     } else if (s->cfg == AUTO9_SCALER_SW_RESET) {
@@ -23368,10 +23243,8 @@ static MemTxResult auto9_scaler_write(void *opaque, hwaddr off, uint64_t value,
         timer_mod(s->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + AUTO9_SCALER_RESET_NS);
         return MEMTX_OK;
     }
-    /* The stock POLY probe can write SW_RESET directly for rev 0x50100
-     * (sc_probe +0x4e0 branches to +0x530). No jobs exist in this model:
-     * a cold/idle device is already quiescent. If STOP was explicitly
-     * requested, the guest still has to wait for its real timed ACK. */
+    /* sc_probe +0x4e0 branches to +0x530 for rev0x50100: accept SW_RESET
+     * from idle. Explicit STOP requests still await their timed ACK. */
     if (off != AUTO9_SCALER_CFG || value != AUTO9_SCALER_SW_RESET ||
         (s->version && s->cfg && s->cfg !=
          (AUTO9_SCALER_STOP_REQ | AUTO9_SCALER_STOP_ACK))) {
@@ -23456,8 +23329,7 @@ static void auto9_scaler_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Independent ABOX GICv2 register file for the original VM3/VM4 drivers.
- * No DSP or audio IRQ wiring; never route these registers to the AP GIC.
+ * Independent ABOX GICv2 register file for VM3/VM4, separate from AP GIC.
  */
 #define TYPE_AUTO9_ABOX_GIC "exynos-auto9.abox-gic"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9AboxGic, AUTO9_ABOX_GIC)
@@ -23503,8 +23375,7 @@ static const MemoryRegionOps auto9_abox_cpu_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
-/* Shared SYSREG word observed by VM4 after its real vLM property read.
- * Eight two-bit AXIUSER config lanes. No stream/DSP is attached. */
+/* Shared SYSREG word: eight two-bit AXIUSER config lanes. */
 static uint64_t auto9_abox_axi_read(void *opaque, hwaddr off, unsigned size)
 {
     Auto9AboxGic *s = opaque;
@@ -23574,7 +23445,7 @@ static void auto9_abox_gic_create(VirtMachineState *vms)
     DeviceState *gic = qdev_new("arm_gic");
     object_property_add_child(OBJECT(vms), "exynos-abox-gic", OBJECT(dev));
     object_property_add_child(OBJECT(dev), "controller", OBJECT(gic));
-    /* Explicit virtual count: covers the captured INTID 230. No DSP inputs. */
+    /* Virtual interrupt count covers INTID 230. */
     qdev_prop_set_uint32(gic, "num-cpu", 1);
     qdev_prop_set_uint32(gic, "num-irq", 256);
     qdev_prop_set_uint32(gic, "revision", 2);
@@ -23597,10 +23468,8 @@ static void auto9_abox_gic_create(VirtMachineState *vms)
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Local ExynosAuto9 combiner model derived from the retained native firmware.
- * Bank offsets 0x280/0x2b0 and enable/disable/pending accesses are observed.
- * Pending clear/level reassertion is a model inference, not silicon validation.
- * No peripheral sources are invented. Unimplemented registers report errors.
+ * Local Auto9 interrupt-combiner model. Firmware accesses identify bank
+ * offsets 0x280/0x2b0 and enable/disable/pending registers.
  */
 #define TYPE_EXYNOS_AUTO9_DINTC "exynos-auto9.dintc"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Dintc, EXYNOS_AUTO9_DINTC)
@@ -23782,10 +23651,8 @@ static void exynos_auto9_dintc_create(VirtMachineState *vms, unsigned number,
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * ExynosAuto9 VGEN control plane. Register layouts are recovered from the
- * original _vgen_init/_vgen_dump. No DMA engine is fabricated by this device:
- * future physical masters must consume its VMID routing rather than bypass it.
- * Unknown offsets cause a bus decode error, not a fabricated successful read.
+ * VGEN control-plane register layouts from original _vgen_init/_vgen_dump.
+ * Masters consume the VMID routing; unknown offsets return decode errors.
  */
 #define TYPE_EXYNOS_AUTO9_VGEN "exynos-auto9.vgen"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Vgen, EXYNOS_AUTO9_VGEN)
@@ -23942,11 +23809,9 @@ static void exynos_auto9_vgen_create(VirtMachineState *vms, unsigned number,
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native Auto9 S2MPU permission-table format and observed register interface.
- * Eight VMIDs, 64 x 1GiB descriptors each, optional packed 2-bit L2 permissions.
- * The DMA address space really enforces permissions; it is not system RAM alias.
- * VMID is carried internally in MemTxAttrs.pid (not a PCI PASID on this bus).
- * DMA masters and display engines remain separate devices.
+ * Auto9 S2MPU permission-table and register interface. Eight VMIDs,
+ * 64 x 1GiB L1 descriptors per VMID, packed 2-bit L2 permissions. DMA
+ * permissions use MemTxAttrs.pid for VMID selection; masters are separate.
  */
 #define TYPE_EXYNOS_AUTO9_S2MPU "exynos-auto9.s2mpu"
 #define TYPE_EXYNOS_AUTO9_S2IOMMU "exynos-auto9.s2iommu"
@@ -24224,9 +24089,8 @@ static void exynos_auto9_s2mpu_create(VirtMachineState *vms, unsigned number,
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native normal-GPIO/EINT layout. Bank widths and parent IRQs come from HCB.
- * Pin mux, input/output levels, edge/level pending, W1C and service arbitration.
- * Filter configuration is retained; analogue/debounce timing is not emulated.
+ * Normal-GPIO/EINT layout: HCB bank widths and parent IRQs. Pin mux,
+ * levels, edge/level pending, W1C, service arbitration and filter configuration.
  */
 #define TYPE_EXYNOS_AUTO9_GPIO "exynos-auto9.gpio"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Gpio, EXYNOS_AUTO9_GPIO)
@@ -24468,9 +24332,8 @@ static DeviceState *exynos_auto9_gpio_create(VirtMachineState *vms, unsigned num
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Chip identity, not a functional-device success stub. Product ID is specified
- * by Samsung's upstream exynos-chipid driver; revision is an explicit virtual
- * board property. UID is configurable virtual identity, not a physical ECU ID.
+ * Product ID follows the upstream exynos-chipid driver; revision and UID
+ * are configurable virtual-board properties.
  */
 #define TYPE_EXYNOS_AUTO9_CHIPID "exynos-auto9.chipid"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Chipid, EXYNOS_AUTO9_CHIPID)
@@ -24562,14 +24425,10 @@ static void exynos_auto9_chipid_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Real upstream PL330 connected through the modeled VGEN and S2MPU.
- * The native board programs all sixteen PDMA AxID entries to VM3. The upstream
- * PL330 lacks Samsung's per-channel AxID sideband; accept uniform VID state
- * only, rejecting mixed contexts instead of silently selecting the wrong VM.
- * Factory DT gives instruction and per-channel AR/AW wrapper addresses.
- * Prefix composition is a declared behavior-level model, not a silicon spec.
- * Private requester_id metadata distinguishes actual fetch/read/write paths;
- * no permissions or completion are invented. Prefixes sampled per transaction.
+ * Upstream PL330 through VGEN/S2MPU. Native PDMA AxID entries use VM3;
+ * the adapter accepts uniform VID state. Factory DT supplies instruction
+ * and channel AR/AW wrapper addresses. Requester_id selects fetch/read/write
+ * prefixes, sampled per transaction.
  */
 #define TYPE_EXYNOS_AUTO9_PDMA "exynos-auto9.pdma"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Pdma, EXYNOS_AUTO9_PDMA)
@@ -24754,10 +24613,8 @@ static void exynos_auto9_pdma_create(VirtMachineState *vms, hwaddr base,
     /* OEM SPI6 RX/TX are requests 12/13. Its virtual ready line accounts
      * for the current FIFO, not another uncommitted PL330 burst. */
     qdev_prop_set_uint32(engine, "x-auto9-peripheral-fence-mask", (1u << 12) | (1u << 13));
-    /* OEM IVI DTS ties EQoS "mcgr" to PDMA0 request 22. The EQoS
-     * control-plane model has no PPS request producer yet. Absence of a
-     * request means busy to the PL330 GPIO convention, not always-ready.
-     * Leave other request lines and all memory DMA behavior unchanged. */
+    /* IVI DTS connects EQoS mcgr to PDMA0 request 22. Until a producer
+     * is connected, use PL330 GPIO BUSY for this request. */
     if (vms->exynos_eqos_mac) {
         qdev_prop_set_uint32(engine, "x-auto9-idle-peripheral-mask", 1u << 22);
     }
@@ -24770,10 +24627,8 @@ static void exynos_auto9_pdma_create(VirtMachineState *vms, hwaddr base,
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * APM mailbox transport, not an ACPM firmware replacement. Native acpm_ipc
- * writes INTGR0@8, INTCR1@0x20, INTMR1@0x24 and reads INTSR1@0x28.
- * Channel table/FVMap SRAM is real RAM and initially empty. Messages are never
- * echoed or acknowledged without an actual remote producer/firmware.
+ * APM mailbox transport. Native acpm_ipc writes INTGR0@8, INTCR1@0x20,
+ * INTMR1@0x24 and reads INTSR1@0x28. Channel-table/FVMap SRAM starts empty.
  */
 #define TYPE_EXYNOS_AUTO9_APM "exynos-auto9.apm-mailbox"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Apm, EXYNOS_AUTO9_APM)
@@ -24802,8 +24657,7 @@ static void exynos_auto9_apm_update(ExynosAuto9Apm *s)
         if (level && !s->irq_level[bank]) {
             s->raised[bank]++;
             if (!bank && s->acpm_native_route) {
-                /* Legacy metric name: count actual aggregate IRQ rises,
-                 * not AP stores and not invented per-channel NVIC pulses. */
+                /* Legacy metric counts aggregate IRQ rises. */
                 s->acpm_pulses++;
                 s->acpm_pulse_bits |= s->pending[bank] & ~s->mask[bank];
             }
@@ -24968,11 +24822,8 @@ static void exynos_auto9_apm_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Bounded SCI/VCH configuration and asynchronous invalidation model.
- * Original ACPM sub_B13C issues bit0 and polls bit2 at SCI+0x488.
- * Interpretation of those bits is inferred from the shipped code. The
- * completion latency is an explicit virtual parameter, not silicon timing.
- * QEMU's coherent backing has no modeled LLC data lines to invalidate.
+ * SCI/VCH configuration and queued invalidation. ACPM sub_B13C issues
+ * bit0 and polls bit2 at SCI+0x488; completion latency is virtual.
  */
 #define TYPE_EXYNOS_AUTO9_SCI "exynos-auto9.sci"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Sci, EXYNOS_AUTO9_SCI)
@@ -25006,10 +24857,6 @@ static bool exynos_auto9_sci_config_offset(hwaddr offset)
 static void exynos_auto9_sci_complete(void *opaque)
 {
     ExynosAuto9Sci *s = opaque;
-    /* There are no hidden cache lines in this coherent virtual fabric. This
-     * invalidates its empty LLC state, never erases the backing guest RAM.
-     * Busy comes from actual queued work, not a fixed ready value on reads.
-     */
     s->busy = false;
     s->completed++;
 }
@@ -25086,9 +24933,8 @@ static const MemoryRegionOps exynos_auto9_vch_ops = {
     .impl.min_access_size = 4, .impl.max_access_size = 4,
 };
 
-/* Original ACPM sub_20E72 RMWs AP1B221004's low byte; BL2 sub_984 also
- * configures it. Retain exactly this configuration word, not a SYSREG RAM
- * window or readiness register. Zero is the explicit virtual reset value. */
+/* ACPM sub_20E72 RMWs AP1B221004 low byte; BL2 sub_984 also configures
+ * this word. Virtual reset value is zero. */
 static uint64_t exynos_auto9_lane_read(void *opaque, hwaddr offset, unsigned size)
 {
     return ((ExynosAuto9Sci *)opaque)->lane_config;
@@ -25165,16 +25011,10 @@ static void exynos_auto9_sci_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original ACPM MFD driver, local A0560000/A0570000 -> AP 10560000/10570000.
- * Register layout/error bits cross-checked against the 2024-12-12 Linux
- * Samsung SPEEDY driver proposal (Markuss Broks / Maksym Holovach).
- * Default: no slave attached. An explicit virtual common-interface endpoint
- * may expose device0/register0x10. A separate explicit virtual revision-zero
- * policy adds only five BL2-proven bytes and a declared virtual revision;
- * no physical chip identity, OTP or arbitrary register defaults are inferred.
- * The deadline is an explicit virtual parameter, not physical bus timing.
- * Only the observed single-byte/random path is supported; no physical IRQ
- * route, burst transfer, IP_BATCHER or electrical line model is claimed.
+ * ACPM MFD local A0560000/A0570000 maps to AP10560000/10570000. Register
+ * layout follows the Samsung SPEEDY driver proposal by Broks/Holovach.
+ * Single-byte/random transfers use virtual deadlines. Optional interface
+ * device0/register0x10 and revision-zero policy retain selected BL2 bytes.
  */
 #define TYPE_EXYNOS_AUTO9_SPEEDY "exynos-auto9.speedy"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Speedy, EXYNOS_AUTO9_SPEEDY)
@@ -25200,10 +25040,8 @@ struct ExynosAuto9Speedy {
     struct { uint32_t device, reg, value; bool writable; } virtual_inputs[128];
     unsigned virtual_input_count;
 };
-/* Original ACPM table at local 0x2487c, 12 x 44-byte selector descriptors.
- * These are full-byte voltage selector registers, not power-good/status.
- * Preserve the written code only; no analog voltage or ramp model is claimed.
- */
+/* ACPM+0x2487c: 12 x 44-byte voltage-selector descriptors.
+ * Retain full-byte selector codes. */
 static const uint8_t exynos_auto9_selector_regs[2][6] = {
     { 0x4a, 0x4c, 0x4e, 0x50, 0x52, 0x48 },
     { 0x48, 0x4a, 0x4c, 0x4e, 0x50, 0x56 },
@@ -25216,22 +25054,18 @@ static uint32_t *exynos_auto9_speedy_profile_register(ExynosAuto9Speedy *s,
     *writable = true;
     if (s->bl2_rev0 != 1) { return NULL; }
     if (s->controller == 0 && device == 1 && reg == 0x0c && s->pmu_input_byte <= 255) {
-        /* Original PMU init13188 reads this byte and consumes bit0.
-         * Its physical meaning/reset value is NOT recovered. A caller must
-         * explicitly select a virtual byte; it is never a blanket PMIC ACK. */
+        /* Explicit virtual byte read by PMU init13188 (bit0). */
         *writable = false;
         return &s->pmu_input_byte;
     }
     if (device == 15 && reg == 0xe5 && s->bl2_e5_byte <= 255) {
-        /* User-selected virtual input, NOT recovered POR or PMIC identity.
-         * Original BL2 02104B64 reads; 02104B7C tests bit5 to choose a path.
-         * No source-proven E5 write semantics: writes remain unanswered. */
+        /* Read-only virtual BL2 E5 input: 02104B64 reads; 02104B7C tests bit5. */
         *writable = false;
         return &s->bl2_e5_byte;
     }
     if (device == 0 && reg == 0) {
         *writable = false;
-        return &s->virtual_revision; /* Explicit virtual revision 0; NOT physical PMIC ID. */
+        return &s->virtual_revision; /* Virtual revision 0. */
     }
     if (device == 15 && reg == 0xbd) { return &s->reg_bd; }
     if (device == 1 && reg == 0x47) { return &s->reg_47; }
@@ -25251,8 +25085,7 @@ static uint32_t *exynos_auto9_speedy_profile_register(ExynosAuto9Speedy *s,
     return NULL;
 }
 
-/* Host-selected sparse virtual inputs only. No guest MMIO can populate this
- * table and no unknown read is converted into a default value/ACK. */
+/* Host-configured sparse virtual register inputs. */
 static char *exynos_auto9_speedy_virtual_inputs_get(Object *obj, Error **errp)
 {
     ExynosAuto9Speedy *s = EXYNOS_AUTO9_SPEEDY(obj);
@@ -25300,10 +25133,6 @@ static void exynos_auto9_speedy_response(void *opaque)
     s->pending = false;
     s->tx_valid = false;
     s->rx_index = s->rx_count = 0;
-    /* This is a stateful virtual interface endpoint, NOT a blanket PMIC
-     * register bank. Unknown registers/device IDs and injected missing
-     * responses cannot return an ACK, data, voltage or device identity.
-     */
     if ((!interface && (!profile || (write && !writable))) || s->response_timeout) {
         s->status |= 2;
         s->timeouts++;
@@ -25322,12 +25151,8 @@ static void exynos_auto9_speedy_response(void *opaque)
         }
         response = *profile;
     }
-    /* The original driver consumes an error trailer before the read byte
-     * when controller bit6 is enabled (sub_56E0 then sub_573C). The virtual
-     * transport has no electrical corruption; an absent response above
-     * never manufactures this valid-frame trailer. No wire encoding model
-     * or Auto9 silicon reset-byte measurement is claimed.
-     */
+    /* With controller bit6 enabled, sub_56E0/sub_573C consumes an error
+     * trailer before the read byte. Successful virtual frames use zero. */
     if (s->control & 0x40) { s->rx[s->rx_count++] = 0; }
     if (!write) { s->rx[s->rx_count++] = response; }
     s->status |= 1;
@@ -25371,10 +25196,8 @@ static MemTxResult exynos_auto9_speedy_read(void *opaque, hwaddr offset,
         }
         *value = s->status;
         break;
-    /* Original error-dump533C/549A logs these words only. Silicon encoding
-     * is NOT recovered. This DEFAULT-OFF virtual view is conspicuously VM
-     * tagged and mirrors EXISTING logical state, never returns ready/ACK,
-     * retires a transaction, consumes FIFO bytes or changes the error path. */
+    /* Default-off, VM-tagged transport observation (error-dump533C/549A).
+     * Reads preserve transaction and FIFO state. */
     case 0x100:
         if (s->virtual_debug_snapshot != 1) { return MEMTX_DECODE_ERROR; }
         s->debug_fifo_reads++;
@@ -25433,7 +25256,7 @@ static MemTxResult exynos_auto9_speedy_write(void *opaque, hwaddr offset,
         if (!(value & 0x100000) || s->tx_valid) { exynos_auto9_speedy_start(s); }
         break;
     case 0x0c: s->enable = value; break;
-    case 0x10: s->status &= ~value; break; /* W1C, cannot invent success. */
+    case 0x10: s->status &= ~value; break; /* W1C status. */
     case 0x34:
         if (!s->pending || !(s->command & 0x100000) || s->tx_valid || value > 255 ||
             s->latency_ns == 0 || s->latency_ns > 1000000000) {
@@ -25489,9 +25312,8 @@ static void exynos_auto9_speedy_init(Object *obj)
     s->pmu_input_byte = 256;
     object_property_add_uint32_ptr(obj, "virtual-pmu-input-byte", &s->pmu_input_byte, OBJ_PROP_FLAG_READWRITE);
     object_property_add_uint32_ptr(obj, "pmu-input-reads", &s->pmu_input_reads, OBJ_PROP_FLAG_READ);
-    /* Inactive unless the hash-verified, explicitly selected virtual profile
-     * is enabled. These are known BL2 writes, not guessed power-on values. */
-    s->virtual_revision = 0; /* Explicit supported virtual revision, not a measured ID. */
+    /* Initialize BL2 writes for the selected, hash-verified virtual profile. */
+    s->virtual_revision = 0; /* Virtual revision selector. */
     s->reg_bd = 0x16; s->reg_47 = 0xfc; s->reg_55 = 0x7c;
     for (unsigned i = 0; i < 6; i++) {
         g_autofree char *name = g_strdup_printf("selector%u-byte", i);
@@ -25550,10 +25372,8 @@ static void exynos_auto9_speedy_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original QNX CAL domain table (SHA1936013a...ceb), not a silicon PMU spec.
- * Only explicit virtual-sequencer-v1 implements logical power transitions.
- * Supply-good is declared virtual environment; analog rails/clocks/GPU/DP
- * training and physical resets are NOT implemented by this child device.
+ * QNX CAL domain table (SHA1936013a...ceb). Virtual-sequencer-v1 models
+ * logical transitions using a configured supply-good environment.
  */
 #include "qapi/visitor.h"
 #define TYPE_EXYNOS_AUTO9_DOMAINS "exynos-auto9.pmu-domains"
@@ -25576,7 +25396,7 @@ struct ExynosAuto9Domains {
     uint32_t out_words[3];
     uint32_t reads, writes, rejected, completions, cancellations, losses;
 };
-/* Fixed20-entry allowlist, O(20), never a writable register/RAM aperture. */
+/* Fixed 20-entry domain allowlist. */
 static int exynos_auto9_domain_index(hwaddr off)
 {
     for (unsigned i = 0; i < ARRAY_SIZE(exynos_auto9_domain_configs); i++) {
@@ -25724,7 +25544,7 @@ static void exynos_auto9_domain_reset(DeviceState *dev)
 static void exynos_auto9_domain_init(Object *obj)
 {
     ExynosAuto9Domains *s = EXYNOS_AUTO9_DOMAINS(obj);
-    s->transition_ns = 1000; /* Declared virtual policy, NOT measured timing. */
+    s->transition_ns = 1000; /* Virtual transition latency. */
     for (unsigned i = 0; i < 20; i++) {
         s->timers[i].owner = s; s->timers[i].index = i;
         s->timers[i].deadline = timer_new_ns(QEMU_CLOCK_VIRTUAL, exynos_auto9_domain_expire, &s->timers[i]);
@@ -25764,11 +25584,7 @@ static void exynos_auto9_domain_register(void) { type_register_static(&exynos_au
 type_init(exynos_auto9_domain_register)
 
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/*
- * Auto9 ABOX mailbox: narrow, two-direction native hardware model.
- * AP -> DSP uses INTGR0 bits 31:16, DSP -> AP INTGR1 bits 15:0.
- * Two peers exchange register snapshots and ACKs, not canned IPC responses.
- */
+/* ABOX mailbox directions: AP -> DSP INTGR0[31:16], DSP -> AP INTGR1[15:0]. */
 #include "chardev/char-fe.h"
 #include "chardev/char.h"
 #include "hw/core/irq.h"
@@ -25996,8 +25812,7 @@ static MemTxResult auto9_mb_write(void *opaque, hwaddr off, uint64_t value,
             auto9_mb_irq(b);
             return MEMTX_OK;
         }
-        /* INTGR is W1S. Reasserting the same outstanding bit does not
-         * manufacture an ACK, retransmit a snapshot, or advance its sequence. */
+        /* INTGR is W1S; repeated assertion preserves pending snapshot and sequence. */
         if (reg == 0 && group != incoming && !(value & ~allowed) &&
             b->irq && b->tx_pending == value && auto9_mb_single(value)) {
             return MEMTX_OK;
@@ -26008,9 +25823,7 @@ static MemTxResult auto9_mb_write(void *opaque, hwaddr off, uint64_t value,
             if (!seq) {
                 seq = 1;
             }
-            /* INTGR is a present mailbox strobe. A missing DSP peer must not
-             * turn this store into a synchronous external abort: OEM
-             * tdm_mux_ipc wrote 0x19c95008 and the resulting SEA panicked VM3. */
+            /* Accept INTGR strobes while the DSP peer is disconnected. */
             if (!auto9_mb_emit(b, ABOX_MB_SEND, seq, value, b->tx)) {
                 if (l->dsp) {
                     goto reject;
@@ -26115,8 +25928,7 @@ static void auto9_mb_create(Object *owner, Chardev *chardev, bool dsp,
 
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original Auto9 ABOX control, cold DMA status, route mux and UAIF format.
- * No audio DMA or completion interrupts.
+ * Auto9 ABOX control, cold DMA status, route mux and UAIF format.
  */
 typedef struct Auto9AboxSftWord {
     MemoryRegion region;
@@ -26179,14 +25991,13 @@ static void auto9_abox_sft_create(Object *parent)
         { 0x19db8040, 1, "rdma14-mux", 0 }, /* Original sft_rdma14_fc_enum */
         { 0x19db9040, 1, "rdma15-mux", 0 }, /* Original sft_rdma15_fc_enum */
         { 0x19db0030, 0x1f1f, "speaker-route", 0 }, /* Original UAIF4/5 enums */
-        { 0x19db8030, 0, "rdma14-status", 0 }, /* Bit31 running; no DMA engine. */
+        { 0x19db8030, 0, "rdma14-status", 0 }, /* Bit31: running. */
         { 0x19db9030, 0, "rdma15-status", 0 },
-        /* Format/polarity/clock role only; no clock generation or audio. */
+        /* Format, polarity and clock-role configuration. */
         { 0x19dbc000, 0x00000004, "uaif4-ctrl0", 0x00108090 },
         { 0x19dbc004, 0x03800000, "uaif4-ctrl1", 0x04000000 },
         { 0x19dbd000, 0x00000004, "uaif5-ctrl0", 0x00108090 },
         { 0x19dbd004, 0x03800000, "uaif5-ctrl1", 0x04000000 },
-        /* VM3 ASoC ASRC mux only; channel DMA and sample flow are not mapped. */
         { 0x19d30040, 0xf00, "linux-rdma0-asrc", 0 },
         { 0x19d31040, 0xf00, "linux-rdma1-asrc", 0 },
         { 0x19d33040, 0xf00, "linux-rdma3-asrc", 0 },
@@ -26202,7 +26013,7 @@ static void auto9_abox_sft_create(Object *parent)
         { 0x19d91004, 0x03800000, "linux-uaif1-ctrl1", 0x04000000 },
         { 0x19d93000, 0x00000004, "linux-uaif3-ctrl0", 0x00108090 },
         { 0x19d93004, 0x03800000, "linux-uaif3-ctrl1", 0x04000000 },
-        /* Shared SFR cold route selectors: no write or audio data path. */
+        /* Shared SFR cold route selectors. */
         { 0x19d40040, 0, "shared-route-40", 0 },
         { 0x19d40044, 0, "shared-route-44", 0 },
         { 0x19d40048, 0, "shared-route-48", 0 },
@@ -26210,7 +26021,6 @@ static void auto9_abox_sft_create(Object *parent)
         { 0x19d40060, 0, "shared-route-60", 0 },
         { 0x19d40064, 0, "shared-route-64", 0 },
         { 0x19d40068, 0, "shared-route-68", 0 },
-        /* DMA engine is absent: inactive, no address progress or completion. */
         { 0x19d30030, 0, "linux-rdma0-status", 0 },
         { 0x19d31030, 0, "linux-rdma1-status", 0 },
         { 0x19d33030, 0, "linux-rdma3-status", 0 },
@@ -26252,13 +26062,9 @@ static void auto9_abox_sft_create(Object *parent)
 #include "chardev/char-fe.h"
 #include "chardev/char.h"
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Explicit virtual-cold-v1 PMU, bound to original ACPM13188/15B38/1582C.
- * Config/atomic addresses come from those instructions, not a RAM window.
- * Cold input/status values are virtual zero, NOT recovered physical reset.
- * Set/clear bit-index aliases match the Samsung/Tensor public PMU family;
- * the Auto9 connection is inferred from the original writes, not silicon QA.
- * Timers do real virtual-time work. No ready marker, OS branch or image patch.
- * Analog power sequencing, CPU release, and physical IRQ delivery are absent.
+ * Virtual-cold-v1 PMU configuration bound to ACPM13188/15B38/1582C.
+ * Input/status words reset to virtual zero. Atomic aliases select bit indices;
+ * timers advance on virtual time.
  */
 #define TYPE_EXYNOS_AUTO9_PMU "exynos-auto9.pmu"
 #include "qapi/visitor.h"
@@ -26302,12 +26108,10 @@ struct ExynosAuto9Pmu {
     uint32_t display_phy_reads, display_phy_writes, ufs_flag_reads, ufs_flag_writes;
     /* Optional board strap input. Its Auto9 electrical reset value is unknown. */
     uint32_t om_input_active, om_input_value, om_input_reads, om_input_cpu_reads;
-    /* Optional external boot-stage input, not a recovered physical POR.
-     * Only the cold/self-decrypt path0 is admitted; never the skip path. */
+    /* Optional virtual boot-stage input accepts cold/self-decrypt path0 only. */
     uint32_t epbl_input_active, epbl_input_reads, epbl_input_cpu_reads;
 
-    /* Read-only first64 access records. Host debugger accesses are explicitly
-     * separated from TCG CPU accesses. No handshake value is synthesized. */
+    /* Read-only first64 access records; host debugger and TCG CPU accesses are separate. */
     struct { uint64_t pc; uint32_t value; int cpu; bool write; } ufs_access[64];
     bool pcie23_phy_control, ufs0_phy_isolation, usb0_phy_isolation, abox_dsp_off;
     uint32_t usb0_phy_reads, usb0_phy_writes;
@@ -26328,13 +26132,11 @@ struct ExynosAuto9Pmu {
     uint32_t pcie23_phy_reads, pcie23_phy_writes;
     uint32_t ufs0_phy_reads, ufs0_phy_writes;
     uint32_t ufs_access_count, ufs_access_dropped, ufs_cpu_reads, ufs_cpu_writes;
-    /* Explicit opaque input bank for three original debug-dump words only.
-     * Physical fields UNKNOWN. No ACK/status/rail/clock semantics inferred. */
+    /* Input bank for three original debug-dump words. */
     uint32_t debug_profile, debug_words[3], debug_reads[3];
-    /* Optional message transport, NOT a recovered HCU/power instruction set.
-     * Original193DC uses1520[8]/1524[10:11];160AC(9) uses1CA0[13]/1CA4[5:6].
-     * A declared virtual peer consumes the byte before asserting ACK. No ADC,
-     * rail, CPU-release or physical PMIC effect is inferred from the payload. */
+    /* Message transport: original193DC uses1520[8]/1524[10:11];
+     * 160AC(9) uses1CA0[13]/1CA4[5:6].
+     * The virtual peer consumes the byte before asserting ACK. */
     QEMUTimer *link_deadline;
     uint32_t link_profile, link_peer, link_selector, link_selected;
     uint32_t link_state, link_route, link_status[2], link_active_payload;
@@ -26342,8 +26144,6 @@ struct ExynosAuto9Pmu {
     uint32_t link_last_route, link_received[2], link_received_valid;
     uint32_t link_history[32], link_history_count;
     uint64_t link_last_delivery_ns;
-    /* Explicit shadow/latch hypothesis for original195E8/19628. These
-     * virtual output pins have NO inferred rail, CPU or physical IRQ route. */
     ExynosAuto9PmuSignal signals[2];
     qemu_irq signal_outputs[64];
     uint32_t signal_profile, signal_peer, status1204, core_status_mask;
@@ -26393,7 +26193,6 @@ static void exynos_auto9_pmu_signal_expire(void *opaque)
     unsigned i = t->index;
     if (s->signal_state[i] == 1) {
         if (s->signal_peer == 1) {
-            /* Actual latched outputs change only when the commit completes. */
             s->signal_latched[i] = s->signal_pending[i];
             for (unsigned bit = 0; bit < 32; bit++) {
                 qemu_set_irq(s->signal_outputs[i * 32 + bit],
@@ -26405,7 +26204,7 @@ static void exynos_auto9_pmu_signal_expire(void *opaque)
             s->signal_state[i] = 2;
         } else {
             s->signal_failed++;
-            s->signal_state[i] = 0; /* No consumer: NO acknowledgement. */
+            s->signal_state[i] = 0;
         }
     } else if (s->signal_state[i] == 3) {
         s->signal_ack[i] = 0;
@@ -26429,13 +26228,11 @@ static bool exynos_auto9_pmu_signal_request(ExynosAuto9Pmu *s, unsigned i,
         return true;
     } else if (s->signal_state[i] == 2) { s->signal_state[i] = 3; }
     else { return true; }
-    /* Explicit virtual64/26MHz tick latency, not observed physical timing. */
+    /* Virtual transport latency: 64 ticks at 26 MHz. */
     timer_mod(s->signals[i].deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 2462);
     return true;
 }
-/* Only byte pairs actually present at the original callers19D3C/19EEC.
- * Their physical meanings are UNKNOWN. This is an explicit endpoint allowlist,
- * not a claim to decode the command or execute silicon microcode. O(1). */
+/* Byte pairs present at original callers19D3C/19EEC form the endpoint allowlist. */
 static bool exynos_auto9_pmu_link_payload(uint32_t payload)
 {
     switch (payload) {
@@ -26450,7 +26247,6 @@ static void exynos_auto9_pmu_link_expire(void *opaque)
     unsigned route = s->link_route, ack = route ? 5 : 10, error = route ? 6 : 11;
     if (s->link_state == 1) {
         if (s->link_peer == 1) {
-            /* Commit an actual virtual packet to the selected peer mailbox. */
             s->link_received[route] = s->link_active_payload;
             s->link_received_valid |= 1U << route;
             s->link_last_payload = s->link_active_payload;
@@ -26496,8 +26292,6 @@ static bool exynos_auto9_pmu_link_request(ExynosAuto9Pmu *s, unsigned route,
         if (s->link_state == 2) { s->link_state = 3; }
         else { s->link_status[route] = 0; return true; }
     }
-    /* Explicit virtual transport latency:64 ticks at26MHz, not measured silicon.
-     * ACK and release only change at deadlines, never as a read side effect. */
     timer_mod(s->link_deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 2462);
     return true;
 }
@@ -26803,11 +26597,9 @@ static MemTxResult exynos_auto9_pmu_read(void *opaque, hwaddr off,
     }
     if (off < 0x4000 && exynos_auto9_pmu_config(off)) { *value = s->words[off / 4]; return MEMTX_OK; }
     if (s->signal_profile == 1) {
-        /* Original11B5C/op0 saves this single-bit input; it is NOT an ACK.
-         * Explicit virtual input, with unknown physical reset/meaning. */
+        /* Original11B5C/op0 saves this single-bit input. */
         if (off == 0x1204) { *value = s->status1204; return MEMTX_OK; }
-        /* Exactly eight op0/mask1 literals at11C60..11E90. These external
-         * inputs are NOT connected to virtual CPU power or fabricated ACKs. */
+        /* Eight op0/mask1 literals at11C60..11E90. */
         if (off >= 0x1004 && off <= 0x1184 && (off - 0x1004) % 0x80 == 0) {
             *value = (s->core_status_mask >> ((off - 0x1004) / 0x80)) & 1;
             return MEMTX_OK;
@@ -26818,12 +26610,9 @@ static MemTxResult exynos_auto9_pmu_read(void *opaque, hwaddr off,
         }
         if (exynos_auto9_pmu_signal_config(off)) { *value = s->words[off / 4]; return MEMTX_OK; }
         if (off == 0x156c || off == 0x1570) { *value = s->signal_ack[(off - 0x156c) / 4]; return MEMTX_OK; }
-        /* Declared cold SYSTEM_OPTION input, not a silicon reset value.
-         * Original1576C uses bit3 to select its timeout policy. */
+        /* Original1576C uses SYSTEM_OPTION bit3 to select its timeout policy. */
         if (off == 0x3a0c) { *value = 0; return MEMTX_OK; }
     }
-    /* Selected cold external inputs: no warm reset or asserted input signal.
-     * They are read-only and never become successful power transitions. */
     if (off == 0x404 || off == 0x500) { *value = 0; return MEMTX_OK; }
     if (auto9_native_bl2_contract && off == 0x804 && size == 4) {
         *value = s->words[0x804 / 4]; return MEMTX_OK;
@@ -26841,11 +26630,8 @@ static MemTxResult exynos_auto9_pmu_read(void *opaque, hwaddr off,
     if (off >= 0x10000 && off < 0x11f00) {
         unsigned group = (off - 0x10000) / 0x100, reg = off & 255;
         if (reg == 0) { *value = s->group_enable[group]; return MEMTX_OK; }
-        /* Original1040C reads group0..9 +4; handler10BBE/10BDA reads
-         * group9 and writes the SAME event bits to +12 via10684.
-         * Return only already-latched real virtual input events. Existing
-         * +8 behavior is retained, not reinterpreted as a physical spec.
-         * No guest request/configuration can manufacture a pending bit. */
+        /* Original1040C reads group0..9+4; handler10BBE/10BDA uses group9
+         * and W1C+12 through10684. Return latched input events. */
         if (reg == 4 && group < 10) { *value = s->group_pending[group]; return MEMTX_OK; }
         if (reg == 8) { *value = s->group_pending[group]; return MEMTX_OK; }
     }
@@ -26882,7 +26668,7 @@ static MemTxResult exynos_auto9_pmu_write(void *opaque, hwaddr off,
         s->words[0x804 / 4] = value; s->writes++; return MEMTX_OK;
     }
     if (auto9_native_bl2_contract && (off == 0x9bc || off == 0x3a20) && size == 4) {
-        /* Observed RMW operations only; cold zero is a virtual fixture. */
+        /* RMW configuration; virtual cold zero. */
         uint32_t expected = off == 0x3a20 ? (s->words[off / 4] | 1U) :
                                                (s->words[off / 4] & ~0xfU);
         if (value != expected) { return MEMTX_DECODE_ERROR; }
@@ -26890,7 +26676,6 @@ static MemTxResult exynos_auto9_pmu_write(void *opaque, hwaddr off,
     }
     if (s->pcie23_phy_control && off == AUTO9_PMU_PCIE23_PHY_CONTROL) {
         if (value & ~1ULL) { goto reject; }
-        /* Register latch only: neither PLL lock nor PCIe link is produced. */
         s->words[off / 4] = value;
         s->pcie23_phy_writes++;
         s->writes++;
@@ -26915,7 +26700,7 @@ static MemTxResult exynos_auto9_pmu_write(void *opaque, hwaddr off,
         goto reject;
     }
     if (s->usb0_phy_isolation && off == AUTO9_PMU_USB0_PHY_ISOLATION) {
-        /* Original UTMI regmap bit0: release isolation, not USB link ready. */
+        /* Original UTMI regmap bit0 releases isolation. */
         if (value & ~1ULL) { goto reject; }
         s->words[off / 4] = value;
         s->usb0_phy_writes++;
@@ -26940,7 +26725,6 @@ static MemTxResult exynos_auto9_pmu_write(void *opaque, hwaddr off,
     }
     if (s->ufs0_phy_isolation && off == AUTO9_PMU_UFS0_PHY_ISOLATION) {
         if (value & ~1ULL) { goto reject; }
-        /* Cold zero and writable bit0 only. No PMA, link, lock or IRQ result. */
         s->words[off / 4] = value;
         s->ufs0_phy_writes++;
         s->writes++;
@@ -26993,8 +26777,7 @@ reject:
                    (unsigned long long)off, (unsigned long long)value);
     return MEMTX_DECODE_ERROR;
 }
-/* An unconnected event line is low. Only a real virtual GPIO edge can latch
- * a pending bit; configuration writes never manufacture an interrupt. */
+/* An unconnected event line is low; a virtual GPIO edge latches a pending bit. */
 static void exynos_auto9_pmu_event(void *opaque, int line, int level)
 {
     ExynosAuto9Pmu *s = opaque;
@@ -27146,10 +26929,9 @@ static void exynos_auto9_pmu_debug_set(Object *obj, Visitor *v, const char *name
         }
     }
 }
-/* The same explicit external observation bank supplies two source-declared
- * CMU words that the original raw dump reads. No clock status is invented;
- * original setters poll600/610 bit16, NOT these604/614 bit28 fields.
- * Sparse shared input ownership avoids a second MMIO aperture/RAM overlay. */
+/* The external observation bank supplies the two source-declared CMU words.
+ * Original setters poll600/610 bit16, distinct from604/614 bit28.
+ * Shared input ownership avoids a second MMIO aperture/RAM overlay. */
 static bool exynos_auto9_pmu_debug_cmu(hwaddr base, hwaddr off, uint64_t *value)
 {
     if (base != 0x18a00000 || (off != 0x604 && off != 0x614)) { return false; }
@@ -27417,13 +27199,10 @@ static void exynos_auto9_pmu_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original ACPM TMU D02C/CDC0/CF60/CE04 descriptor/register contract.
- * Explicit virtual-onepoint-v1: calibration code150 at25C, one ADC unit/C.
- * This is a uniform virtual thermal environment, NOT physical trim or an
- * analog thermal simulation. No guest code, ready marker or branch is patched.
- * Profile1 preserves the original trim/sample-only model. Profile2 opts into
- * the QNX tmu control/threshold/W1C contract. Cold enabled banks, 50ns initial
- * ADC and 1ms period are explicit behavior assumptions, not silicon timing.
+ * ACPM TMU D02C/CDC0/CF60/CE04 register contract. Virtual-onepoint-v1:
+ * code150 at25C, one ADC unit/C. Profile1 samples trim; profile2 adds QNX
+ * control/threshold/W1C. Virtual defaults: enabled banks, 50ns first ADC,
+ * 1ms conversion period.
  */
 #include "qapi/visitor.h"
 #define TYPE_EXYNOS_AUTO9_TMU "exynos-auto9.tmu"
@@ -27474,9 +27253,8 @@ static void exynos_auto9_tmu_bank_convert(void *opaque)
     ExynosAuto9TmuBank *b = &s->banks[p->bank];
     if (!(b->control & 1)) { return; }
     uint32_t next = s->reference_code + s->temperature_c - 25;
-    /* O(12 sensors * 8 thresholds); latch crossings, not polling side effects.
-     * Rising levels0..7 occupy pairs3,2,1,0, falling pairs7,6,5,4.
-     * First conversion establishes history; it does not invent a crossing. */
+    /* O(12 sensors * 8 thresholds): rising levels0..7 use pairs3,2,1,0;
+     * falling levels use pairs7,6,5,4. First conversion establishes history. */
     if (b->valid) {
         for (unsigned sensor = 0; sensor < (p->bank ? 11 : 12); sensor++) {
             for (unsigned level = 0; level < 8; level++) {
@@ -27555,11 +27333,11 @@ static bool exynos_auto9_tmu_controller_write(ExynosAuto9Tmu *s, unsigned bank,
             timer_mod(b->deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + s->initial_ns);
         }
     } else if (offset == 0x24 && !(value & ~0xf0000u)) {
-        b->control1 = value; /* QNX4D40 keeps this selector; timing units unknown. */
+        b->control1 = value; /* QNX4D40 control selector. */
     } else if (offset == 0x2c) {
-        b->interval = value; /* Retention only, does not assert unverified timing. */
+        b->interval = value;
     } else if (offset == 0x38 && !(value & ~0x17u)) {
-        b->average = value; /* OTP-derived digital configuration, no analog claim. */
+        b->average = value; /* Averaging configuration. */
     } else {
         for (unsigned sensor = 0; sensor < (bank ? 11 : 12); sensor++) {
             hwaddr irq = exynos_auto9_tmu_irq_offset(sensor);
@@ -27612,8 +27390,7 @@ static MemTxResult exynos_auto9_tmu_read(void *opaque, hwaddr offset,
         return MEMTX_OK;
     }
     if ((offset <= 0x1c || (offset >= 0x400 && offset <= 0x40c)) && offset % 4 == 0) {
-        /* Bit23=0 selects ORIGINAL one-point math; it is not a validity bit.
-         * Do not describe this declared virtual calibration as factory OTP. */
+        /* Bit23=0 selects the original one-point calibration math. */
         *value = s->reference_code; s->trim_reads++; return MEMTX_OK;
     }
     uint32_t mask = exynos_auto9_tmu_sample_mask(offset, port->bank);
@@ -27623,10 +27400,8 @@ static MemTxResult exynos_auto9_tmu_read(void *opaque, hwaddr offset,
         if (offset == 0x40) { mask = 0x3ffff; }
         if (offset == 0x444 && !port->bank) { mask = 0x3ffff; }
     }
-    /* Stopping conversion withdraws VALID but does not erase the last
-     * conversion latch. In the declared virtual controller profile, permit
-     * only an actually completed sample here; never fabricate first data,
-     * raise VALID, run a conversion or assert IRQ merely because of a read. */
+    /* Stop withdraws VALID and retains the previous sample. Reads return
+     * completed samples without triggering conversion. */
     bool retained_sample = s->controller && s->banks[port->bank].completions != 0;
     if (mask && (valid || retained_sample)) {
         *value = (code | (code << 9) | (code << 18)) & mask;
@@ -27701,7 +27476,7 @@ static void exynos_auto9_tmu_reset(DeviceState *dev)
         timer_del(b->deadline);
         memset(b->enable, 0, sizeof(b->enable)); memset(b->pending, 0, sizeof(b->pending));
         memset(b->thresholds, 0, sizeof(b->thresholds)); memset(b->programmed, 0, sizeof(b->programmed));
-        b->control = s->controller ? 1 : 0; /* Explicit cold environment: running ADC. */
+        b->control = s->controller ? 1 : 0;
         b->control1 = b->interval = b->average = b->valid = b->code = b->completions = b->irq_level = 0;
         qemu_set_irq(b->irq, 0);
         if (s->controller) { timer_mod(b->deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + s->initial_ns); }
@@ -27780,15 +27555,14 @@ static void exynos_auto9_tmu_create(VirtMachineState *vms)
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x10090000);
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x10094000);
     if (EXYNOS_AUTO9_TMU(dev)->controller) {
-        /* Original QNX tmu_domain descriptors and InterruptAttach(+32).
-         * VLM's own interrupt routing still applies; no direct guest injection. */
+        /* Original QNX tmu_domain descriptors and InterruptAttach(+32). */
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(vms->gic, 462));
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(vms->gic, 461));
     }
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Generated original QNX CAL config addresses; no reset values or status ACK.
+ * Generated QNX CAL configuration addresses.
  * Source SHA256: 1936013a8c897dcae7b11503634c445b68d9c63dbbaf9aa1b4d5b404bef69ceb
  */
 static const uint64_t exynos_auto9_cmu_declared_config[] = {
@@ -28018,16 +27792,11 @@ static const ExynosAuto9AuxPllDef exynos_auto9_aux_plls[] = {
 };
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Bounded Auto9 CMU fabric: five TOP, eight observed MIF, and nine original
- * CAL-declared auxiliary PLLs (AUD/MMC signed fractional K included), plus
- * source-bound mux/div/QCH configuration and opt-in behavioral PSCDC.
- * Port addresses come from the original HCB, not an
- * identity mapping/RAM substitute. The virtual reset selects the 26MHz
- * reference; it is NOT a recovered BL2/physical CMU register snapshot.
- * PLL fields/formula: upstream Samsung clk-pll.c; addresses: original ACPM
- * sub_2074E/sub_20F88 and Samsung clk-exynosautov9.c. Lock deadlines use the
- * programmed reference-cycle counter, not read counts or constant ready.
- * Per-domain gates, full clock-tree wiring and analog dynamics are absent.
+ * Auto9 CMU: five TOP, eight MIF and nine CAL auxiliary PLLs, including
+ * AUD/MMC signed fractional K; mux/div/QCH and optional PSCDC. Addresses
+ * follow HCB, ACPM sub_2074E/sub_20F88 and clk-exynosautov9.c. PLL fields
+ * follow clk-pll.c; deadlines use the reference-cycle counter. Virtual
+ * reset selects the 26MHz reference.
  */
 #define TYPE_EXYNOS_AUTO9_CMU "exynos-auto9.cmu-fabric"
 #include "qapi/visitor.h"
@@ -28067,7 +27836,6 @@ struct ExynosAuto9Cmu {
     uint32_t queue_entries[8], mirror_entries[8];
     uint32_t queue_control, mirror_control, queue_valid, mirror_valid;
     uint32_t queue_rejected, mirror_rejected, last_queue_request, last_mirror_request;
-    /* Explicit opt-in virtual transaction contract, NOT recovered Auto9 ISA. */
     uint64_t pscdc_profile, pscdc_cycles;
     QEMUTimer *pscdc_deadline;
     uint32_t active_queue[8], active_mirror[2], active_count;
@@ -28183,7 +27951,7 @@ static void exynos_auto9_pscdc_complete(void *opaque)
     if (!exynos_auto9_pscdc_sources_ready(s)) {
         s->queue_waits++;
         timer_mod(s->pscdc_deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + exynos_auto9_pscdc_delay(s));
-        return; /* A missing clock cannot be turned into a completed request. */
+        return;
     }
     if (s->standalone_mirror) {
         exynos_auto9_pscdc_replica_commit(s);
@@ -28390,11 +28158,9 @@ static void exynos_auto9_cmu_lock(void *opaque)
 static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
 {
     if (exynos_auto9_cal_cmu_declared(base + offset)) { return true; }
-    /* Original dptx_save row129208 restores CONTROLLER_OPTION bits28/29.
-     * Configuration retention only, NOT physical automatic clock gating. */
+    /* Original dptx_save row129208 restores CONTROLLER_OPTION bits28/29. */
     if (base == 0x18a00000 && offset == 0x800) { return true; }
-    /* Sorted original CAL mux/div config declarations, O(log N). This is
-     * not a broad RAM window, a reset snapshot, or status/lock emulation. */
+    /* Sorted original CAL mux/div config declarations, O(log N). */
     size_t lo = 0, hi = G_N_ELEMENTS(exynos_auto9_cmu_declared_config);
     uint64_t address = base + offset;
     while (lo < hi) {
@@ -28404,11 +28170,7 @@ static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
     }
     if (offset < 0x8000 && lo < G_N_ELEMENTS(exynos_auto9_cmu_declared_config) &&
         exynos_auto9_cmu_declared_config[lo] == address) { return true; }
-    /* These are selection/divisor words, NOT status/lock/error registers.
-     * Unknown offsets still fault. Only configuration retention is claimed
-     * for domain clocks not wired to the selected TOP PLL outputs yet.
-     */
-    /* Original sub_20DE0 auto-gating config, not a fabricated ready bit. */
+    /* Original sub_20DE0 auto-gating config. */
     if (offset == 0x800 && (base == 0x1bf00000 || base == 0x1b200000 ||
         base == 0x1b030000 || base == 0x10400000 || base == 0x1b240000 ||
         base == 0x10020000 || base == 0x1b400000 || base == 0x1b600000 ||
@@ -28430,15 +28192,10 @@ static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
             return true;
         default: break;
         }
-        /* Legacy observed interval, supplemented by original CAL above.
-         * Missing upstream names are not proof of physical reserved holes.
-         */
         if (offset >= 0x1800 && offset <= 0x18dc && offset % 4 == 0 &&
             offset != 0x1814 && offset != 0x1824 && offset != 0x18ac && offset != 0x18b0) { return true; }
     } else {
-        /* Domain-specific original sub_20F88/2074E/208C2/208F8/20C8A accesses.
-         * Do NOT pretend all 39 heterogeneous CMUs share every register.
-         */
+        /* Domain-specific original sub_20F88/2074E/208C2/208F8/20C8A accesses. */
         switch (base) {
         case 0x1b400000: case 0x1b600000: case 0x1c400000: case 0x1c600000:
             /* sub_204B4's four-bank mux selection and gating configuration. */
@@ -28451,11 +28208,11 @@ static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
             return offset == 0x600 || offset == 0x610 || offset == 0x620 ||
                    offset == 0x804 || offset == 0x820 || offset == 0x828 || offset == 0x854;
         case 0x19c00000:
-            /* Original sub_1F218 configuration, not completion status. */
+            /* Original sub_1F218 configuration. */
             return offset == 0x600 || offset == 0x610 || offset == 0x850 || offset == 0xa00;
         case 0x19600000: return offset == 0x804; /* Original sub_1F03C. */
-        /* Remaining original startup functions 20D58/20974/209CA/20A44/
-         * 20AD4/20BB0/20D94: exact finite configuration ranges, no status ACK. */
+        /* Original startup functions 20D58/20974/209CA/20A44/
+         * 20AD4/20BB0/20D94: finite configuration ranges. */
         case 0x17700000:
             return offset == 0x600 || offset == 0x610 || offset == 0x1000 || offset == 0x1004;
         case 0x17040000:
@@ -28509,9 +28266,8 @@ static int exynos_auto9_cmu_pll_register(hwaddr base, hwaddr offset, unsigned *k
     }
     return -1;
 }
-/* Same-SoC upstream clk-exynosautov9.c (fsys1_gate_clks): the gate
- * control is bit 21 in these discrete words. It is not a PLL lock/ACK.
- * No USB/MMC hardware clock consumer is wired to these bits yet. */
+/* Same-SoC upstream clk-exynosautov9.c (fsys1_gate_clks):
+ * gate control is bit 21 in these discrete words. */
 #define AUTO9_FSYS1_GATE_ENABLE (1U << 21)
 
 static int exynos_auto9_fsys1_gate_index(hwaddr base, hwaddr offset)
@@ -28656,7 +28412,6 @@ static MemTxResult exynos_auto9_cmu_write(void *opaque, hwaddr offset,
             qemu_log_mask(LOG_UNIMP, "Auto9 CMU invalid/unsupported PLL request\n");
             return MEMTX_DECODE_ERROR;
         }
-        /* A guest write of the lock bit cannot complete queued work. */
         if (*word != config || !(config & AUTO9_PLL_ENABLE)) {
             timer_del(p->deadline);
             s->locked_mask &= ~(1U << index);
@@ -28858,11 +28613,9 @@ static void exynos_auto9_cmu_create(VirtMachineState *vms, const hwaddr *bases, 
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Explicit virtual-samsung32-v1 APM watchdog. Original4BAC/4BE8 and the
- * public Samsung family establish00/04/08/0C and the control coding.
- * Clock and cold-disabled state are DECLARED virtual conditions, not fuses.
- * IRQ/reset requests are real named outputs; private MCU routes are unknown.
- * Default expiry-stop preserves an unhandled request instead of ignoring it.
+ * Virtual-samsung32-v1 APM watchdog. Original4BAC/4BE8 establishes the
+ * 00/04/08/0C register family and control coding. Clock and cold-disabled
+ * state are virtual configuration. Unhandled expiry stops execution.
  */
 #include "qapi/visitor.h"
 #include "qemu/host-utils.h"
@@ -28923,7 +28676,7 @@ static void exynos_auto9_apm_wdt_expire(void *opaque)
         s->reset_pending = 1;
         s->reset_requests++;
         qemu_set_irq(s->events[1], 1);
-        /* Wait for the external reset sink. Never pretend a CPU was reset. */
+        /* Wait for the external reset sink. */
     } else {
         s->count = s->reload;
         s->epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
@@ -28954,7 +28707,6 @@ static MemTxResult exynos_auto9_apm_wdt_write(void *opaque, hwaddr off,
     ExynosAuto9ApmWdt *s = opaque;
     if (s->profile != 1) { goto reject; }
     if (off == 0) {
-        /* Reserved/DBGACK semantics are not established for private APM. */
         if (value & ~0xff3dU) { goto reject; }
         if (s->control != value) {
             s->count = exynos_auto9_apm_wdt_count(s);
@@ -29022,7 +28774,7 @@ static void exynos_auto9_apm_wdt_reset(DeviceState *dev)
 {
     ExynosAuto9ApmWdt *s = EXYNOS_AUTO9_APM_WDT(dev);
     timer_del(s->deadline);
-    s->control = s->reload = s->count = 0; /* Explicit virtual cold-disabled state. */
+    s->control = s->reload = s->count = 0; /* Virtual cold-disabled state. */
     s->epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     s->irq_pending = s->irq_level = s->reset_pending = 0;
     s->reads = s->writes = s->clears = s->feeds = s->expirations = s->rejected = 0;
@@ -29072,10 +28824,8 @@ static void exynos_auto9_apm_wdt_register(void) { type_register_static(&exynos_a
 type_init(exynos_auto9_apm_wdt_register)
 static void exynos_auto9_cluster_wdt_create(VirtMachineState *vms, const char *name, hwaddr base)
 {
-    /* Same 00/04/08/0C family as APM. HWP watchdog_cl0@10050000 /
-     * watchdog_cl1@10060000. Accept HYP WTCON=0x8039. Do not tick or
-     * fabricate a bite reset: peri clock and reset sink are unverified.
-     */
+    /* APM register family 00/04/08/0C; HWP watchdog_cl0@10050000 and
+     * watchdog_cl1@10060000 accept HYP WTCON=0x8039. */
     DeviceState *dev = qdev_new(TYPE_EXYNOS_AUTO9_APM_WDT);
     object_property_add_child(OBJECT(vms), name, OBJECT(dev));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
@@ -29098,9 +28848,8 @@ static void exynos_auto9_apm_wdt_create(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Opt-in management CPU sharing the existing AP-visible SRAM and mailbox.
- * Firmware comes from verified BL2 copies, never a synthetic public header.
- * The explicit virtual clock is not a claim of measured silicon frequency.
+ * Opt-in management CPU sharing AP-visible SRAM and mailbox.
+ * Firmware is loaded from verified BL2 copies; the clock is virtual.
  */
 #define TYPE_EXYNOS_AUTO9_APM_CORE "exynos-auto9.apm-core"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9ApmCore, EXYNOS_AUTO9_APM_CORE)
@@ -29115,8 +28864,8 @@ struct ExynosAuto9ApmCore {
     uint32_t control, reload, initial_count;
     int64_t epoch_ns;
     bool unmapped_seen;
-    /* Capture at the actual transaction, BEFORE asynchronous debug stop and
-     * guest exception/dump code can change PC/SP/LR. Observability only. */
+    /* Capture the transaction before asynchronous debug stop or guest dumps
+     * can change PC/SP/LR. */
     uint64_t fault_address;
     uint32_t fault_size, fault_write, fault_pc, fault_sp, fault_lr, fault_r4, fault_r5;
 };
@@ -29138,9 +28887,7 @@ static void exynos_auto9_apm_unmapped_stop(ExynosAuto9ApmCore *s, hwaddr address
                       s->arm ? s->arm->cpu->env.regs[15] : 0);
         s->unmapped_seen = true;
     }
-    /* Preserve the actual failing transaction/exception instead of returning
-     * made-up ready data or allowing a recursive dump fault to abort the host.
-     */
+    /* Preserve the failing transaction before handling a recursive dump fault. */
     qemu_system_debug_request();
     if (s->arm) { cpu_exit(CPU(s->arm->cpu)); }
 }
@@ -29167,11 +28914,8 @@ static const MemoryRegionOps exynos_auto9_apm_unmapped_ops = {
     .impl.min_access_size = 1, .impl.max_access_size = 8,
 };
 
-/* Original management sub_4BAC writes exactly1 at local A0420418 before
- * programming the existing watchdog. Retain this outgoing control word only.
- * Its physical meaning, POR and routing effects are not recovered. In
- * particular it cannot make a watchdog request delivered or acknowledge one.
- * Expose no speculative MMIO readback or other SYSREG page registers. */
+/* Management sub_4BAC writes1 to A0420418 before watchdog setup.
+ * Retain this outgoing control word. */
 static MemTxResult exynos_auto9_apm_control0418_read(void *opaque, hwaddr off,
                                                   uint64_t *value, unsigned size,
                                                   MemTxAttrs attrs)
@@ -29239,9 +28983,7 @@ static uint32_t exynos_auto9_apm_counter_value(ExynosAuto9ApmCore *s)
     }
     ticks = muldiv64(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) - s->epoch_ns,
                      s->clock_hz, NANOSECONDS_PER_SECOND);
-    /* Original sub_4A10/4A90 uses the low 16-bit free-running downcounter.
-     * Only this observed mode is supplied; the 0x73 IRQ/one-shot mode is not.
-     */
+    /* Original sub_4A10/4A90 uses the low 16-bit free-running downcounter. */
     return (s->initial_count + s->reload + 1 -
             ticks % (s->reload + 1)) % (s->reload + 1);
 }
@@ -29317,26 +29059,22 @@ static void exynos_auto9_apm_core_init(Object *obj)
     memory_region_init_io(&s->unmapped, obj, &exynos_auto9_apm_unmapped_ops, s,
                           "exynos-apm-unmapped-stop", 1ULL << 32);
     memory_region_add_subregion_overlap(&s->memory, 0, &s->unmapped, -100);
-    /* Observed MCU/AP peripheral aliases differ by 0x90000000. Forward to
-     * actual AP models, propagate failures; never create a second zero bank.
-     */
+    /* MCU/AP peripheral aliases differ by 0x90000000; forward to AP models. */
     memory_region_init_io(&s->peripheral_bus, obj, &exynos_auto9_apm_bus_ops, s,
                           "exynos-apm-peripheral-bus", 0x20000000);
     memory_region_add_subregion_overlap(&s->memory, 0xa0000000, &s->peripheral_bus, -10);
     memory_region_init_io(&s->counter, obj, &exynos_auto9_apm_counter_ops, s,
                           "exynos-apm-counter", 0x1000);
     memory_region_add_subregion(&s->memory, 0xa0430000, &s->counter);
-    /* AP alias is for qtest clock/state verification, not fake producer data. */
+    /* AP alias exposes MCU clock/state to qtest. */
     memory_region_init_alias(&s->counter_ap_alias, obj, "exynos-apm-counter-ap",
                              &s->counter, 0, 0x1000);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->counter_ap_alias);
     memory_region_init_io(&s->control0418, obj, &exynos_auto9_apm_control0418_ops, s,
                           "exynos-apm-observed-control0418", 4);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->control0418);
-    /* The peripheral bridge and this word share an owner. Forwarding through
-     * the bridge would re-enter the same device MMIO. Use an exact alias of
-     * the SAME backing word, like the existing local/AP counter aliases;
-     * keep the device/global reentrancy guards enabled. No page-sized hole. */
+    /* Peripheral bridge and this word share an owner. Use an alias of the
+     * same backing word to avoid MMIO reentrancy; retain device/global guards. */
     memory_region_init_alias(&s->control0418_local, obj, "exynos-apm-control0418-local",
                              &s->control0418, 0, 4);
     memory_region_add_subregion(&s->memory, 0xa0420418, &s->control0418_local);
@@ -29393,10 +29131,8 @@ static CpuInstanceProperties exynos_auto9_apm_cpu_props(MachineState *ms,
                                                        unsigned cpu_index)
 {
     if (cpu_index >= ms->smp.cpus) {
-        /* The auxiliary core is not an application CPU/hotplug slot. Leave
-         * application socket/core properties absent instead of indexing past
-         * the eight-entry original topology when QMP enumerates all CPUs.
-         */
+        /* Exclude the auxiliary core from application socket/core topology
+         * enumerated by QMP. */
         return (CpuInstanceProperties) { 0 };
     }
     return virt_cpu_index_to_props(ms, cpu_index);
@@ -29475,11 +29211,9 @@ static void exynos_auto9_apm_core_create(VirtMachineState *vms)
         armv7m_load_kernel(s->arm->cpu, vms->exynos_acpm_firmware, 0, 0x38000);
     }
     qdev_realize_and_unref(cluster, NULL, &error_fatal);
-    /* Original IRQ0 descriptor at63C8 selects48B5 ->40A8. It reads the
-     * SAME A0500000 INTMSR0(+18), shifts16 and clears INTCR0(+0C).
-     * NVIC16..31 instead enter other event classes, not IPC channel IRQs.
-     * Connect the existing masked aggregate output; preserve INTMR0, W1C
-     * and held-level semantics. Never force-enable a predecessor mask. */
+    /* IRQ0 descriptor63C8 selects48B5 ->40A8: INTMSR0(+18), shift16,
+     * INTCR0(+0C). NVIC16..31 enter other event classes. Connect the masked
+     * aggregate output, preserving INTMR0, W1C and held-level semantics. */
     if (vms->exynos_acpm_firmware && vms->exynos_acpm_doorbells) {
         sysbus_connect_irq(SYS_BUS_DEVICE(mailbox), 0, qdev_get_gpio_in(armdev, 0));
         mailbox->acpm_native_route = true;
@@ -29504,13 +29238,10 @@ static void exynos_auto9_apm_core_bootstrap(VirtMachineState *vms)
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native-address adapter for the unmodified upstream Samsung-authored UFS HCI.
- * The private PCI bus is an implementation detail, never a guest PCI device.
- * Descriptor/data DMA traverses the VGEN/S2MPU path. The default requires
- * uniform VID2..4; the opt-in physical-HCI profile uses only slot0/VID2.
- * Opt-in virtual hosts use separate HCI engines and slots 1/2, not PH state.
- * Bounded Samsung vendor configuration and real software/device reset below.
- * Shared physical PHY, FMP and stock multi-host arbitration are not modeled.
+ * Native-address adapter for the upstream Samsung UFS HCI. Private PCI
+ * bus is host-internal. DMA traverses VGEN/S2MPU: default uniform VID2..4;
+ * physical-HCI profile slot0/VID2. Virtual hosts use separate HCI engines
+ * and slots1/2. Samsung vendor configuration and software/device reset.
  */
 #include "scsi/constants.h"
 #include "hw/pci/pci_host.h"
@@ -29573,10 +29304,8 @@ struct ExynosAuto9Ufs {
 static void exynos_auto9_ufs_reset_engine(ExynosAuto9Ufs *s);
 static void exynos_auto9_ufs_mailbox_reset(ExynosAuto9Ufs *s, bool machine_reset);
 
-/* Original devb-ufs +0x15da8..0x15dc8 and Auto V9's upstream syscon:
- * UFS0 FSYS2+0x710, bits 1 (read) and 2 (write) shareable. This is
- * configuration retention only; no effect on DMA policy, HCE, PHY or IRQ.
- */
+/* Original devb-ufs +0x15da8..0x15dc8 and upstream Auto V9 syscon:
+ * UFS0 FSYS2+0x710, bits 1 (read) and 2 (write) shareable configuration. */
 #define AUTO9_UFS0_SHAREABILITY 0x17c20710
 #define AUTO9_UFS0_SHAREABILITY_MASK (BIT(1) | BIT(2))
 
@@ -29604,11 +29333,9 @@ static const MemoryRegionOps exynos_auto9_ufs_shareability_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
-/* Original devb-ufs sub_15B80: vendor VA = standard HCI VA + 0x1100.
- * sub_16330/sub_169E0 use these finite configuration words. Samsung's
- * upstream ufs-exynos.c independently declares reset50, GPIO70 and clocks.
- * Retaining clock/PRDT/MH configuration is NOT a full clock/VF data path.
- */
+/* Original devb-ufs sub_15B80: vendor VA = HCI VA + 0x1100.
+ * sub_16330/sub_169E0 use these configuration words; upstream
+ * ufs-exynos.c also declares reset50, GPIO70 and clock registers. */
 static bool exynos_auto9_ufs_vendor_config(hwaddr offset)
 {
     switch (offset) {
@@ -29623,9 +29350,7 @@ static bool exynos_auto9_ufs_vendor_config(hwaddr offset)
 static void exynos_auto9_ufs_software_reset(void *opaque)
 {
     ExynosAuto9Ufs *s = opaque;
-    /* Completion follows cancellation of actual backend requests and BHs,
-     * not a read-count, successful-return stub or fixed ready-register value.
-     */
+    /* Reset completes after backend requests and BHs are canceled. */
     exynos_auto9_ufs_reset_engine(s);
     exynos_auto9_ufs_mailbox_reset(s, false);
     s->vendor[0x50 / 4] = 0;
@@ -29636,14 +29361,12 @@ static MemTxResult exynos_auto9_ufs_vendor_read(void *opaque, hwaddr offset,
 {
     ExynosAuto9Ufs *s = opaque;
     if (size != 4 || offset % 4) { return MEMTX_ACCESS_ERROR; }
-    /* QNX reads the timeout divider as part of the vendor register dump.
-     * This model has no vendor timeout-divider clock; expose the untouched
-     * configuration word without generating a timeout, interrupt or ready bit. */
+    /* Retain the vendor timeout-divider configuration word. */
     if (!s->host_index && offset == 0x08) {
         *value = s->vendor[offset / 4];
         return MEMTX_OK;
     }
-    if (offset == 0x38) { *value = 0; return MEMTX_OK; } /* No modeled vendor IRQ source. */
+    if (offset == 0x38) { *value = 0; return MEMTX_OK; }
     if (offset == 0x50 || offset == 0x70 || exynos_auto9_ufs_vendor_config(offset)) {
         *value = s->vendor[offset / 4]; return MEMTX_OK;
     }
@@ -29695,9 +29418,8 @@ static const MemoryRegionOps exynos_auto9_ufs_vendor_ops = {
     .valid = { .min_access_size = 4, .max_access_size = 4, .unaligned = false },
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
-/* Pinned original devb-ufs table at 0x18508. The UniPro word retains the
- * 16e9 / 166MHz period; the lane-0 PMA cells retain only table writes.
- * No status, PLL, M-PHY training, physical clock or link is produced here. */
+/* Original devb-ufs table at 0x18508: UniPro retains the 16e9 / 166MHz
+ * period; lane-0 PMA cells retain table writes. */
 static bool exynos_auto9_ufs_pma_supported(hwaddr offset, uint64_t value, bool write)
 {
     switch (offset) {
@@ -29726,8 +29448,7 @@ static MemTxResult exynos_auto9_ufs_prelink_reject(ExynosAuto9Ufs *s,
     return MEMTX_DECODE_ERROR;
 }
 
-/* Exact UniPro power timer offsets/values in the three original QNX
- * devb-ufs op-0xa tables. No physical timer, PHY transition or IRQ here. */
+/* UniPro power timer offsets/values from the three QNX devb-ufs op-0xa tables. */
 static const struct { hwaddr offset; uint32_t value; } ufs_power_timer[] = {
     {0x7888, 0x1f80}, {0x788c, 0x6e40}, {0x7890, 0x4ec0},
     {0x78b8, 0x2ee0}, {0x78bc, 0x7d00}, {0x78c0, 0x3e80},
@@ -30052,8 +29773,7 @@ static MemTxResult exynos_auto9_ufs_hci_read(void *opaque, hwaddr offset,
             return MEMTX_OK;
         }
         if (offset == A_VER) {
-            /* Legacy HCI 2.1 personality for the original driver; not an
-             * assertion about the physical controller's revision. */
+            /* Legacy HCI 2.1 personality. */
             *value = 0x210;
             return MEMTX_OK;
         }
@@ -30222,9 +29942,7 @@ static void exynos_auto9_ufs_transport_set(Object *obj, bool value, Error **errp
 {
     ExynosAuto9Ufs *s = EXYNOS_AUTO9_UFS(obj);
     if (!s->engine) { error_setg(errp, "UFS internal transport not realized"); return; }
-    /* Only enable the hidden upstream transport after real machine reset.
-     * This does not enable HCI/HCE or invent UIC/device/transfer completions.
-     */
+    /* Enable the hidden upstream transport after machine reset. */
     pci_default_write_config(s->engine, PCI_COMMAND,
                             value ? PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER : 0, 2);
 }
@@ -30273,7 +29991,7 @@ static void exynos_auto9_ufs_realize(DeviceState *dev, Error **errp)
     qdev_prop_set_string(DEVICE(s->engine), "serial", serial);
     qdev_prop_set_uint8(DEVICE(s->engine), "nutrs", 32);
     qdev_prop_set_bit(DEVICE(s->engine), "mcq", false);
-    /* Never bounce an unmapped/denied SG page into an invented zero buffer. */
+    /* Propagate denied or unmapped SG access. */
     object_property_set_uint(OBJECT(s->engine), "x-max-bounce-buffer-size", 0, &error_fatal);
     if (!pci_realize_and_unref(s->engine, s->bus, errp)) { return; }
     for (unsigned i = 0; i < 8; i++) {
@@ -30286,9 +30004,7 @@ static void exynos_auto9_ufs_realize(DeviceState *dev, Error **errp)
     }
     core = UFS(s->engine);
     s->reset_reg = core->reg;
-    /* Standard legacy HCI only. Do not expose upstream MCQ/unused space as
-     * Samsung vendor-register success. Unknown native vendor windows fault.
-     */
+    /* Map legacy HCI; native vendor windows use separate mappings. */
     memory_region_init_io(&s->hci_alias, OBJECT(s), &exynos_auto9_ufs_hci_ops,
                            s, s->host_index ? "auto9-ufs-vh-hci" : "auto9-ufs0-standard-hci", 0x100);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->hci_alias);
@@ -30429,16 +30145,14 @@ static void exynos_auto9_ufs_reset(DeviceState *dev)
     memset(s->vendor, 0, sizeof(s->vendor));
     s->host0_last_vid = s->host0_invalid = s->host0_s2_denied = 0;
     s->irq_assertions = s->vh_config = 0;
-    /* Cold zero is a virtual initial state, not a measured FSYS reset value. */
+    /* Virtual FSYS reset value. */
     s->shareability = 0;
     s->unipro_period = s->unipro_writes = s->pma_writes = 0;
     s->prelink_rejected = s->prelink_last_pma = 0;
     memset(s->pma_words, 0, sizeof(s->pma_words));
     s->power_timer_mask = s->power_timer_writes = s->power_pma_writes = 0;
     memset(s->power_timer, 0, sizeof(s->power_timer));
-    /* Explicit virtual initial condition: attached device out of reset.
-     * Not a recovered OEM GPIO/PHY snapshot; no link/ready bit is asserted.
-     */
+    /* Virtual initial GPIO state: attached device out of reset. */
     s->vendor[0x70 / 4] = 1;
     s->reset_assert_ns = s->reset_pulse_ns = 0;
 }
@@ -30521,13 +30235,9 @@ static void exynos_auto9_ufs_create(VirtMachineState *vms,
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Source-bound QNX I2C17 and opt-in original Linux I2C1/5/9/19 AUTO ports.
- * Real QEMU I2C bus, 64-byte FIFOs, per-byte virtual deadlines and GIC IRQ.
- * No native endpoint is attached. Missing peers really NACK, never fake IDs.
- * Virtual cold zeros and 22500ns/byte are declared assumptions, not silicon.
- * Manual/10-bit/high-speed wire modes and physical SCL/clock timing absent.
- * Linux idle1/trailing timing is explicitly inferred from original consumers;
- * the legacy QNX17 status/completion coding remains independent.
+ * QNX I2C17 and opt-in Linux I2C1/5/9/19 AUTO ports. QEMU I2C bus,
+ * 64-byte FIFOs, per-byte virtual deadlines and GIC IRQ. Virtual cold zeros
+ * and 22500ns/byte. Linux idle1/trailing coding is separate from QNX17.
  */
 #include "hw/i2c/i2c.h"
 #define TYPE_EXYNOS_AUTO9_I2C "exynos-auto9.i2c"
@@ -30591,8 +30301,7 @@ static void exynos_auto9_i2c_finish(ExynosAuto9I2c *s, uint32_t error)
     if (error) { s->regs[0x24 / 4] |= error; }
     else {
         s->completed++; s->regs[0x24 / 4] |= 0x80;
-        /* Original Linux enables trailing bit6 for a final partial RX batch.
-         * Its deadline is assumed to coincide with actual last-byte completion. */
+        /* Original Linux enables trailing bit6 for a final partial RX batch. */
         if (s->linux_port && s->reading && s->rx_num) { s->regs[0x24 / 4] |= 0x40; }
     }
     exynos_auto9_i2c_irq(s);
@@ -30664,8 +30373,7 @@ static MemTxResult exynos_auto9_i2c_read(void *opaque, hwaddr off,
         *value = s->rx[s->rx_head]; s->rx_head = (s->rx_head + 1) & 63; s->rx_num--;
         exynos_auto9_i2c_irq(s); break;
     case 0x50:
-        /* Original Auto9 Linux SDA completion consumer waits for low4==1.
-         * Explicit virtual idle coding, not recovered silicon FSM states. */
+        /* Original Linux SDA completion waits for low4==1; virtual idle code. */
         *value = s->linux_port ? (s->pending || s->owned ? 0x20000 : 1) :
             (s->pending || s->owned ? 0x20000 : 0) | (s->address_phase ? 1 : 0);
         break;
@@ -30701,7 +30409,6 @@ static MemTxResult exynos_auto9_i2c_write(void *opaque, hwaddr off,
             /* Original QNX receive arms RUN before enabling RXCHON. */
             s->regs[0] = value; return MEMTX_OK;
         }
-        /* Mid-transaction config changes have unknown physical semantics. */
         return exynos_auto9_i2c_reject(s, off, true);
     }
     if (off == 0x44 && (value & 0x80000000)) {
@@ -30845,12 +30552,9 @@ static void exynos_auto9_i2c_create(VirtMachineState *vms, unsigned index,
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Finite original ti941_iid control endpoint, not a complete TI chip model.
- * Original SHA c652be6e...8567: I2C17/1A, GPIO10830080+4 bit2 PDB,
- * byte pointer SEND, STOP,20ms delay, one-byte RECV. Public TI941AS documents
- * the indirect interface and matching DSI clock setup, not OEM23/24 fields.
- * Explicit virtual-ti941-iid-v1 models an unconnected cable probe only.
- * No video, DSI clock, FPD training, deserializer, HDCP or factory frame.
+ * ti941_iid control endpoint, profile virtual-ti941-iid-v1. Original
+ * c652be6e...8567: I2C17/1A, GPIO10830080+4 bit2 PDB, byte-pointer SEND,
+ * STOP, 20ms delay, one-byte RECV. TI941AS indirect interface and DSI setup.
  */
 #include "hw/i2c/i2c.h"
 #include "qapi/visitor.h"
@@ -30893,15 +30597,14 @@ static void exynos_auto9_ti941_register_reset(ExynosAuto9Ti941 *s)
     memset(s->bridge_ctl, 0, sizeof(s->bridge_ctl));
     s->dual_ctl2[0] = s->dual_ctl2[1] = 7;
     memset(s->indirect, 0, sizeof(s->indirect));
-    /* These are declared virtual cold values. Only original accesses are
-     * implemented; unspecified silicon/strap defaults are NOT recovered. */
+    /* Declared virtual cold values. */
 }
 static void exynos_auto9_ti941_power_expire(void *opaque)
 {
     ExynosAuto9Ti941 *s = opaque;
     if (s->profile == 1 && s->pdb) {
         s->powered = 1; s->powerups++;
-        qemu_set_irq(s->active_output, 1); /* I2C control interface only. */
+        qemu_set_irq(s->active_output, 1);
     }
 }
 static void exynos_auto9_ti941_probe_expire(void *opaque)
@@ -30910,12 +30613,8 @@ static void exynos_auto9_ti941_probe_expire(void *opaque)
     if (!s->powered || !s->probe_pending) { return; }
     s->probe_pending = 0;
     if (!s->cable_present) {
-        /* Original153C..1558 recognizes4 as cable absent. This is an
-         * explicit OEM probe hypothesis, NOT a documented TI status field. */
         s->probe_result = 4; s->probe_completions++;
     } else {
-        /* An attached cable is not evidence of trained FPD/DSI. Never
-         * generate the original successful1B signature without a backend. */
         s->probe_result = 0; s->untrained_probes++;
     }
 }
@@ -30987,7 +30686,7 @@ static bool exynos_auto9_ti941_write_reg(ExynosAuto9Ti941 *s, unsigned reg, uint
             if (reg == 0x4f) { s->bridge_ctl[port] = value; }
             else { s->dual_ctl2[port] = value; }
         }
-        /* 5C forced clock/link request bits are retained, NOT actual lock. */
+        /* Retain 0x5c clock/link request bits. */
         return true;
     case 0x5b: s->dual_ctl1 = value; return true;
     case 0x23: case 0x24:
@@ -31053,10 +30752,9 @@ static int exynos_auto9_ti941_send(I2CSlave *dev, uint8_t value)
     if (s->phase != 1 || !exynos_auto9_ti941_write_reg(s, s->pointer, value)) { goto nack; }
     s->writes++;
     if (s->history_count < ARRAY_SIZE(s->history)) {
-        /* Preserve port, indirect selector/address and actual accepted byte. */
         s->history[s->history_count++] = (s->port_sel << 24) | (s->indirect_ctl << 16) | (s->pointer << 8) | value;
     } else { s->history_dropped++; }
-    s->phase = 3; /* Finite one-byte writes; no unproved sequential side effects. */
+    s->phase = 3; /* One-byte write transactions. */
     return 0;
 nack:
     s->rejected++; s->nacks++; return 1;
@@ -31154,10 +30852,9 @@ static void exynos_auto9_ti941_register(void) { type_register_static(&exynos_aut
 type_init(exynos_auto9_ti941_register)
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 QNX USI09 and optional Linux USI03/04/08 UARTs.
- * Reuses upstream Samsung UART FIFOs/IRQ/chardev, not a printable RAM window.
- * Cold selector0 and finite C4 reset/C8 options are behavior-level assumptions.
- * Only observed UART mode is implemented here; SPI/I2C selections reject.
+ * Auto9 QNX USI09 and optional Linux USI03/04/08 UARTs, using upstream
+ * Samsung FIFOs/IRQ/chardev. Virtual cold selector0, C4 reset and C8 options.
+ * SPI/I2C selector writes are rejected.
  */
 #define TYPE_EXYNOS_AUTO9_USI_UART "exynos-auto9.usi-uart"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9UsiUart, EXYNOS_AUTO9_USI_UART)
@@ -31341,9 +31038,8 @@ static void exynos_auto9_usi_uart_create(VirtMachineState *vms, const char *name
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * 8704 MCU SPI6 startup peer, derived from the selected original VLE routines.
- * A0 reset/answer and B1 START, with an opt-in fixed Nanjing GNSS scene.
- * Local VM only: no external input, vehicle control, HSM, or arbitrary ACKs.
+ * MCU SPI6 startup peer from VLE routines: A0 reset/answer and B1 START.
+ * Optional fixed simulated Nanjing GNSS scene.
  */
 #include "hw/ssi/ssi.h"
 #define TYPE_AUTO9_MCU_SPI "exynos-auto9.mcu-spi6-startup"
@@ -31397,11 +31093,9 @@ static void auto9_mcu_spi_request(Auto9McuSpi *s, bool asserted)
     qemu_set_irq(s->request, !asserted); /* Original MCU_REQ is active low. */
 }
 
-/* Fixed simulated receiver at Nanjing (WGS84 32.0616700, 118.7777800).
- * Eight POS_GNSS PDUs, virtual OCU 47 -> Linux receiver 18. The stock
- * VM3 KIPC path takes three BE16 words (src, dst, size). Reserved
- * fields, satellite observations and receiver time are unobserved (zero).
- * The payload cannot come from the host, a file, or an external network. */
+/* Fixed simulated receiver: WGS84 32.0616700, 118.7777800.
+ * Eight POS_GNSS PDUs, virtual OCU47 -> Linux18; KIPC envelope is three
+ * BE16 words (src,dst,size). Unobserved reserved/satellite/time fields are zero. */
 static void auto9_mcu_spi_nanjing(Auto9McuSpi *s)
 {
     static const uint8_t samples[] = {
@@ -31516,8 +31210,7 @@ static int auto9_mcu_spi_cs(SSIPeripheral *dev, bool high)
     } else if (s->selected) {
         s->selected = false;
         if (s->link_transfer) {
-            /* A full duplex Linux read can carry unrelated MOSI data. Do
-             * not claim that we processed or acknowledged any such data. */
+            /* Ignore unrelated MOSI during full-duplex receive. */
             s->link_transfer = false;
             if (s->words == AUTO9_MCU_SPI_FRAME) {
                 s->link_reads++;
@@ -31550,10 +31243,8 @@ static int auto9_mcu_spi_cs(SSIPeripheral *dev, bool high)
     return 0;
 }
 
-/* Original ordinary receive envelope (AP 0x586b30 / 0x586bb8).
- * The first 480 bytes have no application packet. The first sequence is
- * 1 (big endian), resend request stays zero, and the additive sum is 1.
- * Never use this one-shot fixture for KIPC, GNSS, or an auth response. */
+/* Preconstructed receive fixture for AP0x586b30/0x586bb8. First480 bytes
+ * are empty; sequence1 is big-endian, resend0, additive sum1. */
 static uint8_t auto9_mcu_spi_link_octet(unsigned i)
 {
     return i == 0x1f1 || i == 0x1ff;
@@ -31594,8 +31285,7 @@ static void auto9_mcu_spi_realize(SSIPeripheral *dev, Error **errp)
 {
     Auto9McuSpi *s = AUTO9_MCU_SPI(dev);
     Object *obj = OBJECT(dev);
-    /* Opt-in input is a single preconstructed link frame, not a network
-     * interface or a writable application packet injector. */
+    /* Optional single preconstructed link-frame input. */
     s->nanjing = g_strcmp0(g_getenv("OEM_8704_SPI6_NANJING"), "1") == 0;
     s->link_probe = !s->nanjing &&
                     g_strcmp0(g_getenv("OEM_8704_SPI6_LINK_PROBE"), "1") == 0;
@@ -31646,14 +31336,10 @@ static void auto9_mcu_spi_register(void)
 type_init(auto9_mcu_spi_register)
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Explicit virtual-spi1-v1 and virtual-linux-spi-v1: source-pinned original
- * DT ports1/6/7/10, selector mask7/value2, flush_fifo, RX15/TXDONE25.
- * Bounded real FIFOs, virtual deadlines, IRQ and PL330 backpressure. SSI
- * transports real transfers; optional SPI6 peer is limited to the OEM startup
- * protocol. Timing,
- * cold state and one-word PIO ready thresholds are virtual assumptions.
- * CLK_CFG/USI_OPTION retain bounded config, not a recovered clock model.
- * No slave mode, extended CS delay or trailing interrupt is implemented.
+ * Virtual-spi1-v1 and virtual-linux-spi-v1: DT ports1/6/7/10, selector
+ * mask7/value2, flush_fifo, RX15/TXDONE25. FIFOs, virtual deadlines, IRQ,
+ * PL330 backpressure and SSI transfers; optional SPI6 startup peer. Virtual
+ * cold state and one-word PIO thresholds; CLK_CFG/USI_OPTION retain config.
  */
 #include "hw/ssi/ssi.h"
 #define TYPE_EXYNOS_AUTO9_USI_SPI "exynos-auto9.usi-spi"
@@ -31975,10 +31661,8 @@ static void exynos_auto9_usi_spi_create(VirtMachineState *vms, unsigned port, hw
 }
 
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * OEM TI983 control subset: separate I2C17/0C peer, no FPD or video link.
- * Linux VM3 reaches this bus via the original VM2 vi2c backend. The QNX
- * TI941 remains a distinct peripheral. Untrained virtual registers read
- * zero, never a fabricated chip revision or successful training signature.
+ * TI983 control subset: I2C17/0C peer accessed by VM3 through VM2 vi2c.
+ * TI941 remains a separate peripheral; virtual registers start at zero.
  */
 #define TYPE_EXYNOS_AUTO9_TI983 "exynos-auto9.ti983-abt"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Ti983, EXYNOS_AUTO9_TI983)
@@ -32016,7 +31700,7 @@ static void exynos_auto9_ti983_gpio(void *opaque, int line, int level)
     s->powered = 0;
     exynos_auto9_ti983_clear(s);
     if (s->rails == 7) {
-        /* Virtual settling delay; not a recovered analog specification. */
+        /* Virtual settling delay. */
         timer_mod(s->start, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 100000);
     }
 }
@@ -32137,7 +31821,7 @@ static uint8_t exynos_auto9_ti983_recv(I2CSlave *dev)
     case 0x48: return s->ctl;
     case 0x49: return s->low;
     case 0x4a: return s->high;
-    default: return 0; /* No HPD, lock, trained lanes or analog telemetry. */
+    default: return 0;
     }
 }
 
@@ -32218,10 +31902,8 @@ static void exynos_auto9_ti983_register(void)
 }
 type_init(exynos_auto9_ti983_register)
 
-/* Auto9 USI configuration words observed at UART+0xc4/+0xc8. The core UART
- * still implements TX/RX FIFOs and IRQs. Configuration is retained and a
- * software reset resets the UART; unmodelled register ranges remain unmapped.
- */
+/* USI configuration at UART+0xc4/+0xc8; retain config and apply software
+ * reset to the upstream TX/RX FIFO and IRQ implementation. */
 static uint64_t exynos_vlm_usi_read(void *opaque, hwaddr offset, unsigned size)
 {
     VirtMachineState *vms = opaque;
@@ -34201,7 +33883,6 @@ static void machvirt_init(MachineState *machine)
             error_report("x-exynos-vlm requires gic-version=2 (original HCB)");
             exit(EXIT_FAILURE);
         }
-        /* A real UART device: normal TX/RX FIFO state and GIC IRQ handling. */
         vms->exynos_uart = exynos4210_uart_create(0x10300000, 256, 0, serial_hd(1),
                               qdev_get_gpio_in(vms->gic, 345));
         memory_region_init_io(&vms->exynos_usi, OBJECT(vms),
@@ -34263,7 +33944,7 @@ static void machvirt_init(MachineState *machine)
             qdev_prop_set_bit(rtc, "auto9-layout", true);
             sysbus_realize_and_unref(SYS_BUS_DEVICE(rtc), &error_fatal);
             sysbus_mmio_map(SYS_BUS_DEVICE(rtc), 0, 0x10540000);
-            /* HCB has no physical RTC IRQ route: do not invent an SPI. */
+            /* RTC IRQ is unconnected. */
         }
         {
             DeviceState *alive = exynos_auto9_gpio_create(vms, 5, 0x10450000, 0x228, 512);
@@ -34278,7 +33959,7 @@ static void machvirt_init(MachineState *machine)
             qdev_connect_gpio_out_named(alive, "pin-irq", 8, qdev_get_gpio_in(vms->gic, 21));
             qdev_connect_gpio_out_named(alive, "pin-irq", 9, qdev_get_gpio_in(vms->gic, 22));
         }
-        /* AUD physical IRQ is not described by HCB; no invented route. */
+        /* AUD IRQ is unconnected. */
         exynos_auto9_gpio_create(vms, 6, 0x19c60000, 0x8885, 512);
         if (vms->exynos_cal_init_profile > 1) {
             error_report("Unsupported virtual CAL configuration profile"); exit(EXIT_FAILURE);
@@ -34306,8 +33987,7 @@ static void machvirt_init(MachineState *machine)
             exit(EXIT_FAILURE);
         }
         if (vms->exynos_lk_pwm_profile == 1) {
-            /* Upstream 24MHz virtual PWM, not an Auto9 clock measurement.
-             * LK polls the counter; IRQ outputs are deliberately unconnected. */
+            /* Virtual PWM clock:24MHz; LK polls the counter, IRQs unconnected. */
             DeviceState *pwm = qdev_new("exynos4210.pwm");
             object_property_add_child(OBJECT(vms), "exynos-lk-pwm", OBJECT(pwm));
             sysbus_realize_and_unref(SYS_BUS_DEVICE(pwm), &error_fatal);
@@ -34396,9 +34076,7 @@ static void machvirt_init(MachineState *machine)
                                    0x70000, &error_fatal);
             memory_region_add_subregion_overlap(secure_sysmem, 0x02100000,
                                                 bl2_sram, 1);
-            /* EPBL is linked at02030000 (stack02031f40). Its mutable
-             * early image must not be backed by generic NOR flash. This
-             * is a phase-local boot mapping; ACPM is not started here. */
+            /* Phase-local RAM for EPBL linked at02030000 (stack02031f40). */
             MemoryRegion *epbl_sram = g_new(MemoryRegion, 1);
             memory_region_init_ram(epbl_sram, NULL, "8704-epbl-entry-sram",
                                    0x20000, &error_fatal);

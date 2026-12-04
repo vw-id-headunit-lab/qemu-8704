@@ -19,6 +19,13 @@ try:
   def sleep(t):clock[0]+=t
   old=copy.deepcopy(previous);old['command']='next'if same else'previous'
   with patch.object(m,'_pending',{'android':old}),patch.object(m,'_epoch',(str(b.session),42)),patch.object(m,'_receipt',receipt),patch.object(m,'_archive',lambda t,res:archives.append((t,res))),patch.object(m,'_journal',lambda t:None),patch.object(m,'_capture',return_value=Path('/tmp/missing-native-fixture-capture')),patch.object(m.time,'monotonic',lambda:clock[0]),patch.object(m.time,'sleep',sleep):
+   if not same or prefix:
+    try:m._exchange(b,'android','next',timeout=1,prefix=prefix,reuse_completed=True)
+    except m.CommandNotSent:pass
+    else:raise AssertionError('Different original command or prefix was allowed to replace the retained ticket')
+    assert not b.sent and not archives and m._pending['android']is old
+    resumed=m._exchange(b,'android',old['command'],timeout=1,reuse_completed=True)
+    assert resumed['stdout']=='previous complete\n'and not b.sent and len(archives)==1
    result=m._exchange(b,'android','next',timeout=1,prefix=prefix,reuse_completed=True)
    assert len(archives)==2-reused and len(b.sent)==1-reused
    assert not m._pending
@@ -26,7 +33,7 @@ try:
    else:assert result['stdout']=='new complete\n'and clock[0]>=.2
  b=Bridge();clock=[0.];old=copy.deepcopy(previous)
  with patch.object(m,'_pending',{'android':old}),patch.object(m,'_receipt',return_value=None),patch.object(m.time,'monotonic',lambda:clock[0]),patch.object(m.time,'sleep',lambda t:clock.__setitem__(0,clock[0]+t)),patch.object(m,'_archive',side_effect=AssertionError('Must retain unfinished ticket')):
-  try:m._exchange(b,'android','next',timeout=.3,reuse_completed=True)
+  try:m._exchange(b,'android',old['command'],timeout=.3,reuse_completed=True)
   except TimeoutError:pass
   else:raise AssertionError('Unfinished original operation did not remain pending')
   assert m._pending['android']is old and not b.sent
@@ -55,5 +62,22 @@ try:
   for command in parts:
    command=command.replace(path[0],str(target));p=subprocess.run(['/bin/sh','-c',command],capture_output=True);assert p.returncode==0
   assert target.read_bytes()==source.encode()
- print('NATIVE_PENDING_COMMAND_PASS wait_same_original_nonce=1 next_step_starts_once=1 completed_same_command_reused=1 observer_timeout_retains_owner=1 no_guest_restart_or_resend=1 staged_phase_and_source_retained=1 no_reupload_after_payload_timeout=1');raise SystemExit(0)
+ with tempfile.TemporaryDirectory()as temp:
+  root=Path(temp);b=Bridge();b.session=root;seen=[]
+  identity=dict(uid=2000,kernel='5.4.131-android11-2-ab151',observed_unix=0,proof=dict(stdout='2000\n5.4.131-android11-2-ab151\n'))
+  launch='cmd -w activity start-activity -W -a android.settings.SETTINGS'
+  def guarded_exchange(bridge,guest,command,prefix='',**kwargs):
+   seen.append((command,prefix))
+   if command==launch:assert 'mSystemReady=true'in prefix and prefix.endswith(' && ')
+   else:assert prefix==''
+   return dict(current,stdout='',capture=str(root/'capture'))
+  with patch.object(m,'_controller',return_value=(b,root,dict(qemu_pid=42))),patch.object(m,'_source',return_value=None),patch.object(m,'_identities',dict(android=identity)),patch.object(m,'_exchange',guarded_exchange):
+   result=m.run('android',launch);assert result['activity_launch_requires_system_ready']is True
+   m.run('android','getprop sys.boot_completed')
+  assert len(seen)==2
+ with patch.object(m,'_controller',return_value=(b,root,dict(qemu_pid=42))),patch.object(m,'_pending',{}),patch.object(m,'_source',return_value=dict(command='other-source',prefix='')):
+  try:m.run('android','capture')
+  except m.CommandNotSent as error:assert 'no command sent'in str(error)
+  else:raise AssertionError('Unsent staged source conflict must remain retryable')
+ print('NATIVE_PENDING_COMMAND_PASS wait_same_original_nonce=1 next_step_starts_once=1 completed_same_command_reused=1 observer_timeout_retains_owner=1 no_guest_restart_or_resend=1 staged_phase_and_source_retained=1 no_reupload_after_payload_timeout=1 original_SystemReady_gate_for_activity_launch=1 staged_other_source_not_sent=1');raise SystemExit(0)
 except Exception as e:print(json.dumps(dict(exit=2,error=repr(e))));raise SystemExit(2)

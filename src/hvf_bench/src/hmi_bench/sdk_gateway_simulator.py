@@ -1,8 +1,4 @@
-"""In-memory 50005 Android SDK gateway fixture, forwarding only to local RSI mock.
-
-This implements the observed routing/registration/subscription structure, not
-the proprietary time digest or a drop-in authentication implementation.
-"""
+"""In-memory 50005 Android SDK gateway fixture for the local RSI mock."""
 import argparse
 import asyncio
 from dataclasses import dataclass, field
@@ -45,7 +41,7 @@ def loopback(host):
 
 
 def backend_url(origin):
-    """Pin the configured origin to a literal loopback address; no DNS/proxy."""
+    """Validate an HTTP literal loopback origin with a port."""
     u = urlsplit(origin)
     if (u.scheme != 'http' or not loopback(u.hostname) or not u.port
             or u.username or u.password or u.path not in ('', '/') or u.query or u.fragment):
@@ -70,8 +66,6 @@ def logical_target(value, subscription=False):
     if not isinstance(value, str) or len(value) > 256 or value.count('#') != 1:
         raise GatewayError(403, 'Expected Rsi-Host logical-host#30001', 4)
     host, port = value.split('#')
-    # U is present in the Android SDK subscribeInfo literals. Its transport
-    # semantics are not invented here; the fixture accepts the observed marker.
     if subscription and port.endswith('U'):
         port = port[:-1]
     if host.lower().strip('[]') not in LOGICAL_HOSTS or port != '30001':
@@ -152,7 +146,6 @@ def check_time(request, policy):
         raise GatewayError(403, 'Rsi-Time must be 14 ASCII digits in this fixture', 12)
     if len(digest) > 128:
         raise GatewayError(403, 'Rsi-Time-Hash exceeds fixture limit', 13)
-    # Deliberately no digest equality/freshness claim. This is not vendor auth.
 
 
 async def json_body(request):
@@ -163,11 +156,7 @@ async def json_body(request):
 
 
 def make_app(backend_origin='http://127.0.0.1:30001', *, header_policy='shape-only'):
-    """Create an aiohttp app; caller owns AppRunner, loopback binding and cleanup.
-
-    shape-only requires time headers but does NOT validate the vendor digest.
-    off is an explicit diagnostic mode; neither policy represents authentication.
-    """
+    """Create a local aiohttp app with shape-only/off header policy; caller owns setup and cleanup."""
     origin = backend_url(backend_origin)
     if header_policy not in ('shape-only', 'off'):
         raise ValueError('header_policy must be shape-only or off')
@@ -269,7 +258,6 @@ def make_app(backend_origin='http://127.0.0.1:30001', *, header_policy='shape-on
             entry = state.clients.get(identifier)
             if entry is None:
                 raise GatewayError(404, 'Gateway client element not present')
-            # Original toJSON returns the most recent inner backend message.
             return web.json_response(entry.latest)
         if request.method == 'POST' and identifier is None:
             body = await json_body(request)
@@ -325,8 +313,6 @@ def make_app(backend_origin='http://127.0.0.1:30001', *, header_policy='shape-on
                             break
                         if inner.get('event') != entry.event or 'data' not in inner:
                             continue
-                        # Preserve every backend field; the authored 30001 mock
-                        # lacks uri, so supply it only when absent.
                         inner.setdefault('uri', urlsplit(entry.event).path)
                         entry.latest = inner
                         await ws.send_json(dict(type='data', event=outer_event, uri=entry.uri,

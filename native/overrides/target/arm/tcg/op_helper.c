@@ -1410,9 +1410,7 @@ void HELPER(pre_hvc)(CPUARMState *env)
 
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #ifndef CONFIG_USER_ONLY
-/* Observe two original tee-resmgr boot calls. Do not log arguments, shared
- * buffers, TA data or raw return registers. State belongs to its vCPU thread.
- */
+/* Observe two tee-resmgr boot calls; state belongs to its vCPU thread. */
 typedef struct Auto9TeeWatch {
     uint64_t call_pc;
     uint32_t id;

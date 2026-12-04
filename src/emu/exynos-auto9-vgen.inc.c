@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * ExynosAuto9 VGEN control plane. Register layouts are recovered from the
- * original _vgen_init/_vgen_dump. No DMA engine is fabricated by this device:
- * future physical masters must consume its VMID routing rather than bypass it.
- * Unknown offsets cause a bus decode error, not a fabricated successful read.
+ * VGEN control-plane register layouts from original _vgen_init/_vgen_dump.
+ * Masters consume the VMID routing; unknown offsets return decode errors.
  */
 #define TYPE_EXYNOS_AUTO9_VGEN "exynos-auto9.vgen"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Vgen, EXYNOS_AUTO9_VGEN)

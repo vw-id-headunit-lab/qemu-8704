@@ -1,4 +1,4 @@
-"""Bind a checkout to user-provided 8704 inputs; never downloads OEM resources."""
+"""Bind a checkout to user-provided 8704 inputs."""
 import argparse
 import hashlib
 import json

@@ -142,6 +142,38 @@ def language_records():
  return {n:(json.dumps(values['language/'+n+'.json'],indent=2)+'\n').encode('ascii')for n in sorted(expected)}
 
 
+def hvac_records():
+ import sys
+ path=str(Path(__file__).resolve().parents[2]/'src/hvf_bench/src')
+ previous=list(sys.path)
+ try:
+  sys.path.insert(0,path)
+  from hmi_bench.hvac_fixture import objects
+  values=objects()
+ finally:sys.path[:]=previous
+ if not values or any(not re.fullmatch('[A-Za-z][A-Za-z0-9]*',name)or not isinstance(rows,list)for name,rows in values.items()):raise ValueError('HVAC resource graph differs')
+ return {name:(json.dumps(rows,separators=(',',':'),ensure_ascii=True)+'\n').encode('ascii')for name,rows in sorted(values.items())}
+
+
+VEHICLE_SPEC_PATH='/lge/app_ro/sai/spec/viwi.service.vehicledynamics/viwi.service.vehicledynamics-0.2.2.json'
+VEHICLE_SPEC_SHA='c1a27766f91a720252279f81f09255562b1367215ae14640e02115125dd2b0cd'
+VEHICLE_SPEC_NODE='/sys/firmware/devicetree/base/chosen/oem-bench-vehicle-spec'
+
+def vehicle_spec_record(image=None):
+ from dissect.extfs import ExtFS
+ image=Path(image)if image is not None else Path(__file__).resolve().parents[2]/'var/inputs/analysis/cpu/ivi/icas3cn-gp-image-euto-v9.ext4'
+ with image.open('rb')as disk:raw=ExtFS(disk).get(VEHICLE_SPEC_PATH).open().read()
+ if hashlib.sha256(raw).hexdigest()!=VEHICLE_SPEC_SHA:raise ValueError('Original vehicle service specification differs')
+ spec=json.loads(raw);pristine=json.loads(raw)
+ for resource,field,values in [('vehicleStates','switchValue',['ON','OFF']),('powermanagement','powerstates',['on','standby'])]:
+  endpoint=spec['resources'][resource]['endpoints']['element']
+  if set(endpoint)!={'get'}:raise ValueError('Original vehicle endpoint is not read-only')
+  endpoint['post']={'description':'Local stationary bench signal producer','parameters':{'method':'post','resource':'vehicledynamics.'+resource,'properties':{field:{'type':'string','enum':values}},'required':[field]}}
+ check=json.loads(json.dumps(spec))
+ for resource in ('vehicleStates','powermanagement'):del check['resources'][resource]['endpoints']['element']['post']
+ if check!=pristine:raise ValueError('Unexpected original vehicle specification change')
+ return json.dumps(spec,separators=(',',':'),ensure_ascii=True).encode('ascii')
+
 def power_bench_script():
  root='/run/oem-bench-power'
  lines=['set -eu','test -f /run/oem-bench-input',
@@ -173,6 +205,17 @@ def power_bench_script():
    lines.extend(['/bin/cat /sys/firmware/devicetree/base/chosen/oem-bench-language-'+key+' >'+target,
                  "printf '%s  %s\\n' '"+hashlib.sha256(raw).hexdigest()+"' "+target+'|/usr/bin/sha256sum -c -'])
   lines.append("printf 'language:system\\n' >>"+root+'/services')
+ lines.append('mkdir -p '+root+'/hvac')
+ for key,raw in hvac_records().items():
+  target=root+'/hvac/'+key+'.json'
+  lines.extend(['/bin/cat /sys/firmware/devicetree/base/chosen/oem-bench-hvac-'+key+' >'+target,
+                "printf '%s  %s\\n' '"+hashlib.sha256(raw).hexdigest()+"' "+target+'|/usr/bin/sha256sum -c -'])
+ lines.append("printf 'hvac:car\\n' >>"+root+'/services')
+ spec=vehicle_spec_record();destination=root+'/vehicle-spec.json'
+ lines.extend(["printf '%s  %s\\n' '"+VEHICLE_SPEC_SHA+"' "+VEHICLE_SPEC_PATH+'|/usr/bin/sha256sum -c -',
+               '/bin/cat '+VEHICLE_SPEC_NODE+' >'+destination,
+               "printf '%s  %s\\n' '"+hashlib.sha256(spec).hexdigest()+"' "+destination+'|/usr/bin/sha256sum -c -',
+               'mount --bind '+destination+' '+VEHICLE_SPEC_PATH])
  lines.extend(['test ! -e '+root+'/vehicledynamics/componentProtections.json',
                "printf 'virtual-bench-power="+POWER_PROFILE+"\\n'>"+root+'/profile'])
  return '\n'.join(lines)+'\n'
@@ -186,6 +229,8 @@ def power_stage(nodes):
  if value!=POWER_PROFILE or not selected():raise ValueError('Original RSI power provider requires explicit local bench profile')
  chosen=nodes['/chosen']
  if 'oem-bench-power' in chosen:raise ValueError('Nested bench power stage')
+ if 'oem-bench-vehicle-spec'in chosen:raise ValueError('Nested local vehicle service specification')
+ chosen['oem-bench-vehicle-spec']=vehicle_spec_record()
  chosen['oem-bench-power']=power_bench_script().encode('ascii')
  if ignition_selected():
   if 'oem-bench-vehicle-states'in chosen:raise ValueError('Nested virtual ignition fixture')
@@ -200,6 +245,10 @@ def power_stage(nodes):
    name='oem-bench-language-'+key
    if name in chosen:raise ValueError('Nested declared language fixture')
    chosen[name]=raw
+ for key,raw in hvac_records().items():
+  name='oem-bench-hvac-'+key
+  if name in chosen:raise ValueError('Nested HVAC resource fixture')
+  chosen[name]=raw
  unit='[Unit]\nRequires=persistence-app.service\nAfter=persistence-app.service\n[Service]\nExecStart=\nExecStartPre=/bin/sh '+POWER_STAGE+'\nExecStart=/lge/app_ro/bin/rsi-mockup -rsi-mockup.dir=/run/oem-bench-power -rsi-log_console=true\n'
  import shlex
  return ('p=/run/systemd/system/rsi-mockup.service.d;mkdir -p "$p";printf %s '+shlex.quote(unit)+'>"$p/10-bench-power.conf";'
@@ -297,7 +346,8 @@ def rsi_queue_stage(nodes):
  import shlex
  flags='-Xpreload:off -Xshare:off -XX:-CompressedSharedSpaces -XX:-EnableSharedLookupCache -XX:-PrecompilePreloadedClasses -XX:TieredStopAtLevel=4'
  unit='[Service]\nEnvironment="_JAVA_OPTIONS='+flags+'"\n'
- return rsi_route_stage(nodes)+rsi_power_stage(nodes)+('p=/run/oem-bench-rsi-monitor.jar;[ ! -e "$p" ]||exit 78;'
+ from hmi_android_launch import stage as android_launch_stage
+ return rsi_route_stage(nodes)+rsi_power_stage(nodes)+android_launch_stage(nodes)+('p=/run/oem-bench-rsi-monitor.jar;[ ! -e "$p" ]||exit 78;'
          '/bin/cat '+RSI_QUEUE_NODE+' >"$p"||exit 78;'
          "printf '%s  %s\\n' "+RSI_QUEUE_JAR_SHA+' "$p"|/usr/bin/sha256sum -c -||exit 78;'
          'd=/run/systemd/system/vw-hmi.service.d;mkdir -p "$d";'
@@ -324,7 +374,9 @@ def panel_stage():
  import shlex
  width,height=panel_geometry();fields={'width':width,'height':height,'activeAreaWidth':width,'activeAreaHeight':height}
  options=' '.join('-Dde.vw.mib.lsc.initial.fallback.'+name+'='+str(n)for name,n in fields.items())
- if rsi_queue_selected():options+=' -Xbootclasspath/p:'+('/run/oem-bench-rsi-local-route.jar:' if rsi_route_selected()else '')+('/run/oem-bench-rsi-power-recovery.jar:' if rsi_power_selected()else '')+'/run/oem-bench-rsi-monitor.jar'
+ if rsi_queue_selected():
+  from hmi_android_launch import selected as android_launch_selected,GUEST as android_launch_guest
+  options+=' -Xbootclasspath/p:'+(android_launch_guest+':' if android_launch_selected()else '')+('/run/oem-bench-rsi-local-route.jar:' if rsi_route_selected()else '')+('/run/oem-bench-rsi-power-recovery.jar:' if rsi_power_selected()else '')+'/run/oem-bench-rsi-monitor.jar'
  unit='[Service]\nEnvironment="VMOPTIONS='+options+'"\n'
  return ('p=/run/systemd/system/vw-hmi.service.d;mkdir -p "$p";'
          '[ ! -e "$p/20-bench-panel.conf" ]||exit 76;'
@@ -336,6 +388,51 @@ def native_touch_stage(nodes):
  from native_touch_stage import stage
  return stage(nodes)
 
+def headunit_record():
+ import sys
+ root=Path(__file__).resolve().parents[2]
+ config=json.loads((root/'config/hvf-8704.json').read_bytes())
+ source=config.get('navigation_hashedvin_export')
+ if not source:return None
+ previous=list(sys.path)
+ try:
+  sys.path.insert(0,str(root/'src/hvf_bench/src'))
+  from hmi_bench.hashedvin_snapshot import headunit
+  return json.loads(headunit(source))
+ finally:sys.path[:]=previous
+
+
+def native_headunit_stage(nodes):
+ import shlex
+ record=headunit_record()
+ if record is None:return ''
+ node='/sys/firmware/devicetree/base/chosen/oem-bench-headunit-input'
+ key=node.rsplit('/',1)[1]
+ if key in nodes['/chosen']:raise ValueError('Nested captured headunit input')
+ files={'fid':record['fid'].encode('ascii'),'official_vin':record['vin'].encode('ascii')}
+ script=['set -eu','umask 077','/bin/mountpoint -q /data',
+         "printf '%s  %s\\n' '1f97d386e2115bef9a2d24bbec974b9b57d48e85d761411780845a832fb73e80' /lge/app_ro/account/account | /usr/bin/sha256sum -c -",
+         'q=/data/lge/account/cfg',
+         '[ -d "$q" ] && [ ! -L "$q" ] && [ ! -L /data/lge/account ]',
+         '[ "$(stat -c %u:%g \"$q\")" = 2005:100 ]',
+         'trap \'rm -f "$q/.fid.oem-input" "$q/.official_vin.oem-input"\' 0']
+ for name,value in files.items():
+  digest=hashlib.sha256(value).hexdigest();path='/data/lge/account/cfg/'+name
+  script.extend(['[ ! -L '+path+' ] && { [ ! -e '+path+' ] || [ -f '+path+' ]; }',
+                 'if [ -s '+path+" ];then printf '%s  %s\\n' "+shlex.quote(digest)+' '+path+' | /usr/bin/sha256sum -c -;fi'])
+ for name,value in files.items():
+  path='/data/lge/account/cfg/'+name;temporary='/data/lge/account/cfg/.'+name+'.oem-input'
+  script.extend(['[ ! -e '+temporary+' ]',"printf '%s' "+shlex.quote(value.decode('ascii'))+' >'+temporary,
+                 'chmod 0600 '+temporary,'chown 2005:100 '+temporary,'/usr/bin/chsmack -a account::sub '+temporary])
+ for name in files:
+  script.append('mv '+shlex.quote('/data/lge/account/cfg/.'+name+'.oem-input')+' '+shlex.quote('/data/lge/account/cfg/'+name))
+ script.extend(['/usr/bin/sha256sum /data/lge/account/cfg/fid /data/lge/account/cfg/official_vin','printf "CAPTURED_HEADUNIT_INPUT_PREPARED\\n"'])
+ nodes['/chosen'][key]=('\n'.join(script)+'\n').encode('ascii')
+ unit='[Unit]\nDescription=Prepare captured original headunit inputs\nDefaultDependencies=no\nRequires=data.mount post-init.service\nAfter=data.mount post-init.service\nBefore=account.service\n[Service]\nType=oneshot\nExecStart=/bin/sh '+node+'\nTimeoutStartSec=600\nRemainAfterExit=yes\nStandardOutput=journal\nStandardError=journal\n'
+ dependency='[Unit]\nRequires=oem-bench-headunit-input.service\nAfter=oem-bench-headunit-input.service\n'
+ return ('p=/run/systemd/system;d=$p/account.service.d;mkdir -p "$d";printf %s '+shlex.quote(dependency)+' >"$d/10-headunit-input.conf";printf %s '+shlex.quote(unit)+' >"$p/oem-bench-headunit-input.service"; ')
+
+
 def stage(nodes,script):
  if not script.endswith('exec /sbin/init') or script.count('exec /sbin/init')!=1:
   raise ValueError('Require one original init handoff')
@@ -344,7 +441,7 @@ def stage(nodes,script):
  import shlex
  prepare='[Unit]\nDescription=Prepare captured original persistence inputs\nDefaultDependencies=no\nRequires=data.mount post-init.service\nAfter=data.mount post-init.service\nBefore=persistence-app.service\n[Service]\nType=oneshot\nExecStart=/bin/sh '+BENCH+'\nTimeoutStartSec=600\nRemainAfterExit=yes\n'
  unit='[Unit]\nRequires=oem-bench-persistence-input.service\nAfter=oem-bench-persistence-input.service\n[Service]\nExecStartPre=\nTimeoutStartSec=60\nStandardOutput=file:/run/oem-bench-persistence-input/app.stdout\nStandardError=file:/run/oem-bench-persistence-input/app.stderr\n'
- prefix=(rsi_queue_stage(nodes)+input_ready_stage()+panel_stage()+power_stage(nodes)+native_touch_stage(nodes)+
+ prefix=(rsi_queue_stage(nodes)+input_ready_stage()+panel_stage()+power_stage(nodes)+native_touch_stage(nodes)+native_headunit_stage(nodes)+
          'p=/run/systemd/system;d=$p/persistence-app.service.d;mkdir -p "$d"&&printf %s '+shlex.quote(unit)+' >"$d/10-bench.conf";printf %s '+shlex.quote(prepare)+' >"$p/oem-bench-persistence-input.service"; ')
  chosen['oem-stage']=(prefix+script+'\n').encode('ascii')
  log=('set -eu\noem_input_log=/run/oem-bench-persistence-input\n[ ! -e "$oem_input_log" ] || exit 79\nmkdir -m 0755 "$oem_input_log"\n'

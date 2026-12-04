@@ -18,6 +18,10 @@ try:
   assert q.completed_android_seed(previous)is None
   def write(name,data):(s/name).write_text(json.dumps(data))
   write('integrity.json',dict(original_unchanged=True,exit_code=0));write('ufs-lun0-base-integrity.json',dict(unchanged_stat=True));image=s/'ufs-vh2-lun0-overlay.qcow2';image.write_bytes(b'HOST_METADATA_FIXTURE_NOT_QCOW2');write('android-ufs-overlay.json',dict(owner='VM4 / UFS VH2',base_read_only=True,path=str(image)));digest=hashlib.sha256(image.read_bytes()).hexdigest()
+  assert q.completed_android_seed(previous)is None
+  raw=b'MEBB_0123456789abcdef\n2000\n5.4.131-android11-2-ab151\n\nMEBE_0123456789abcdef:0\n';capture=s/'exynos-uart.bin';capture.write_bytes(raw)
+  record=dict(guest='android',command='id -u; uname -r',session=str(s),capture=str(capture),begin='MEBB_0123456789abcdef',end='MEBE_0123456789abcdef',result=dict(exit=0,stdout='2000\n5.4.131-android11-2-ab151\n',raw_start=0,raw_end=len(raw),raw_sha256=hashlib.sha256(raw).hexdigest()))
+  (s/'native-console-commands.jsonl').write_text(json.dumps(record)+'\n')
   assert q.completed_android_seed(previous)==s and hashlib.sha256(image.read_bytes()).hexdigest()==digest
   failed=root/'var/hvf/failed';failed.mkdir();checkpoint=dict(session=str(failed),argv=[str(q.RUNNER),'--output',str(failed)],android_seed=str(s))
   assert q.completed_android_seed(checkpoint)==s

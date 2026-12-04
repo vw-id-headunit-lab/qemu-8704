@@ -4,6 +4,48 @@ import re
 from pathlib import Path, PurePosixPath
 
 
+def vehicle_identity(path):
+    manifest = json.loads(Path(path).read_bytes())
+    if manifest.get('profile') != 'original-car-identity-v1':
+        raise ValueError('Unexpected private car identity profile')
+    root = Path(manifest['source_root']).resolve(strict=True)
+    source_manifest = root / 'manifest.jsonl'
+    if hashlib.sha256(source_manifest.read_bytes()).hexdigest() != manifest['source_manifest_sha256']:
+        raise ValueError('Original car export manifest changed')
+    exported = {row['path']: row for row in map(json.loads, source_manifest.read_text().splitlines())}
+    data = {}
+    for row in manifest['files']:
+        name = row['path']
+        member = PurePosixPath(name)
+        if member.is_absolute() or '..' in member.parts or str(member) != name or name in data:
+            raise ValueError('Unexpected original identity input path')
+        source = root.joinpath(*member.parts)
+        if source.is_symlink() or not source.resolve(strict=True).is_relative_to(root):
+            raise ValueError('Original identity input left its source tree')
+        raw = source.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if len(raw) != row['bytes'] or digest != row['sha256'] or exported[name]['sha256'] != digest:
+            raise ValueError('Original identity input changed')
+        data[name] = raw
+    vin = data['from-car/data/lge/account/cfg/official_vin']
+    if re.fullmatch(rb'[A-HJ-NPR-Z0-9]{17}', vin) is None:
+        raise ValueError('Original VIN must contain exactly 17 unmodified ASCII bytes')
+    captures = [json.loads(raw) for name, raw in data.items() if name.startswith('rsi/')]
+    identities = [row.get('vehicleIdentificationNumber') for capture in captures for row in capture.get('data', [])]
+    if identities != [vin.decode('ascii')]:
+        raise ValueError('Original file and vehicleinformation identity differ')
+    return vin
+
+
+def vehicle_identity_fixture(path):
+    vehicle_identity(path)
+    manifest = json.loads(Path(path).read_bytes())
+    source = Path(manifest['source_root'])
+    captures = [json.loads((source / row['path']).read_bytes()) for row in manifest['files']
+                if row['path'].startswith('rsi/')]
+    return (json.dumps(captures[0]['data'], ensure_ascii=False) + '\n').encode('utf8')
+
+
 def diagnosis_records(profile, source):
     raw = Path(source).read_bytes()
     if hashlib.sha256(raw).hexdigest() != profile['source_sha256']:

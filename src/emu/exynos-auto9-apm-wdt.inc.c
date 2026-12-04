@@ -1,9 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Explicit virtual-samsung32-v1 APM watchdog. Original4BAC/4BE8 and the
- * public Samsung family establish00/04/08/0C and the control coding.
- * Clock and cold-disabled state are DECLARED virtual conditions, not fuses.
- * IRQ/reset requests are real named outputs; private MCU routes are unknown.
- * Default expiry-stop preserves an unhandled request instead of ignoring it.
+ * Virtual-samsung32-v1 APM watchdog. Original4BAC/4BE8 establishes the
+ * 00/04/08/0C register family and control coding. Clock and cold-disabled
+ * state are virtual configuration. Unhandled expiry stops execution.
  */
 #include "qapi/visitor.h"
 #include "qemu/host-utils.h"
@@ -64,7 +62,7 @@ static void exynos_auto9_apm_wdt_expire(void *opaque)
         s->reset_pending = 1;
         s->reset_requests++;
         qemu_set_irq(s->events[1], 1);
-        /* Wait for the external reset sink. Never pretend a CPU was reset. */
+        /* Wait for the external reset sink. */
     } else {
         s->count = s->reload;
         s->epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
@@ -95,7 +93,6 @@ static MemTxResult exynos_auto9_apm_wdt_write(void *opaque, hwaddr off,
     ExynosAuto9ApmWdt *s = opaque;
     if (s->profile != 1) { goto reject; }
     if (off == 0) {
-        /* Reserved/DBGACK semantics are not established for private APM. */
         if (value & ~0xff3dU) { goto reject; }
         if (s->control != value) {
             s->count = exynos_auto9_apm_wdt_count(s);
@@ -163,7 +160,7 @@ static void exynos_auto9_apm_wdt_reset(DeviceState *dev)
 {
     ExynosAuto9ApmWdt *s = EXYNOS_AUTO9_APM_WDT(dev);
     timer_del(s->deadline);
-    s->control = s->reload = s->count = 0; /* Explicit virtual cold-disabled state. */
+    s->control = s->reload = s->count = 0; /* Virtual cold-disabled state. */
     s->epoch_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     s->irq_pending = s->irq_level = s->reset_pending = 0;
     s->reads = s->writes = s->clears = s->feeds = s->expirations = s->rejected = 0;
@@ -213,10 +210,8 @@ static void exynos_auto9_apm_wdt_register(void) { type_register_static(&exynos_a
 type_init(exynos_auto9_apm_wdt_register)
 static void exynos_auto9_cluster_wdt_create(VirtMachineState *vms, const char *name, hwaddr base)
 {
-    /* Same 00/04/08/0C family as APM. HWP watchdog_cl0@10050000 /
-     * watchdog_cl1@10060000. Accept HYP WTCON=0x8039. Do not tick or
-     * fabricate a bite reset: peri clock and reset sink are unverified.
-     */
+    /* APM register family 00/04/08/0C; HWP watchdog_cl0@10050000 and
+     * watchdog_cl1@10060000 accept HYP WTCON=0x8039. */
     DeviceState *dev = qdev_new(TYPE_EXYNOS_AUTO9_APM_WDT);
     object_property_add_child(OBJECT(vms), name, OBJECT(dev));
     sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);

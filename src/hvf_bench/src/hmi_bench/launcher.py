@@ -55,7 +55,7 @@ def make_argv(config: Config, mode: str, initrd: Path, *, nbd_port: int = 9000,
               sdk_backend_port: int | None = None, clock_port: int | None = None,
               gpu: bool = False, domain_port: int | None = None) -> list[str]:
     argv = [str(config["qemu"]), "-machine", "virt,gic-version=3", "-cpu", "host", "-accel", "hvf",
-            "-smp", "4" if mode == "hmi" else "2", "-m", "3072" if mode == "hmi" else "1024",
+            "-smp", "6" if mode == "hmi" else "2", "-m", "6144" if mode == "hmi" else "1024",
             "-display", "gtk,gl=on,zoom-to-fit=on" if gpu else "none", "-serial", "stdio", "-monitor", "none", "-no-reboot", "-nic", "none",
             "-kernel", str(config["kernel"]), "-initrd", str(initrd),
             "-append", "console=ttyAMA0 rdinit=/probe-init", "-qmp",
@@ -142,7 +142,6 @@ def run(config: Config, mode: str, seconds: int, open_viewer: bool = False, debu
     output = config["output"]
     output.mkdir(parents=True, exist_ok=True)
     lock = output / "session.lock"
-    # Exclusive creation prevents a second run from replacing an active session's record.
     try:
         handle = lock.open("x", encoding="utf-8")
     except FileExistsError as error:
@@ -217,7 +216,6 @@ def run(config: Config, mode: str, seconds: int, open_viewer: bool = False, debu
                 measurement.mark('profile_capture_started')
                 source_files = [PROJECT / 'run.py', *sorted((PROJECT / 'src/hmi_bench').glob('*.py'))]
                 sources = {str(path.relative_to(PROJECT)): digest(path) for path in source_files}
-                # Do not scan firmware gigabytes and warm the OS page cache merely to measure startup.
                 inputs = {key: {'path': str(config[key]), 'bytes': config[key].stat().st_size,
                                 'mtime_ns': config[key].stat().st_mtime_ns}
                           for key in config.required(mode) if config[key].is_file()}
@@ -228,9 +226,6 @@ def run(config: Config, mode: str, seconds: int, open_viewer: bool = False, debu
             write_json(session_path, record)
             if measurement:
                 measurement.mark('qemu_launch_started')
-            # Windows QEMU's stdio reader retries successful zero-byte reads.
-            # NUL therefore burns a host core even when the guest is paused.
-            # An open, unwritten pipe blocks the reader until this session ends.
             startup = None
             if gpu and os.name == 'nt':
                 import ctypes

@@ -34,11 +34,30 @@ def build_initramfs(config: Config, mode: str, seconds: int, language: str = 'en
         raise ValueError('Animation control requires hmi mode')
     if gpu and mode != 'hmi':
         raise ValueError('GPU rendering requires hmi mode')
+    if 'vehicle_identity' in config.paths and 'navigation_hashedvin_export' in config.paths:
+        raise ValueError('Choose one vehicle identity input')
+    if 'vehicle_identity' in config.paths or 'navigation_hashedvin_export' in config.paths:
+        if 'navigation_uplink' in config.paths:
+            raise ValueError('Real vehicle identity requires an offline-only carrier')
+        import json
+        policy = PROJECT.parents[1] / 'config/navigation-uplink.json'
+        if json.loads(policy.read_bytes()).get('enabled') is not False:
+            raise ValueError('Real vehicle identity requires the explicit offline policy')
     config["output"].mkdir(parents=True, exist_ok=True)
     guest = PROJECT / "guest"
     init = {"baseline": "baseline-init.sh", "jvm": "probe-init.sh", "hmi": "hmi-init.sh"}[mode]
     members = {"probe-init": (guest.joinpath(init).read_bytes(), 0o100755)}
     if mode == "hmi":
+        if 'navigation_hashedvin_export' in config.paths:
+            from .hashedvin_snapshot import snapshot, headunit
+            members['bench-headunit-input.json'] = (headunit(config['navigation_hashedvin_export']), 0o100600)
+            members['bench-hashedvin-snapshot.json'] = (snapshot(config['navigation_hashedvin_export']), 0o100600)
+            members['bench-hashedvin-offline'] = (b'offline\n', 0o100600)
+            members['hashedvin-snapshot-service.py'] = ((guest/'hashedvin-snapshot-service.py').read_bytes(), 0o100755)
+        if 'vehicle_identity' in config.paths:
+            from .car_configuration import vehicle_identity
+            members['bench-official-vin'] = (vehicle_identity(config['vehicle_identity']), 0o100600)
+            members['car-identity.py'] = ((guest / 'car-identity.py').read_bytes(), 0o100755)
         if 'navigation_uplink' in config.paths:
             from .navigation_fixture import uplink
             members['navigation-uplink.conf']=(uplink(config['navigation_uplink'])[1],0o100644)
@@ -67,6 +86,10 @@ def build_initramfs(config: Config, mode: str, seconds: int, language: str = 'en
             "display-map": "display-map-setup.sh", "display-map-apply": "display-map-apply.sh",
             "platform-readiness.py": "platform-readiness.py",
             "online-service.py": "online-service.py",
+            "carservice-service.py": "carservice-service.py",
+            "androidcontrol-service.py": "androidcontrol-service.py",
+            "account-service.py": "account-service.py",
+            "notificationcenter-service.py": "notificationcenter-service.py",
             "permission-service.py": "permission-service.py",
             "vehicle-rsi-setup.py": "vehicle-rsi-setup.py",
             "update-service": "update-service.sh", "update-watch.py": "update-watch.py",
@@ -81,6 +104,7 @@ def build_initramfs(config: Config, mode: str, seconds: int, language: str = 'en
             navigation_fixture.validate_simulation(simulation)
             members['navigation-motion.py']=((guest/'navigation-motion.py').read_bytes(),0o100644)
             members['navigation-motion-route.json']=(simulation.read_bytes(),0o100644)
+        members['libbounded-rsi-sockets.so']=((PROJECT/'build/libbounded-rsi-sockets.so').read_bytes(),0o100755)
         members['libunified-touch.so']=((PROJECT/'build/libunified-touch.so').read_bytes(),0o100755)
         members['libnavigation-gnss.so']=((PROJECT/'build/libnavigation-gnss.so').read_bytes(),0o100755)
         members['rem-input.so'] = ((PROJECT / 'build/rem-input.so').read_bytes(), 0o100755)
@@ -92,6 +116,8 @@ def build_initramfs(config: Config, mode: str, seconds: int, language: str = 'en
         for name, key in {"bench-platform.jar": "adapter_jar", "mesa-runtime.tar.gz": "mesa_archive",
                           "egl-forward-trace.so": "egl_bridge"}.items():
             members[name] = (config[key].read_bytes(), 0o100644)
+        from .local_rsi_selection import assets as local_rsi_assets
+        members['bench-local-rsi.jar'] = (local_rsi_assets(config), 0o100644)
         profile_path = PROJECT / 'local/vehicle-profile.json'
         if profile_path.exists():
             import json
@@ -121,6 +147,9 @@ def build_initramfs(config: Config, mode: str, seconds: int, language: str = 'en
                 members['bench-car-configuration.sha256'] = (imported_configuration, 0o100644)
         members["navigation-log.py"]=((guest/"navigation-log.py").read_bytes(),0o100644)
         fixtures = payloads(language)
+        if 'vehicle_identity' in config.paths:
+            from .car_configuration import vehicle_identity_fixture
+            fixtures['vehicleinformation/vehicleData.json'] = vehicle_identity_fixture(config['vehicle_identity'])
         for resource in ("settings", "strategies", "components", "requestedSettings", "changeTransactions"):
             members[f"bench-language-{resource}.json"] = (fixtures[f"language/{resource}.json"], 0o100644)
         data = io.BytesIO()
@@ -137,6 +166,8 @@ def build_initramfs(config: Config, mode: str, seconds: int, language: str = 'en
     overlay += cpio_entry("TRAILER!!!", b"", 0, 999999)
     target = config["output"] / f"{mode}-initramfs.gz"
     target.write_bytes(config["initramfs"].read_bytes() + gzip.compress(overlay, mtime=0))
+    if 'navigation_hashedvin_export' in config.paths:
+        target.chmod(0o600)
     identities = [{"name": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
                   for name, (data, _) in members.items()]
     return target, identities

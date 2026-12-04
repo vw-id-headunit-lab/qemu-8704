@@ -25,6 +25,8 @@ while kill -0 "$tap_pid" 2>/dev/null; do
    /system/bin/ip rule add priority 9001 to 192.168.0.0/24 lookup main
   fi
   $B ip -6 addr replace fd53:7cb8:383:3::99/64 dev "$interface"
+  /system/bin/ip -6 neigh replace fd53:7cb8:383:3::108 lladdr 52:54:00:87:04:01 nud permanent dev "$interface"
+  /system/bin/ip neigh replace 192.168.0.108 lladdr 52:54:00:87:04:01 nud permanent dev "$interface"
   /system/bin/ip -6 route replace fd53:7cb8:383:3::/64 dev "$interface" table main
   /system/bin/ip route replace 10.87.4.0/24 dev "$interface" table main
   if ! /system/bin/ip -6 rule show | $B grep -q '9000:.*fd53:7cb8:383:3::/64'; then

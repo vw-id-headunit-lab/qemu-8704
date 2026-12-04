@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original VM2 display-PHY SYSREG and two DSIM LINK reset/config banks.
- * Behavior-level PHY/link handshakes and peripheral control short packets.
- * No electrical signaling, pixel packets, frame generation or routed IRQ.
+ * VM2 display-PHY SYSREG and two DSIM LINK reset/config banks; virtual
+ * handshakes and peripheral-control short packets.
  */
 #define TYPE_AUTO9_QNX_DSI "exynos-auto9.qnx-dsi"
 #define AUTO9_DSIM_SWRESET_NS 500
-#define AUTO9_DPHY_LOCK_NS 20000 /* Virtual timing, not an Auto9 measurement. */
+#define AUTO9_DPHY_LOCK_NS 20000 /* Virtual PHY timing. */
 #define AUTO9_DPHY_PLL_ENABLE BIT(12)
 #define AUTO9_DSIM_PLL_ENABLE BIT(23)
 #define AUTO9_DSIM_PLL_STABLE BIT(31)
@@ -126,7 +125,7 @@ static MemTxResult auto9_dphy_read(void *opaque, hwaddr off, uint64_t *value,
     } else if (auto9_dphy_word(off)) {
         *value = link->phy_words[off / 4];
         if (auto9_dphy_lane_control(off) && link->pll_locked && (*value & 1)) {
-            *value |= BIT(1); /* Lane-ready readback, not signaling or data. */
+            *value |= BIT(1); /* Lane-ready readback. */
         }
     } else {
         qemu_log_mask(LOG_UNIMP, "Auto9 DPHY unsupported read offset 0x%" HWADDR_PRIx "\n", off);
@@ -193,7 +192,7 @@ static const MemoryRegionOps auto9_dphy_bias_ops = {
 
 static bool auto9_dsim_latch(hwaddr off)
 {
-    /* OEM init/start configuration, not FIFO or display output. */
+    /* OEM initialization/start configuration. */
     switch (off) {
     case 0x24: case 0x28: case 0x2c: case 0x30: case 0x38:
     case 0x3c: case 0x44: case 0x48: case 0x54: case 0x64:

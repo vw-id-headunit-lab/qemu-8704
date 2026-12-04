@@ -1,4 +1,4 @@
-"""Assemble pinned portable MSYS2 QEMU (and optional LLVM) without an installer."""
+"""Assemble pinned portable MSYS2 QEMU and optional LLVM."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -44,8 +44,6 @@ def prepare(root=ROOT, *, llvm=False, downloader=None):
         with zstd_tar(package) as archive:
             # Tar hardlinks cannot be followed through a streaming reader. Only
             # reviewed executable aliases are copied from extracted regular files.
-            # Inspect the headers once, then stream regular selected files.
-            # Package hashes are checked before either pass.
             for member in archive:
                 if member.islnk() and selected(member.name):
                     aliases.append((member.name, member.linkname))

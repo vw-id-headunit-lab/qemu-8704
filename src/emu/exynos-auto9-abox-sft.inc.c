@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original Auto9 ABOX control, cold DMA status, route mux and UAIF format.
- * No audio DMA or completion interrupts.
+ * Auto9 ABOX control, cold DMA status, route mux and UAIF format.
  */
 typedef struct Auto9AboxSftWord {
     MemoryRegion region;
@@ -63,14 +62,13 @@ static void auto9_abox_sft_create(Object *parent)
         { 0x19db8040, 1, "rdma14-mux", 0 }, /* Original sft_rdma14_fc_enum */
         { 0x19db9040, 1, "rdma15-mux", 0 }, /* Original sft_rdma15_fc_enum */
         { 0x19db0030, 0x1f1f, "speaker-route", 0 }, /* Original UAIF4/5 enums */
-        { 0x19db8030, 0, "rdma14-status", 0 }, /* Bit31 running; no DMA engine. */
+        { 0x19db8030, 0, "rdma14-status", 0 }, /* Bit31: running. */
         { 0x19db9030, 0, "rdma15-status", 0 },
-        /* Format/polarity/clock role only; no clock generation or audio. */
+        /* Format, polarity and clock-role configuration. */
         { 0x19dbc000, 0x00000004, "uaif4-ctrl0", 0x00108090 },
         { 0x19dbc004, 0x03800000, "uaif4-ctrl1", 0x04000000 },
         { 0x19dbd000, 0x00000004, "uaif5-ctrl0", 0x00108090 },
         { 0x19dbd004, 0x03800000, "uaif5-ctrl1", 0x04000000 },
-        /* VM3 ASoC ASRC mux only; channel DMA and sample flow are not mapped. */
         { 0x19d30040, 0xf00, "linux-rdma0-asrc", 0 },
         { 0x19d31040, 0xf00, "linux-rdma1-asrc", 0 },
         { 0x19d33040, 0xf00, "linux-rdma3-asrc", 0 },
@@ -86,7 +84,7 @@ static void auto9_abox_sft_create(Object *parent)
         { 0x19d91004, 0x03800000, "linux-uaif1-ctrl1", 0x04000000 },
         { 0x19d93000, 0x00000004, "linux-uaif3-ctrl0", 0x00108090 },
         { 0x19d93004, 0x03800000, "linux-uaif3-ctrl1", 0x04000000 },
-        /* Shared SFR cold route selectors: no write or audio data path. */
+        /* Shared SFR cold route selectors. */
         { 0x19d40040, 0, "shared-route-40", 0 },
         { 0x19d40044, 0, "shared-route-44", 0 },
         { 0x19d40048, 0, "shared-route-48", 0 },
@@ -94,7 +92,6 @@ static void auto9_abox_sft_create(Object *parent)
         { 0x19d40060, 0, "shared-route-60", 0 },
         { 0x19d40064, 0, "shared-route-64", 0 },
         { 0x19d40068, 0, "shared-route-68", 0 },
-        /* DMA engine is absent: inactive, no address progress or completion. */
         { 0x19d30030, 0, "linux-rdma0-status", 0 },
         { 0x19d31030, 0, "linux-rdma1-status", 0 },
         { 0x19d33030, 0, "linux-rdma3-status", 0 },

@@ -9,8 +9,6 @@ from .fixtures import element
 
 
 def time_objects():
-    # Empty optional time/date fields remain unavailable until the first host
-    # sample is applied; never show a made-up startup clock as real time.
     return {
         'Time/times.json': [element('Time', 'times', kind, type=kind)
                             for kind in ('CustomerTime', 'UTC')],
@@ -35,10 +33,7 @@ def clock_packet(now=None):
 
 
 class HostClockFeed:
-    """Push trusted clock-only JSON through a dedicated virtio-serial channel.
-
-    No destination, command or arbitrary file content is accepted from the VM.
-    """
+    """Push clock JSON through a dedicated virtio-serial channel."""
     def __init__(self, output, *, interval=1.0, provider=clock_packet):
         self.output = Path(output)
         self.interval = interval

@@ -131,7 +131,7 @@ ME_PROC(glIsSampler);
 ME_PROC(glGetSamplerParameteriv);
 ME_PROC(glGetSamplerParameterfv);
 
-#ifdef GL_FORWARD_QNX
+#if defined(GL_FORWARD_QNX)||defined(GL_FORWARD_ANDROID_SHARED_RAM)
 ME_PROC(glMapBufferRange);
 ME_PROC(glUnmapBuffer);
 ME_PROC(glFlushMappedBufferRange);

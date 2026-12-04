@@ -1,4 +1,4 @@
-"""Check exactly the tracked/staged publication set, not ignored private inputs."""
+"""Audit the tracked/staged publication set."""
 import argparse
 import hashlib
 import json
@@ -12,7 +12,6 @@ TOP = {'.gitignore', '.gitattributes', '.editorconfig', 'LICENSE', 'README.md',
        'requirements.txt', 'config.example.json', 'run.py', 'Run-HMI.cmd', 'Setup-Dependencies.cmd'}
 DIRECTORIES = {'src', 'guest', 'platform', 'native', 'scripts', 'tests', 'docs', '.github'}
 SUFFIXES = {'.py', '.java', '.c', '.sh', '.md', '.json', '.toml', '.txt', '.yml', '.yaml', '.cmd'}
-# User-selected documentation image only. Other binary files remain excluded.
 DOCUMENTATION_IMAGES = {
     'docs/images/hmi-menu-zh-cn.png': '519e9e4cf7fc164f685be2859375a48195ce8e0fb430cf2892f005c9d6f5db80',
 }

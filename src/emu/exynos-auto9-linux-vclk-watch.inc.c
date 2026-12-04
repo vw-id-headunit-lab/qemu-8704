@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #ifndef CONFIG_USER_ONLY
 #include "exec/icount.h"
-/* Host observation only: bound the QNX peer trace to original Linux clock init. */
+/* Bound the QNX peer trace to Linux clock initialization. */
 static unsigned auto9_vm3_vclk_startup_window;
 
 /* Original VM3 clock frontend: separate repeated query-8 from clk_register.

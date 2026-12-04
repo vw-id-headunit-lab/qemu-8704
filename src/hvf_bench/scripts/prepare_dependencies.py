@@ -139,7 +139,6 @@ def run_setup(args, lock):
             search.append(str(jdk))
         env['PATH'] = os.pathsep.join(search + [env.get('PATH', '')])
         print('[5/7] Preparing pinned Mesa ARM64 packages and the native bridges', flush=True)
-        # The helper's lock mode uses the same verified cache and never installs .deb packages.
         mesa_args = [sys.executable, root / 'scripts/prepare_mesa.py', '--locked']
         if args.offline:
             mesa_args.append('--offline')
@@ -208,7 +207,6 @@ def main():
         install = [str(python), '-m', 'pip', 'install', '--disable-pip-version-check', '--only-binary=:all:',
                    '--index-url', 'https://pypi.org/simple', *lock['python_requirements']]
         if args.offline:
-            # Offline mode reuses the existing prepared venv; it never invokes pip's network resolver.
             probe = subprocess.run([str(python), '-c', 'import aiohttp,zstandard'], capture_output=True)
             if probe.returncode:
                 parser.error('Offline setup requires an existing .venv with aiohttp and zstandard')

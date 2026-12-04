@@ -1,6 +1,4 @@
-"""Authored simulation contract: path/method/type facts from API_30001.md.
-No vendor schema bodies, binary offsets, private paths or real user data.
-"""
+"""Authored simulation contract: path/method/type facts from API_30001.md."""
 
 RESOURCES = {'/cdn/images/': {'create': False,
                   'delete': False,

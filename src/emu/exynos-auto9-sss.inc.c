@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original EPBL sub_244 / sub_85C HASH window at physical 0x1BF50000.
- * Completes the observed wait bits after the original start+length sequence.
- * Digest words stay reset-zero. This is not a verified HASH engine, not a
- * recovered 960-byte SRAM payload, and not a successful self-decrypt.
+ * EPBL sub_244/sub_85C HASH register window at 0x1BF50000. Start/length
+ * programming schedules the wait bits; digest registers remain reset-zero.
  */
 #define TYPE_EXYNOS_AUTO9_SSS "exynos-auto9.sss"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Sss, EXYNOS_AUTO9_SSS)

@@ -640,7 +640,7 @@ static int exynos4210_uart_fifo_post_load(void *opaque, int version)
         return -EINVAL;
     }
     if (version == 1) {
-        /* The legacy image never represented a full FIFO. Do not invent it. */
+        /* Legacy image stores cursors, not full-FIFO ownership. */
         q->count = q->sp >= q->rp ? q->sp - q->rp : q->size - q->rp + q->sp;
     }
     if (q->count > q->size || ((uint64_t)q->rp + q->count) % q->size != q->sp) {

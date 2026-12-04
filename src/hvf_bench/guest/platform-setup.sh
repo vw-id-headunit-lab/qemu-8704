@@ -1,14 +1,11 @@
-# Sourced in the initramfs. Original services with RAM overlays for bench inputs.
 echo 'ORIGINAL_RSI_PLATFORM_BEGIN'
 PLATFORM_READY=false
 $BB cp /platform-readiness.py /mnt/agl/tmp/bench-readiness.py || return 1
 ready() {
     $BB chroot /mnt/agl /usr/bin/python3 /tmp/bench-readiness.py "$@"
 }
-# Cheap kernel predicates avoid booting the firmware Python for each prerequisite.
-# Final HTTP/JSON validation below is still mandatory before starting the JVM.
 network_ready() {
-    $BB awk '$1 == "fd537cb8038300030000000000000108" && $6 == "eth0.3" && ($5 == "00" || $5 == "80") {ok=1} END {exit !ok}' /proc/net/if_inet6
+    $BB awk '$1 == "fd537cb803830003000000000000f108" && $6 == "eth0.3" && ($5 == "00" || $5 == "80") {ok=1} END {exit !ok}' /proc/net/if_inet6
 }
 registry_ready() {
     $BB kill -0 "$REGISTRY_PID" 2>/dev/null || return 1
@@ -44,7 +41,7 @@ else
 fi
 $BB ip link set eth0.3 up
 $BB ip addr add 10.87.4.1/24 dev eth0.3
-$BB ip -6 addr add fd53:7cb8:383:3::108/64 dev eth0.3
+$BB ip -6 addr add fd53:7cb8:383:3::f108/64 dev eth0.3
 wait_prerequisite network || return 1
 echo 'REGISTRY_BENCH_IPV6'
 $BB ip -6 addr show dev eth0.3
@@ -67,6 +64,13 @@ if [ -f /welcome-fixtures.tar ]; then
     $BB mkdir -p /mnt/agl/tmp/bench-full-mockup /mnt/agl/tmp/bench-spec
     $BB cp -a /mnt/agl/lge/app_ro/sai/mockup/. /mnt/agl/tmp/bench-full-mockup/
     $BB tar -xf /welcome-fixtures.tar -C /mnt/agl/tmp/bench-full-mockup
+    if [ -f /bench-official-vin ]; then
+        $BB cp /bench-official-vin /mnt/agl/tmp/bench-official-vin || return 1
+        $BB chmod 0600 /mnt/agl/tmp/bench-official-vin
+        $BB cp /car-identity.py /mnt/agl/tmp/car-identity.py || return 1
+        $BB chroot /mnt/agl /usr/bin/python3 /tmp/car-identity.py /tmp/bench-official-vin || return 1
+        echo 'vehicleinformation:car' >> /mnt/agl/tmp/bench-full-mockup/services
+    fi
     $BB cat >> /mnt/agl/tmp/bench-full-mockup/services <<'WELCOME_SERVICES'
 useraccount:auth
 onlineservicedisclaimer:system
@@ -104,12 +108,15 @@ $BB chroot /mnt/agl /bin/sh -c '
     exec /lge/app_ro/bin/rsi-mockup
 ' >/mnt/agl/tmp/rsi-mockup.log 2>&1 &
 RSI_MOCKUP_PID=$!
-ready services --pid "$REGISTRY_PID" --pid "$RSI_MOCKUP_PID" || return 1
+until ready services --pid "$REGISTRY_PID" --pid "$RSI_MOCKUP_PID"; do
+    $BB kill -0 "$REGISTRY_PID" 2>/dev/null && $BB kill -0 "$RSI_MOCKUP_PID" 2>/dev/null || return 1
+    $BB usleep 100000
+done
 $BB cp /navigation-log.py /mnt/agl/tmp/navigation-log.py || return 1
 $BB cp /online-service.py /mnt/agl/tmp/online-service.py || return 1
-$BB chroot /mnt/agl /usr/bin/python3 /tmp/online-service.py || return 1
+$BB chroot /mnt/agl /usr/bin/python3 /tmp/online-service.py </dev/null >/mnt/agl/tmp/online-service-launch.log 2>&1 &
 $BB cp /permission-service.py /mnt/agl/tmp/permission-service.py || return 1
-$BB chroot /mnt/agl /usr/bin/python3 /tmp/permission-service.py || return 1
+$BB chroot /mnt/agl /usr/bin/python3 /tmp/permission-service.py </dev/null >/mnt/agl/tmp/permission-service-launch.log 2>&1 &
 for pid in "$REGISTRY_PID" "$RSI_MOCKUP_PID"; do
     echo "ORIGINAL_RSI_PID=$pid"
     if [ -f "/proc/$pid/status" ]; then

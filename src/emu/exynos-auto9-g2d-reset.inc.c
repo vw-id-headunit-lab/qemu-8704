@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 FIMG2D reset handshake only; no job execution, DMA or IRQ.
+ * Auto9 FIMG2D reset handshake.
  */
 #define TYPE_AUTO9_G2D_RESET "exynos-auto9.g2d-reset"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9G2dReset, AUTO9_G2D_RESET)
@@ -38,7 +38,7 @@ static MemTxResult auto9_g2d_read(void *opaque, hwaddr off, uint64_t *value,
         *value = s->ready;
         s->status_reads++;
     } else if (off == 0x14) {
-        /* Unspecified virtual version, not a claimed silicon revision. */
+        /* Virtual version selector. */
         *value = 0;
         s->version_reads++;
     } else {

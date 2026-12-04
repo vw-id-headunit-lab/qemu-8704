@@ -2,6 +2,20 @@
 
 当前主路线为 Apple Silicon macOS + QEMU HVF，启动入口保留 `MEB-EMU.sh`。
 
+## 代码与运行大文件
+
+Git 保存源码、测试和必要文档。58个运行文件（大型文件及原生组件）单独保存在 `qemu-8704-runtime-20261204.zip`，由维护者上传百度网盘；清单见 `config/runtime-assets.json`。 ZIP大小113910270字节，SHA256为 `1c6df0abc997a86c458a62c3f26d5012ba0c02fb6180a846382253ff0513072a`。原厂8704资源继续使用下方原资源包。
+
+克隆后先从维护者取得运行ZIP，在项目根目录执行：
+
+```sh
+./MEB-EMU.sh setup
+.venv/bin/python -B tools/runtime_assets.py restore /absolute/path/qemu-8704-runtime-20261204.zip
+.venv/bin/python -B tools/runtime_assets.py verify
+```
+
+恢复按相对路径和SHA256逐文件校验并保留执行权限。随后执行下面的依赖安装、原厂资源恢复与本机配置步骤。打包和恢复说明见 [代码与资源交付](docs/代码与资源交付.md)。
+
 ## 8704 资源下载
 
 - [8704 资源（百度网盘）](https://pan.baidu.com/s/1W6a6TEcS3oD1tUDozOScfw)
@@ -14,8 +28,6 @@
 ```text
 829d843d950c89e3b0c5f29abdf34cfe199f5651d2b38e6d8eb46a01a9c25127
 ```
-
-使用者须自行确认原厂软件和地图的合法使用权限；分享不构成授权，也不代表新机器已通过全部业务验收。
 
 ## 首次运行
 
@@ -48,7 +60,7 @@ var/inputs/support/vw-verity-native/overlay-verity/lg-custom.ext4
 var/inputs/support/abox-dsp-native/virtual-lun0-dsp/ufs-lun0.raw
 ```
 
-四项分别供 Linux 根文件系统、原 HMI、custom 分区和 Android 原始分区读取使用。更新包是否足够取决于实际包含的分区；缺失原始输入不能由脚本伪造。初始化时会创建明确标为模拟的离线车型资源选择（默认 21 位资源键，可用 `--vehicle-type` 指定），不包含原车诊断记录或身份。个人车辆适配配置如有需要，由使用者自行准备在被忽略的 `src/hvf_bench/local/`，不随仓库分发。
+四项分别供 Linux 根文件系统、原 HMI、custom 分区和 Android 原始分区读取使用。更新包是否足够取决于实际包含的分区；按实际分区内容准备所需原始输入。初始化时创建离线模拟车型资源选择（默认 21 位资源键，可用 `--vehicle-type` 指定）。个人车辆适配配置如有需要，由使用者自行准备在被忽略的 `src/hvf_bench/local/`，不随仓库分发。
 
 在新克隆且未启动会话的目录执行：
 
@@ -57,28 +69,27 @@ var/inputs/support/abox-dsp-native/virtual-lun0-dsp/ufs-lun0.raw
 ./MEB-EMU.sh doctor
 ./MEB-EMU.sh smoke
 ./MEB-EMU.sh start
-.venv/bin/python -B tools/bench_power.py on
 ./MEB-EMU.sh serve
 ./MEB-EMU.sh status
 ```
 
-初始化脚本仅绑定本机路径、校验模块并创建空白 Android misc 运行盘；缺少输入时退出 2 且不写配置，不下载、不解包、不修改原厂输入。`bench_power.py on` 只设置客体内模拟的驻车点火与电源信号，服务尚未就绪时需稍后重试；不是实车控制。首次 HMI 启动可能等待约 90 秒后选择默认皮肤。`doctor` 或路径检查成功不代表完整业务启动通过；页面地址以 `start` / `serve` 的实际输出为准。使用 `./MEB-EMU.sh stop` 停止当前副本，等旧 worker 退出后再启动。
+初始化脚本仅绑定本机路径、校验模块并创建空白 Android misc 运行盘；缺少输入时退出 2 且不写配置。车辆点火使用网页顶部“启动车辆／车辆熄火”，按钮等待原适配器实际就绪后启用。主画面、触控和点火同属 HVF 域；Linux指令台保留原Linux域，Android指令台与应用屏使用Android HVF域。首次 HMI 启动可能等待约 90 秒后选择默认皮肤。页面地址以 `start` / `serve` 的实际输出为准。使用 `./MEB-EMU.sh stop` 停止当前副本，等旧 worker 退出后再启动。
 
-已有本机验证覆盖原 HMI 页面、中文设置及 Linux/Android 指令通道。Android 完整 framework、QNX/IC/HUD、长期稳定性及持续动态帧率未全部验收。不能将“本机已有镜像可运行”表述为“任意机器仅克隆即可运行”；新机器仍需自备输入、macOS 依赖和实际冷启动验证。历史文档中的本机绝对路径不是新机器的部署路径。
+本机验证记录见 [首次运行验证](docs/首次运行验证.md)，各子目标的当前结果与验收状态见 [总进度](总进度.md)。新机器按本节准备运行输入、macOS 依赖并执行冷启动验证。
 
-仓库包含当前启动所需的载体、内核和 Mesa 运行归档；可再生的解包缓存不纳入 Git。重新构建 QEMU 时，源码准备脚本会从 QEMU 官方获取固定版本，并强制校验锁定的 SHA256；这不是 8704 资源下载。Git 克隆和当前预编译载体运行不再依赖 Git LFS。
+当前启动所需的大型载体、内核和 Mesa 运行归档位于上述运行ZIP；小型运行组件保留在Git，可再生的解包缓存不纳入Git。重新构建 QEMU 时，源码准备脚本会从 QEMU 官方获取固定版本，并强制校验锁定的 SHA256；这不是 8704 资源下载。Git克隆不依赖Git LFS，运行组件从独立ZIP恢复。
 
 macOS 日常操作、源码职责和验收边界见 [Mac 运行指南](docs/Mac运行.md)。
 
-第三方许可见 [第三方声明](NOTICE.md)，功能验收范围见 [运行边界](docs/运行边界.md)。
+第三方许可见 [第三方声明](NOTICE.md)，功能验收范围见 [运行边界](docs/运行边界.md)，项目背景与集中说明见 [项目说明](项目说明.md)。
 
 公开包保留 `src/`、`tools/`、`native/`、`runtime/`、`config/`、`tests/`、`licenses/` 与必要文档；本机输入和输出分别位于 `var/inputs/`、`var/sessions/`。`var/`、`.local/`、`.venv/` 不进入发布包。
 
 ## 目录约定
 
-- 根目录仅保留入口、依赖声明、README、许可证和工程配置；运行、开发、发布及边界说明统一在 `docs/`，见 [目录结构与清理规则](docs/目录结构.md)。
+- 根目录保留入口、依赖声明、README、许可证、工程配置、总进度与项目说明；运行、开发、发布及边界说明统一在 `docs/`，见 [目录结构与清理规则](docs/目录结构.md)。
 - 私有固件与实车资料放在 `var/inputs/`；根目录的实车导出包及说明已原字节归档到 `var/inputs/packages/car-export-20261124/`，不进入 Git 或发布包。
-- 历史截图放在 `var/screenshots/`，不是当前实时画面；会话产物放在 `var/hvf/`、`var/sessions/`，不进入 Git。
+- 历史参考截图放在 `var/screenshots/`；会话产物放在 `var/hvf/`、`var/sessions/`，不进入 Git。
 - 本机已有 `8704/` 是私有更新包提取目录，维持路径不搬动；新输入仍按首次运行约定放入 `var/inputs/`。
 
 ## 交流群

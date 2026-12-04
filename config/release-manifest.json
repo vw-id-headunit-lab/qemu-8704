@@ -9,8 +9,8 @@
     },
     {
       "path": ".gitignore",
-      "bytes": 871,
-      "sha256": "9d324b58a877c3753c2a9fcadad01cf38d060581a059c4816ed0a4860199d9a5"
+      "bytes": 4276,
+      "sha256": "66b0c10332d2a40e73cda0851b7bcad696c0239c75d012d10835dacab5fd0b01"
     },
     {
       "path": "LICENSE",
@@ -24,8 +24,8 @@
     },
     {
       "path": "MEB-EMU.sh",
-      "bytes": 968,
-      "sha256": "8fa2365971883a5168641097ee1aa3c5806dba6900fda46a6fde6d7ad9ffb886"
+      "bytes": 1065,
+      "sha256": "e53ca8811ccdd044798859ad7beecf8a95977f50c6d5551f8ed841a904500141"
     },
     {
       "path": "NOTICE.md",
@@ -34,8 +34,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 5793,
-      "sha256": "af2f13041484d2044cf92573021c4f07a90e1a932b57a1b34abe76298fb1a0b2"
+      "bytes": 6357,
+      "sha256": "964e5f572ce850c71472d26e8ba9666ccdfab9689fe260ee281bdc101581b6e5"
     },
     {
       "path": "VERSION",
@@ -48,9 +48,9 @@
       "sha256": "dc76eefde96f2aa54e7c40ff07d07c13a534e6f0ee10ec8b1ae8779c42492659"
     },
     {
-      "path": "config/hvf-8704.json",
-      "bytes": 1639,
-      "sha256": "452e144237dc6812e52dbad9668b44c349a453127ed9c1d4fb2ca576e02097a3"
+      "path": "config/hvf-8704.example.json",
+      "bytes": 1126,
+      "sha256": "ffa11b69c8f0737dab3dc08499f56581706e3e5324d67a8426ce598a30d7788d"
     },
     {
       "path": "config/input-bundle.example.json",
@@ -64,48 +64,73 @@
     },
     {
       "path": "config/navigation-uplink.json",
-      "bytes": 179,
-      "sha256": "b55263c74f0fdae89ace389f8da91577c5d1fe9e23604619b2b3dbe4699240bb"
+      "bytes": 199,
+      "sha256": "229c2cc22a7f8c773470bc6370541299b6e276344ed2b7bee6f315550af68219"
     },
     {
       "path": "config/release-status.json",
-      "bytes": 1080,
-      "sha256": "7ef8fbed798d2f03fc34deb1e8fc021c8d67eedf8dd27961bc139963ea8251b4"
+      "bytes": 874,
+      "sha256": "96f7a01ced6af1dbc1c0402fe8409347946e2f8b59a9e92cd55094f2517d1e42"
+    },
+    {
+      "path": "config/runtime-assets.json",
+      "bytes": 13535,
+      "sha256": "81901425110ebd7aaa1cda5e172396d9a7e5afa6545a11e3776e81b98d19b40a"
     },
     {
       "path": "docs/Mac运行.md",
-      "bytes": 2564,
-      "sha256": "dc5e8f9abd22bdbc88e035fe0759c048f20d0efc7b21420873cacbd14779596b"
+      "bytes": 2119,
+      "sha256": "b706c974e2005af0ac2ba964eaa877d02d81a35b5315a30870fb13c04576ebbd"
+    },
+    {
+      "path": "docs/代码与资源交付.md",
+      "bytes": 2361,
+      "sha256": "0c5b162cf8c69767ef2ba1e13c53d803369a7fc9a4eb7fba7564ab458907057d"
     },
     {
       "path": "docs/使用.md",
-      "bytes": 2116,
-      "sha256": "87fec32b137b5f2ac6f709f169afbb7bb1163d336ba3ca28fa5d466116b6b250"
+      "bytes": 2213,
+      "sha256": "9c9bc284de3ebc407588ef66047e5452e81c54f6b92c2bd5fc1d5cf794700a3e"
     },
     {
       "path": "docs/发布状态.md",
-      "bytes": 1705,
-      "sha256": "7725cf265236b9108ecf2301e22ec7556ecdb3d15482b1221a0d1e7619329a81"
+      "bytes": 1818,
+      "sha256": "032318a9402c3e0cda7647543cb070d0bd9cb51b134cc1d6b8db80e15f98556f"
+    },
+    {
+      "path": "docs/导航数据接口.md",
+      "bytes": 5302,
+      "sha256": "dd8091a7616397ebc7a8c6e3917528c2eecab4d3587301ec77daa10b410a63fe"
     },
     {
       "path": "docs/开发.md",
-      "bytes": 2273,
-      "sha256": "f77652acb3ec7cd0f86abdddc0bcf14d86bbcd8456a4d92c8c23362ec025ec4e"
+      "bytes": 2180,
+      "sha256": "f8a7bb2627507f7f42392ab7a39d67465c0d52a3f6ce649e931123de3940381c"
     },
     {
       "path": "docs/目录结构.md",
-      "bytes": 3561,
-      "sha256": "ec086dd7c524c9253a8f3443d4d8c66a0c289474af1ee01206d85f722b8d0758"
+      "bytes": 3296,
+      "sha256": "a9875b9590319067d491206f4d17c49808bd5a1b579a333bd65f00915e9634c3"
+    },
+    {
+      "path": "docs/车道级地图开启条件.md",
+      "bytes": 4228,
+      "sha256": "b04bfb844806e1a0c24ec1a43c1265786043d1c9b9dae50bed8732ac50d237b4"
     },
     {
       "path": "docs/运行边界.md",
-      "bytes": 2203,
-      "sha256": "bc9fbbde6826a26e67ae4e317708dba61fa00a675676dc1778a57627d37d3ad5"
+      "bytes": 2878,
+      "sha256": "d6862e9443cb08527df93c1ef36e675da4f675f8ea14741e0d4a919becb33073"
+    },
+    {
+      "path": "docs/需求边界.md",
+      "bytes": 4883,
+      "sha256": "84c7740d4b86d1998083bdddd6e61986d185200e6898469ae4a1ded404925147"
     },
     {
       "path": "docs/首次运行验证.md",
-      "bytes": 2586,
-      "sha256": "cb72ab1c1587211eebd18a37c2ec5b2e8d16dfadbd86fcc2288353a1b70e6361"
+      "bytes": 2454,
+      "sha256": "148c57313137572972c4495ada3aed086cc959cde490d601ffb1c01e53bc42f6"
     },
     {
       "path": "licenses/ANGLE-LICENSE",
@@ -294,23 +319,23 @@
     },
     {
       "path": "native/overrides/hw/arm/exynos-auto9-88q2112.inc.c",
-      "bytes": 5412,
-      "sha256": "25f2dfdc36b61935778826e8c59165e4bf85885507c980007d0fe82fad98bc7e"
+      "bytes": 5233,
+      "sha256": "90cd0c3608c5d7c2886e2971f59220f61b3318c0c27c5e72c7dff40a4292a447"
     },
     {
       "path": "native/overrides/hw/arm/exynos-auto9-eqos-net.inc.c",
-      "bytes": 11965,
-      "sha256": "d5b31d443f6d54d2469c0f274b9121034363ed7f6c95809633595e99929c3802"
+      "bytes": 14101,
+      "sha256": "720a57819a8b173831242be4b76ba5eee55009f69fe2f683a2de32b4b9de2353"
     },
     {
       "path": "native/overrides/hw/arm/exynos-auto9-eqos.inc.c",
-      "bytes": 40791,
-      "sha256": "d044138194add15437b3e6f98ec5439d83cbdb023e44a9923bbcfc948cc54bfb"
+      "bytes": 41367,
+      "sha256": "d117a6cff79d0a83ac7123f9ce9dd6cd6ae9dce9cfc0af67cff862e51efe3769"
     },
     {
       "path": "native/overrides/hw/arm/exynos-auto9-sss-native.inc.c",
-      "bytes": 13249,
-      "sha256": "83b5f0879c733672d4dc24f023a9050f9409524651e75e7f3aa5f235bdd8d32e"
+      "bytes": 12718,
+      "sha256": "307ff99ac1d48c7edbcff147b6ce8a1f10246fca9c22f93f7f545073fbd026e1"
     },
     {
       "path": "native/overrides/hw/arm/exynos-auto9-sysmmu-native.inc.c",
@@ -324,8 +349,8 @@
     },
     {
       "path": "native/overrides/hw/arm/virt.c",
-      "bytes": 1649811,
-      "sha256": "3ac28aef412005ab4472738a60966401702bea5538dc0ab3413eed481d65c7d9"
+      "bytes": 1623365,
+      "sha256": "b362ff803842caa912108a51912b91fec5150c77c06fd6cbdeeeb628af2904bb"
     },
     {
       "path": "native/overrides/hw/char/Kconfig",
@@ -334,8 +359,8 @@
     },
     {
       "path": "native/overrides/hw/char/exynos4210_uart.c",
-      "bytes": 23939,
-      "sha256": "ae3cf941c1bfa34da171b110eacae3a222fbdc02cf38f8707b1709c0e4b75ca0"
+      "bytes": 23927,
+      "sha256": "007ce5c8667082ee375c25eee78dc2ee23cfc4a2d0e8dac04a16978e8b71f4b7"
     },
     {
       "path": "native/overrides/hw/char/meson.build",
@@ -349,8 +374,8 @@
     },
     {
       "path": "native/overrides/hw/dma/pl330.c",
-      "bytes": 54599,
-      "sha256": "f4b787c814f86f6b53d77a39fd42096cadb9b08d21b87f0f6dced7ec1767754f"
+      "bytes": 54583,
+      "sha256": "9697270d792d86e27914c5e1ee575c5714b16ce717aa0559a58aad1c97baaca7"
     },
     {
       "path": "native/overrides/hw/intc/arm_gic.c",
@@ -399,8 +424,8 @@
     },
     {
       "path": "native/overrides/include/hw/arm/virt.h",
-      "bytes": 11392,
-      "sha256": "b7fb1d531dbfda14c0bfb84e553e217bcc510921ba726a77da99776e3754c720"
+      "bytes": 11272,
+      "sha256": "d8fd0597dbd278ef4039d1109523e933fd4effd72e1056b949646c367a6d9e7f"
     },
     {
       "path": "native/overrides/include/hw/intc/arm_gic_common.h",
@@ -416,6 +441,11 @@
       "path": "native/overrides/scripts/symlink-install-tree.py",
       "bytes": 1573,
       "sha256": "39eaa4a737b7bcc385e55e9e844eae8e5b21f4ba2b5be4fe40cafae38158e1e1"
+    },
+    {
+      "path": "native/overrides/system/cpu-timers.c",
+      "bytes": 9130,
+      "sha256": "195fee04fc00540cde9831aa85ec3eb0c48adf4247c60397278b51ef1564f987"
     },
     {
       "path": "native/overrides/system/physmem.c",
@@ -449,13 +479,13 @@
     },
     {
       "path": "native/overrides/target/arm/tcg/helper-a64.c",
-      "bytes": 103190,
-      "sha256": "6d7a549fb0f412eafab220846ebbbb458186ec5ebe418e1986cc4aef5adecb69"
+      "bytes": 102685,
+      "sha256": "c4397c59ccf8f2ae00a5fb8a9ad9a192f67b933bc2671d40646b4e251ef0487d"
     },
     {
       "path": "native/overrides/target/arm/tcg/op_helper.c",
-      "bytes": 53287,
-      "sha256": "e944c1fe9dab7b8777f0d9bc48d70b8a55641936e0018d565705bf1d828b0b3c"
+      "bytes": 53201,
+      "sha256": "beb90c72b6131cc5a753dc2f42ebe447b89dc425b251ee37e618933eab2ef374"
     },
     {
       "path": "native/overrides/target/arm/tcg/tlb_helper.c",
@@ -473,19 +503,24 @@
       "sha256": "73433340876d4e4025c8a7f193e47973303f49b8835585b447b754eed52bc16d"
     },
     {
+      "path": "native/overrides/ui/vnc.c",
+      "bytes": 134572,
+      "sha256": "a8e5066388e9ac0a7133d86a0c8a70c6b6a1ac362a51c098f2d8afce437fb49c"
+    },
+    {
       "path": "native/overrides/util/oslib-posix.c",
       "bytes": 29064,
       "sha256": "d1e28b4f2bdf65ffe4030f48a957824beec056b95ec150120beea2d8d12a4a3f"
     },
     {
       "path": "native/source-map.json",
-      "bytes": 1654,
-      "sha256": "216c749ba88c02515276594cd605c4ddd235b3ee0fdb88072dc6bbfc5617fad4"
+      "bytes": 1856,
+      "sha256": "a0fb2b980127084f73bb8587b6a498fd645a08636312fef58fdb645fd12bebd2"
     },
     {
       "path": "pyproject.toml",
-      "bytes": 322,
-      "sha256": "34a0179f83a9951abc958b9e76e9d599679b7ab8f9cf9fb0c952e2f51bcadea4"
+      "bytes": 318,
+      "sha256": "15e83492d7fd3445d1a627ca94680303571932ef87585908a9b24d64d828b506"
     },
     {
       "path": "requirements-macos.txt",
@@ -499,13 +534,8 @@
     },
     {
       "path": "runtime/darwin/build.json",
-      "bytes": 6006,
-      "sha256": "07cc7d8a50688947a0841b7a5428e16b49179d99591fc247ce894966856854b7"
-    },
-    {
-      "path": "runtime/darwin/gl-host",
-      "bytes": 114904,
-      "sha256": "84feb689843f3fc6e9e5eb026aca673e9e0fa7ca5f105a4b6158618b2cbcb3bb"
+      "bytes": 11817,
+      "sha256": "2eb48f3fcd042b4b5f4e6a04b5c2cf06c45d3c18ca946973550e38e5c2606af2"
     },
     {
       "path": "runtime/darwin/pc-bios/keymaps/ar",
@@ -688,84 +718,14 @@
       "sha256": "02853140c262001ecb7245b151ffe47a0f0c79767a6fb2a9eb60f5f1938c5cee"
     },
     {
-      "path": "runtime/darwin/qemu-img",
-      "bytes": 2769608,
-      "sha256": "a6fc8e05eb5b164d74c0f150f886cc04211c679f84bd799821c4d0d06c74fb38"
-    },
-    {
-      "path": "runtime/darwin/qemu-nbd",
-      "bytes": 2899192,
-      "sha256": "2dcbc82566a82646239bc1b6d57a1e3520556b475f9d2e22124096a5e7cd4567"
-    },
-    {
-      "path": "runtime/darwin/qemu-system-aarch64",
-      "bytes": 37736384,
-      "sha256": "19f33ea32086ad8aa495705b28855cf6a1ab2e7297ed5ecce38de9d72afe1873"
-    },
-    {
-      "path": "runtime/darwin/qemu-system-xtensa",
-      "bytes": 20756360,
-      "sha256": "cff366aced44793a074b342b3eb6e5aad28f01e86908b9b136ae4539ffcfb3b2"
-    },
-    {
-      "path": "runtime/gl-host.exe",
-      "bytes": 199063,
-      "sha256": "9526d5c05d935bb3b0298d4a8b37ed8f85140cbf522cb217e34f721e1abfee71"
-    },
-    {
-      "path": "runtime/guest/hmi-agent",
-      "bytes": 47720,
-      "sha256": "807e313942e1a8e0219b5d2893c8737c286aaaa965136f727baf5c9334a9d7fd"
-    },
-    {
-      "path": "runtime/guest/libmeb-qnx-gl-abi.so",
-      "bytes": 24504,
-      "sha256": "326250319938c4bb85cd1182c3f75af8a3bdde4011143bd6b7a74a6f6aad1447"
-    },
-    {
-      "path": "runtime/guest/liboem_gl_forward.so",
-      "bytes": 289944,
-      "sha256": "f91abf539d333f6c2210973936a02dcee1d2a693977c289b6eba924b44725ccf"
+      "path": "runtime/guest/android-input/manifest.json",
+      "bytes": 1353,
+      "sha256": "3c6c9e9d6c270e1e97f1ac3c5cc62f55d246033fee91803f777e1f531697e18e"
     },
     {
       "path": "runtime/guest/native-touch/manifest.json",
-      "bytes": 5583,
-      "sha256": "6958775ae3bc2338e3b48fe9bd834fcbe5ae749100a8899ab46fc4303ae984dd"
-    },
-    {
-      "path": "runtime/guest/native-touch/provider.so",
-      "bytes": 8320,
-      "sha256": "4a5048e02968d1abdf118faa96d087f3e3d0d90d8ba2114f9ad401716f523157"
-    },
-    {
-      "path": "runtime/guest/native-touch/relay",
-      "bytes": 11960,
-      "sha256": "ff9c561150c1bc126ae4ab3dc39336565a670ec4064d41bea57b669e7e72717c"
-    },
-    {
-      "path": "runtime/guest/native-touch/touch-app",
-      "bytes": 1930656,
-      "sha256": "1c1b813949e572d08356832e06b47be1b0a8777ab5c5110e59ae494b3e4f4302"
-    },
-    {
-      "path": "runtime/guest/qnx-gl/libMEBGL2.so",
-      "bytes": 807328,
-      "sha256": "b0b20b9482d54d4645106c3df087c79b1a6d4bb3f6225ea88fc5621e07c84a4b"
-    },
-    {
-      "path": "runtime/guest/qnx-gl/libMEG.so",
-      "bytes": 807320,
-      "sha256": "dbad9e73ffb5d0594ce0a9a077fa48b8944a37b0e11c706dce7126a60bb243e0"
-    },
-    {
-      "path": "runtime/guest/qnx-gl/libmeb-qnx-gl-forward.so",
-      "bytes": 125048,
-      "sha256": "9a4ea9d9faaf32af367d42de882ce447b6113101c2e50b4f2466cf707ad8af6f"
-    },
-    {
-      "path": "runtime/qemu-system-aarch64.exe",
-      "bytes": 35712492,
-      "sha256": "a1b06ddc49fa364172b8d44422ca5626fd1dee9dcc8a12024fee1663b6ee8c09"
+      "bytes": 5427,
+      "sha256": "6988b22478a8b05496d25ef6edc4284caf335dc325cb0f830a49a0b752d11282"
     },
     {
       "path": "src/emu/Launch-OfflineDevelopment.ps1",
@@ -808,6 +768,116 @@
       "sha256": "f1339734927597d7ad989578a6a75afa5a36274e6166efa12f7b91ccbb02454c"
     },
     {
+      "path": "src/emu/android-appstore/PopupApiPatch.java",
+      "bytes": 5778,
+      "sha256": "5cd851d3de29102b2a1fa36ffa657b2bdee7a2e9ccb3ceb5832873b766fdf9bb"
+    },
+    {
+      "path": "src/emu/android-appstore/PopupBridge.java",
+      "bytes": 4444,
+      "sha256": "aa952f9ae181c87d85d0a37749564a2ec79f87ac38d6d099cb9e50d933602164"
+    },
+    {
+      "path": "src/emu/android-appstore/StandaloneRsiProfile.java",
+      "bytes": 6570,
+      "sha256": "06afa608eff018b2690db3d1ea982c5c2b91812007018ad2e14921ba32ae097e"
+    },
+    {
+      "path": "src/emu/android-input/MebInput.java",
+      "bytes": 4101,
+      "sha256": "79f1cfaf36013ada76fc60663acb8e5b886f77faafc08e6549a10a0c4fbfcabf"
+    },
+    {
+      "path": "src/emu/android-mapper4-bridge.c",
+      "bytes": 2667,
+      "sha256": "c86135db4f0f674f59dc6894866febfa4a18010282476eec344c80c579ac20a5"
+    },
+    {
+      "path": "src/emu/android-softpipe/gles3-dispatch.inc",
+      "bytes": 24882,
+      "sha256": "94aefa8d4965b1b2fbf85a8707abdfd876017746228c23c90e9e8e916e085ef4"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/android/data_space.h",
+      "bytes": 5144,
+      "sha256": "0eedcae4709a67850d53ad7803dbc6cbeb8333d4056cfa8c2b008ea6c297cd1b"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/android/hardware_buffer.h",
+      "bytes": 21489,
+      "sha256": "145120d5a4d611cfc271503e960414325eb235fb2e8b933827fb99852a457f9a"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/android/native_window.h",
+      "bytes": 11202,
+      "sha256": "8043347ac6ed6cd6c482fd78590d6aea749bebbc5b1dc115d45d088c3175a090"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/android/rect.h",
+      "bytes": 1622,
+      "sha256": "8cffbe3f6202b1c437bb56a90fa04bec4a68a1acb9bcdf263e94568b73b98402"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/apex/window.h",
+      "bytes": 9063,
+      "sha256": "ebe388198b1f88056cad759b06bc33913e49d84e02dbe0da8fb0648027ab30df"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/cutils/native_handle.h",
+      "bytes": 3112,
+      "sha256": "274d7252085f24c975191eb07f209166a78aa1d92d6a7a1f32a84b9b6ae4a42d"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/nativebase/nativebase.h",
+      "bytes": 3123,
+      "sha256": "5fa086053493b18e057d513f8d5cde6fe144988874ad1f3b9d504f9b017c419f"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/system/graphics-base-v1.0.h",
+      "bytes": 6868,
+      "sha256": "1950723d8660b2c00cf5685f51031e79af0814ad4c00b94ef48caf4af3646d1f"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/system/graphics-base-v1.1.h",
+      "bytes": 1644,
+      "sha256": "8e22bfdc66a7ec548e972238b53e827574303ea3c066a7cd4e9708159b5b6d39"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/system/graphics-base-v1.2.h",
+      "bytes": 948,
+      "sha256": "1c22b50c060d6e9709b1e68ffc0d4a5d309166d640620f3f21ddc12d62a5c226"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/system/graphics-base.h",
+      "bytes": 212,
+      "sha256": "58dadf516c74c48ebf0ca652f5eb5fb15a0f432fe7b4d18888bf36b42444fa4a"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/system/graphics-sw.h",
+      "bytes": 574,
+      "sha256": "957e089937f69aee425c4a2de7995ab42bfbee606567963af625fa429e7f5497"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/system/graphics.h",
+      "bytes": 9027,
+      "sha256": "a0079cf6d4a628b7beaf9c49ec4fb80f1df8e416d02c973d147a4013a3823a47"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/system/window.h",
+      "bytes": 44642,
+      "sha256": "73297df34caadfae8aa4cdb733aa742791567b66d0f97badaf7327a2895746a6"
+    },
+    {
+      "path": "src/emu/android-softpipe/include/vndk/window.h",
+      "bytes": 12965,
+      "sha256": "49d9f8087429f583992e41c0d3e0eef9a7d2cf08be61e9ef28016d3f91949aa1"
+    },
+    {
+      "path": "src/emu/android-softpipe/native-egl.c",
+      "bytes": 39741,
+      "sha256": "d6ee8959d32e52c122503d0ef657ee7c5c0be33c5629f6822dd3533f794643f6"
+    },
+    {
       "path": "src/emu/android_abox_watch.py",
       "bytes": 8661,
       "sha256": "fe9fdc17786ea3e9a7df7688da3da10a375dc4a9fbabc353529c808d55435b19"
@@ -820,12 +890,12 @@
     {
       "path": "src/emu/android_local_shell.py",
       "bytes": 9475,
-      "sha256": "240cdae7405e899eb038c2c1c18353510faade3ef4c85c9de6442628980b7173"
+      "sha256": "4fea63af528f535419a891ff265fdfcd073c346e5d36af3b8962750b78bb0409"
     },
     {
       "path": "src/emu/android_local_shell_darwin.py",
       "bytes": 9561,
-      "sha256": "22c9b02d2a0a603de53dd21491d32ac6f8172716930016c7cc68469be825e04d"
+      "sha256": "0e1ee9881f895723f7ce9aca6763b794da8be1ef85b73c2b58d35243bc5c4fca"
     },
     {
       "path": "src/emu/android_task_context.py",
@@ -874,8 +944,8 @@
     },
     {
       "path": "src/emu/cal_init_platform.py",
-      "bytes": 24322,
-      "sha256": "0a080ced304eacf4e43ae0eb0b58f146ff1883be79933318a1e39f3a11a7beb3"
+      "bytes": 24243,
+      "sha256": "ee7cbbefd02899872c990b915b9cc372b8bf62ffd84f41a3826cfedefd47c963"
     },
     {
       "path": "src/emu/check_scaler_abox.py",
@@ -929,43 +999,43 @@
     },
     {
       "path": "src/emu/eqos_platform.py",
-      "bytes": 62994,
-      "sha256": "00a8742828ed9afc3be60a149da36cfd489335c1aa6062664265dc5d4225db23"
+      "bytes": 63084,
+      "sha256": "187f76fb4052f6100095e920e8405bb4d8cdb900392040d2b918f65278a1c465"
     },
     {
       "path": "src/emu/exynos-auto9-88q2112.inc.c",
-      "bytes": 5412,
-      "sha256": "25f2dfdc36b61935778826e8c59165e4bf85885507c980007d0fe82fad98bc7e"
+      "bytes": 5233,
+      "sha256": "90cd0c3608c5d7c2886e2971f59220f61b3318c0c27c5e72c7dff40a4292a447"
     },
     {
       "path": "src/emu/exynos-auto9-abox-gic.inc.c",
-      "bytes": 5676,
-      "sha256": "2a69699aeeb9ddd50016d07213265c2ce08efaf2f00fe90ea586356aaedff6ac"
+      "bytes": 5496,
+      "sha256": "cd311fb12110136082633c3b3c43e4aa9f8e7c7a6aaa1b55185d7f5bd47d50b9"
     },
     {
       "path": "src/emu/exynos-auto9-abox-mailbox.inc.c",
-      "bytes": 12769,
-      "sha256": "8e038a10d5d491926ea5216233eaf360931bb0c84f1127b76320547da6bbb532"
+      "bytes": 12476,
+      "sha256": "ba3b9f049fd03a52e2c9ef6d01d9a9044915149c4195bd9574e37402bb9b656d"
     },
     {
       "path": "src/emu/exynos-auto9-abox-sft.inc.c",
-      "bytes": 6157,
-      "sha256": "e135b82730b48a53d69752467c841030d564dbef8d6ba9d6421c6151d674c55a"
+      "bytes": 5884,
+      "sha256": "91415ca57c1be00916c33f55f4bf3064e60b0f792feabb18c26a87ee8b91f82c"
     },
     {
       "path": "src/emu/exynos-auto9-apm-core.inc.c",
-      "bytes": 16727,
-      "sha256": "f40368066b0af1276796dfa85e0791bbfcb55abf252d634dfff5188b3b6e516c"
+      "bytes": 16176,
+      "sha256": "a76bf7815c48e16ba9db4686de4217d1b5c1c88487e058b7ced8b8902f7631fb"
     },
     {
       "path": "src/emu/exynos-auto9-apm-mailbox.inc.c",
-      "bytes": 7908,
-      "sha256": "7df668725ed2cc9aabe4de2d8ea08939542eb544d1a36cce2fd7220e8413da92"
+      "bytes": 7763,
+      "sha256": "395480f616e863a13ed7002b8c65dc1e39fed5bd0e3322bf64795fde2c1990cd"
     },
     {
       "path": "src/emu/exynos-auto9-apm-wdt.inc.c",
-      "bytes": 11918,
-      "sha256": "01f261178b98f433445b65293c432382ee31e47257895fcc9b11d1fa2cc7a623"
+      "bytes": 11551,
+      "sha256": "5cafe24ef384400ffba549b0bd48f24e553fa181de9041548c491265319a2b88"
     },
     {
       "path": "src/emu/exynos-auto9-bifrost-vertex3.h",
@@ -974,28 +1044,28 @@
     },
     {
       "path": "src/emu/exynos-auto9-bifrost-viewport.h",
-      "bytes": 8298,
-      "sha256": "3d62de8a29a8e607f23b3032848dcbb75c5ae5ba63b66154a573b47ea605a793"
+      "bytes": 7807,
+      "sha256": "376947f4e5bfa2c33980136d40cbcb80434ad2267a31420d2dd2ca57e56f5723"
     },
     {
       "path": "src/emu/exynos-auto9-cal-init.inc.c",
-      "bytes": 8568,
-      "sha256": "310a557d26fe277cfa7554dace494d3bec503bfa5ad54054f19818a5a7541fdc"
+      "bytes": 8489,
+      "sha256": "14c0b7b9f8e8f2f19def5ab439db9c58317e62b1e5faa2ac810964fc1cf355e3"
     },
     {
       "path": "src/emu/exynos-auto9-chipid.inc.c",
-      "bytes": 3804,
-      "sha256": "9b6a66a60c53f17c0a895a3f341fd14611045c0b0363abd05903c168ef5a6c36"
+      "bytes": 3685,
+      "sha256": "41bd6d64147c947809872157ac1f60a22a45c52feacd23cd95b41777e9247bab"
     },
     {
       "path": "src/emu/exynos-auto9-cmu-configs.inc.c",
-      "bytes": 16881,
-      "sha256": "7d650f86bae17cfee9f519dd37ceed5d81ad21e8b1384cf4b0e4fc6b1518b984"
+      "bytes": 16848,
+      "sha256": "27f5be23cdacb1eabf0b5b0ef4d6d23600da77a923c914576543f3ac936ed79b"
     },
     {
       "path": "src/emu/exynos-auto9-cmu.inc.c",
-      "bytes": 43222,
-      "sha256": "629020ceee3b4625ad807a176cc376ec515ca24829b71181805635431ffa1023"
+      "bytes": 41800,
+      "sha256": "127009dbbb533d0959f75956a0954ab5050d1f11936a13b203da073a0a380fed"
     },
     {
       "path": "src/emu/exynos-auto9-decon-window.inc.c",
@@ -1004,38 +1074,38 @@
     },
     {
       "path": "src/emu/exynos-auto9-dintc.inc.c",
-      "bytes": 5852,
-      "sha256": "a545496b48506a48893bd55aef430d3356072067069ea5efc285f84eaa3c42ba"
+      "bytes": 5670,
+      "sha256": "e07a5ae4e60c2a7ed07e3335a02aa4175fdce9e9b116e0f1cfb566fd96a30638"
     },
     {
       "path": "src/emu/exynos-auto9-dp0.inc.c",
-      "bytes": 39404,
-      "sha256": "9ae53365d556fb82b6b7cdb75f237e4782ee68edb42a6a1bcea8c8f240969360"
+      "bytes": 38763,
+      "sha256": "2a3557a4ac5b8622136e3f83e2e054c5bb48491c5abd34e67c043fccb604939a"
     },
     {
       "path": "src/emu/exynos-auto9-dpp.inc.c",
-      "bytes": 19208,
-      "sha256": "b86b66f88ae6deb449c97fcab3ff77cf3b9105f07144face26e29e43e1564852"
+      "bytes": 18770,
+      "sha256": "7761ac57b68a31b15a2830768122f87600a91d69c0c8309b93010105fd7cf213"
     },
     {
       "path": "src/emu/exynos-auto9-dwc3.inc.c",
-      "bytes": 5933,
-      "sha256": "5ef55c885a429e5a9fa156319210b2045eadb3c79ef1634b0fab2f0b9a680593"
+      "bytes": 5754,
+      "sha256": "a5975655bca82e29bb9b68649d0e22fce522d4d790c11b2e6ea20bf3f280c706"
     },
     {
       "path": "src/emu/exynos-auto9-eqos-net.inc.c",
-      "bytes": 12078,
-      "sha256": "808267ed85cc1257b57f8e0967b0072121990102f8c69e2952321bc343cd9dd5"
+      "bytes": 14101,
+      "sha256": "720a57819a8b173831242be4b76ba5eee55009f69fe2f683a2de32b4b9de2353"
     },
     {
       "path": "src/emu/exynos-auto9-eqos.inc.c",
-      "bytes": 40791,
-      "sha256": "d044138194add15437b3e6f98ec5439d83cbdb023e44a9923bbcfc948cc54bfb"
+      "bytes": 41367,
+      "sha256": "d117a6cff79d0a83ac7123f9ce9dd6cd6ae9dce9cfc0af67cff862e51efe3769"
     },
     {
       "path": "src/emu/exynos-auto9-g2d-reset.inc.c",
-      "bytes": 4442,
-      "sha256": "753c70b5885924a0e9e3bcc2ac1483ab4eb4350eb08263215a9b4a6871ad62fc"
+      "bytes": 4372,
+      "sha256": "6007e90ce97049b4ea6a0a6937ec1dd0ba3d2205cc6fb70ca5f1a70457e113b6"
     },
     {
       "path": "src/emu/exynos-auto9-gic-ufs-observer.inc.c",
@@ -1044,8 +1114,8 @@
     },
     {
       "path": "src/emu/exynos-auto9-gpio.inc.c",
-      "bytes": 9164,
-      "sha256": "9e3538d866a90b1a19a2b8325f9857dd6316329be1e3cf95e9ee170d8fcdd200"
+      "bytes": 9077,
+      "sha256": "b8ca7e3376cf16e1af0e05419c9fef8e73b2e6aecacbf1a6a099455504b64813"
     },
     {
       "path": "src/emu/exynos-auto9-gtimer.inc.c",
@@ -1054,98 +1124,98 @@
     },
     {
       "path": "src/emu/exynos-auto9-i2c.inc.c",
-      "bytes": 15984,
-      "sha256": "527e24abc4c0a5762063a5a1540fe7bad25b607aee8f4a0a6d6e7d2757e5e24a"
+      "bytes": 15441,
+      "sha256": "2c32daa57e31612521e4b4fded4931c0e17e7f336c15d861d31781ad81b79b6d"
     },
     {
       "path": "src/emu/exynos-auto9-linux-hmi-signal.inc.c",
-      "bytes": 3283,
-      "sha256": "ed181d0570e6e87c813c3a2a0e7a983c3653acb6c180315af420af465bbba241"
+      "bytes": 3255,
+      "sha256": "51decc3d61b25f5bec1845bc3075189e7c13207a81577ecb46ba4562a562823b"
     },
     {
       "path": "src/emu/exynos-auto9-linux-kipc-watch.inc.c",
-      "bytes": 2410,
-      "sha256": "909ee8d841ae3f2fb1308f4f7cba9b1308b417d4c7134337f4522029d831d275"
+      "bytes": 2304,
+      "sha256": "b98bccfc17e24107aa3a516d23af5325c8ed333f4df8b9a93079f6859bad1266"
     },
     {
       "path": "src/emu/exynos-auto9-linux-vclk-watch.inc.c",
-      "bytes": 8905,
-      "sha256": "976a98da8ed7ef5ae567eb81186ac4c13840754f01b65846315b01b82e5ccd1d"
+      "bytes": 8883,
+      "sha256": "12da2e2b400e6adb772cce0eee0137cffba3b0a3f33dbec892c28b642b90504a"
     },
     {
       "path": "src/emu/exynos-auto9-mali-g3d1.inc.c",
-      "bytes": 423220,
-      "sha256": "50f474ea995125fe93d410ad28c24a3694cd1b1386bd5a2a220eeca0d682e590"
+      "bytes": 417497,
+      "sha256": "8964928608e0d273b72c2e5523760ae82b7c8833c6a2caa72838137364927718"
     },
     {
       "path": "src/emu/exynos-auto9-mali-vertex3.inc.c",
-      "bytes": 40192,
-      "sha256": "e1bc8be8bd81ca9ce4f1e61b37f70ecb6c7529d8f75068a2b031cc54e47dd3f5"
+      "bytes": 39614,
+      "sha256": "ab4fe8ad13931482947ec78ea5e4d9b3793f44278319a65f8515abdab93e6d2c"
     },
     {
       "path": "src/emu/exynos-auto9-mcu-spi.inc.c",
-      "bytes": 6846,
-      "sha256": "318c1379f136ce80725313819c9a54a7ba36431ccec2819275ec58dc4c5a351e"
+      "bytes": 6713,
+      "sha256": "6173e5df401d0ace1f12d937b27a4e1a426a3185d05d9a2180759e673183cf36"
     },
     {
       "path": "src/emu/exynos-auto9-mfc.inc.c",
-      "bytes": 5152,
-      "sha256": "3b4f1645e78e82cb13d71cccb0278f5f465058204a235885f69272e7b6b2c32b"
+      "bytes": 5021,
+      "sha256": "a39d5abef888425b5afbeebf35e1bae15684cb82c9f7d7e9aa4e8773bdd47bb7"
     },
     {
       "path": "src/emu/exynos-auto9-pcie2-elbi.inc.c",
-      "bytes": 21295,
-      "sha256": "3023dd08df6dfe5b8c69ce4c69e8badca3d27d4af094b5a7e7318b5e114a4071"
+      "bytes": 20705,
+      "sha256": "2b8fd0ad12964fa1df8f6571b1c5fe6c214f32ba4e9aa9e1b9234071aab2d1b9"
     },
     {
       "path": "src/emu/exynos-auto9-pcie2-root.inc.c",
-      "bytes": 13139,
-      "sha256": "d8f51a44f01c95e16a01f95b3f3e594d521bf188c6cecbf1567f9aa670b5ac27"
+      "bytes": 12813,
+      "sha256": "e3ef07e025f35936b14f5edaf93582be225a29847700276c63e2a75e9038c76f"
     },
     {
       "path": "src/emu/exynos-auto9-pdma.inc.c",
-      "bytes": 9265,
-      "sha256": "a8dd7abe704aa86b514248114f4486eda85769c05926b48e826a72fa8ee0276c"
+      "bytes": 8760,
+      "sha256": "0e798a6644608296d12b397344fbecfaed453cbcf108e4437066c3337c920bec"
     },
     {
       "path": "src/emu/exynos-auto9-pmu-domains.inc.c",
-      "bytes": 9896,
-      "sha256": "25086afbc99ec242e364262c26a554fcc55d0ef81cc066af5c590ef7e589cf07"
+      "bytes": 9676,
+      "sha256": "d3730f484a95766d1f944f248e73b0862f1942923d276774f6269ed2902188a4"
     },
     {
       "path": "src/emu/exynos-auto9-pmu.inc.c",
-      "bytes": 55457,
-      "sha256": "d4602d3bfa03b96de4cb1ff5846e177a5acf534cfb391a9ce79361495335a95b"
+      "bytes": 53382,
+      "sha256": "25893fdc45af2d47418eee84b8a361e37f7b65c0e898f7d4a0a178ab440cf55a"
     },
     {
       "path": "src/emu/exynos-auto9-qnx-bts.inc.c",
-      "bytes": 10781,
-      "sha256": "854e48454ab73ed79b5125d01abc90ca7df27360ce1438a5aea95eb617c4e238"
+      "bytes": 10613,
+      "sha256": "9d5ae19e5d2dbd026649f50e2ad3f769a9c2be016597121ad9888b2e090820a2"
     },
     {
       "path": "src/emu/exynos-auto9-qnx-decon.inc.c",
-      "bytes": 39565,
-      "sha256": "e979a2e52bfeedd1352ddced91e9cb82dc6bbb1292a56843786b75440d2f4c4e"
+      "bytes": 38684,
+      "sha256": "642f8853156cfb56b599a658368e714de1bc16c9431e09bf6a3ca7c1c3ceba47"
     },
     {
       "path": "src/emu/exynos-auto9-qnx-dsi.inc.c",
-      "bytes": 18396,
-      "sha256": "72bea6f141fbadf6364a1d288b0f18b12fd00c4953455b5b48a8e0113b56a470"
+      "bytes": 18235,
+      "sha256": "8c6f7f3ba34302f32fe3be97b0dd9500742f5bc236ebb8ddd11664ead36f0cf9"
     },
     {
       "path": "src/emu/exynos-auto9-qnx-gtf-watch.inc.c",
-      "bytes": 23124,
-      "sha256": "003b3c925b94a7e3062be78c044049786707521d396e1b335a34dede2e4c8c5b"
+      "bytes": 22837,
+      "sha256": "c5cd43731953d8d192b432150f6304c9eb45bcb9795f11b744fa0d70b9dbd280"
     },
     {
       "path": "src/emu/exynos-auto9-qnx-tee-watch.inc.c",
-      "bytes": 2229,
-      "sha256": "a31c8da81cd4494c940cd3232be112e45ce48f1c1629ff7496806311bf2d5844"
+      "bytes": 2145,
+      "sha256": "396654e9dc1ea5f6ca95093c887523f0d9d087fd7250c9874caeff3a6482da54"
     },
     {
       "path": "src/emu/exynos-auto9-qnx-vclk-watch.inc.c",
-      "bytes": 4431,
-      "sha256": "42a87c346193190a6b9187f1aac2e83cfc00bcfc1c244d267cfeeac57890887e"
+      "bytes": 4373,
+      "sha256": "9bcc148ba3dd0b9cf63fa1f681a7fffbe15ede26fdd89e2099be7213ccee502f"
     },
     {
       "path": "src/emu/exynos-auto9-qnx-wfe.inc.c",
@@ -1154,73 +1224,73 @@
     },
     {
       "path": "src/emu/exynos-auto9-s2mpu.inc.c",
-      "bytes": 10973,
-      "sha256": "08fc148c5c008e3a109ce923f364ff87df6e11ec533e6bdd81f5ab45090fcbfb"
+      "bytes": 10807,
+      "sha256": "e6d121e66ee9f155a1e1dd7e1a47eb7e08f646d9190b483800e7692e2dfb3f82"
     },
     {
       "path": "src/emu/exynos-auto9-scaler-reset.inc.c",
-      "bytes": 6038,
-      "sha256": "75405b272dec43e97dab82346a07fa3faee74b73b5616e60cf4b231e738e0eca"
+      "bytes": 5790,
+      "sha256": "7a58d2ff8180165b0678567c55786a56a5a94606817549606c73a1ee5f7ac95b"
     },
     {
       "path": "src/emu/exynos-auto9-sci.inc.c",
-      "bytes": 8367,
-      "sha256": "dc70f4c08f35adcf0eea3d57871a96a191ea29cc10b9210cf664dcb357275512"
+      "bytes": 7805,
+      "sha256": "fdecadf4c3bad604245b07b2b15cde28863f6274c3046886bc4dea77ed3db390"
     },
     {
       "path": "src/emu/exynos-auto9-speedy.inc.c",
-      "bytes": 14699,
-      "sha256": "ddfcf7e48559da0407c7471e78c970d640f401769f52710fcf65d879fdba95f1"
+      "bytes": 13355,
+      "sha256": "d6c59f4acd0cf8048bc533aa1ddd8978a4aedbccc27c459f85df9cc1d04b68cc"
     },
     {
       "path": "src/emu/exynos-auto9-sss.inc.c",
-      "bytes": 4552,
-      "sha256": "c4e97173780290708b59666c6788c5621cce430d774ac3153f6977d133918421"
+      "bytes": 4406,
+      "sha256": "0e3eedf4582db89146cc4e26374d2ccd22fe9077c47ae46926ccf856ea70a791"
     },
     {
       "path": "src/emu/exynos-auto9-sysmmu.inc.c",
-      "bytes": 20626,
-      "sha256": "51a23c45d423881dedc629d8145852579a8af7a17177773b1d9fdac16133e067"
+      "bytes": 20040,
+      "sha256": "86bc00374df5a814a1310402602dfe7efd3ec62eab193bbdafb14f4b7d766e42"
     },
     {
       "path": "src/emu/exynos-auto9-ti941.inc.c",
-      "bytes": 14691,
-      "sha256": "41399d3cf024b01f38cc227438d56c669e9ead921edfa8e7231b504d3539eeb0"
+      "bytes": 13880,
+      "sha256": "c25ce82502ad208014ee42885db34ba388f34dbe41acafd1799d8b6af0082d33"
     },
     {
       "path": "src/emu/exynos-auto9-ti983.inc.c",
-      "bytes": 7832,
-      "sha256": "fb6320a0e07cc633c11ce12df9d118f5f8176b9c08d40cab0104bb30825439b4"
+      "bytes": 7588,
+      "sha256": "8286184492e9d1398edc5bf036c8ffa01defd12b6085dd0477d0b9634ed23037"
     },
     {
       "path": "src/emu/exynos-auto9-tmu.inc.c",
-      "bytes": 18909,
-      "sha256": "071251c956820ea8448596d13530ee8fd7b8a3f1eeb436ef08e35cd2091acc04"
+      "bytes": 18225,
+      "sha256": "69c31273471d1576aeae611c9c6efa8864d77c02e410e98203e16e26ab3ca72b"
     },
     {
       "path": "src/emu/exynos-auto9-ufs.inc.c",
-      "bytes": 42182,
-      "sha256": "e6a8ea0c274595c270b47fd508c3991f9a651d06c1108f2413d01710fe03e0e3"
+      "bytes": 40728,
+      "sha256": "220a8fad1c593797e6775e41980de432439b920bb59be85e5e5ef419fb183903"
     },
     {
       "path": "src/emu/exynos-auto9-usb-phy.inc.c",
-      "bytes": 6235,
-      "sha256": "b27a25c3a4764edf7e0e485eae59eca032230a339decc5afe454f56e86f1b420"
+      "bytes": 6114,
+      "sha256": "d5d53dea0f669309dab956dd08f5a7bed1776d27d7aa01d06cdc4bb256eeddf5"
     },
     {
       "path": "src/emu/exynos-auto9-usi-spi.inc.c",
-      "bytes": 17852,
-      "sha256": "93af54002c119c0d2e20961078565103892bd0e349cdfdf0a03aca99f7508c54"
+      "bytes": 17610,
+      "sha256": "655d6493e5e98c2108a86939ea4e0956cc867d692fddaf3a2dc903f6984e1e1f"
     },
     {
       "path": "src/emu/exynos-auto9-usi-uart.inc.c",
-      "bytes": 9811,
-      "sha256": "60d582cf68341ef9b849ea7d995addd23308a435928c741c9734665e08603630"
+      "bytes": 9711,
+      "sha256": "e70398e6bce14ce47149b52bf6b22b1d5ab1e0d3157269891042625e322b064d"
     },
     {
       "path": "src/emu/exynos-auto9-vgen.inc.c",
-      "bytes": 5341,
-      "sha256": "7473b6a505863862fcb6c8891cc476fed261b46c8c698b805acfda8fdd29cd57"
+      "bytes": 5179,
+      "sha256": "cb114a5e8129a2eadb3451e4b372e35b752cc85b1bd80012e8ba60071acfb27d"
     },
     {
       "path": "src/emu/exynos-auto9-windows-file-ram.inc.c",
@@ -1236,6 +1306,46 @@
       "path": "src/emu/gl-forward/COPYING",
       "bytes": 17880,
       "sha256": "dd3ce02338c3a48abb6ba59b48809f7108a8bd242cb0cc8be90daafa30707c28"
+    },
+    {
+      "path": "src/emu/gl-forward/android-buffer-map.h",
+      "bytes": 3107,
+      "sha256": "a7be6bb586f93ea0071ae488d964f46042321172f35c53431aabc5486cded5f3"
+    },
+    {
+      "path": "src/emu/gl-forward/android-gl-capabilities.h",
+      "bytes": 1856,
+      "sha256": "a4ff60b5c4ae18e6cd19349e7db894eacb3ad37dd2fa2bfd540cd018f91226e7"
+    },
+    {
+      "path": "src/emu/gl-forward/android-gles3-client.h",
+      "bytes": 22967,
+      "sha256": "a67aa86a4e933456e38edf2117213654abd28013acbd0d1a5fdce48aeb551ac2"
+    },
+    {
+      "path": "src/emu/gl-forward/android-gles3-host.h",
+      "bytes": 22866,
+      "sha256": "4de3d0c2cecc0c8b685e3f1b5c7f16969eeb76bde299aab671067757653bba4d"
+    },
+    {
+      "path": "src/emu/gl-forward/android-gles3-probe.c",
+      "bytes": 10491,
+      "sha256": "20a5382afd0346059c65ca1d761d2f2d5b2c20d12ec8ad90e7f85dea7eaaa909"
+    },
+    {
+      "path": "src/emu/gl-forward/android-gles3-procs.inc",
+      "bytes": 3013,
+      "sha256": "4a69cae4b21c3109d99a97c5c3e00d8e45d8c29e890d2b44074462e258c7e3d9"
+    },
+    {
+      "path": "src/emu/gl-forward/android-gpu-probe.c",
+      "bytes": 1527,
+      "sha256": "60159f2f5eb5945f3d21347589c0c0ee7ea5fe70134c50aea60e7a2113be1b65"
+    },
+    {
+      "path": "src/emu/gl-forward/android-shared-ram.h",
+      "bytes": 3002,
+      "sha256": "7dff58c94924c35368428e47fc8f21909befb63f3244b52a8ba8be5db91eb865"
     },
     {
       "path": "src/emu/gl-forward/audi_shaders.h",
@@ -1279,8 +1389,8 @@
     },
     {
       "path": "src/emu/gl-forward/egl-client.h",
-      "bytes": 13941,
-      "sha256": "902eee13fb932d7558e24b083fbc19d03551f46ade704efa6511b8afa34b26e1"
+      "bytes": 15579,
+      "sha256": "b6f59e72ae1b77d48595308d9426d44762d4636875a8c6d4ef0a1ddf14e4f4a3"
     },
     {
       "path": "src/emu/gl-forward/egl-fixture.c",
@@ -1289,8 +1399,8 @@
     },
     {
       "path": "src/emu/gl-forward/egl-host-darwin.h",
-      "bytes": 19208,
-      "sha256": "6f18bd437154dbec736b3a1a052a272c94fc6a4f1f46e6ecc92d1c16195a7853"
+      "bytes": 19257,
+      "sha256": "b46fd93bd2ac3d401ae4007a40649bb8b94fe75ac609b0cae9550f3cbbb030ed"
     },
     {
       "path": "src/emu/gl-forward/egl-host.h",
@@ -1309,8 +1419,8 @@
     },
     {
       "path": "src/emu/gl-forward/fd-transport.h",
-      "bytes": 6408,
-      "sha256": "74ca5ec1a0c177e7ab6c784d1248a4576a870e9d78fa58ba5ec894f30cf23497"
+      "bytes": 7446,
+      "sha256": "546146dcf364053da1ed5deb705f0cea17971ad2d792f78bc1edfbd1f9acb86a"
     },
     {
       "path": "src/emu/gl-forward/gl-buffer-map-host.h",
@@ -1319,18 +1429,18 @@
     },
     {
       "path": "src/emu/gl-forward/gl-procs.inc",
-      "bytes": 3786,
-      "sha256": "f5ca9fcf6980ce375f1d13b7f7ba5be0dd54276948276897780fe486bd1467f9"
+      "bytes": 3832,
+      "sha256": "0488cbf180e68bbd6ba19ebb1959e9d54bb7c0e2408a01961ff56077883a2664"
     },
     {
       "path": "src/emu/gl-forward/gles-client.c",
-      "bytes": 30401,
-      "sha256": "1fe47514c40c859be80740d5fecc7533ff62f1fb96eb331278d86c67b346ab60"
+      "bytes": 34364,
+      "sha256": "71c614d92664aa5cb49681f23efdf983f06eddd3afafb373e65fb0426ac4110f"
     },
     {
       "path": "src/emu/gl-forward/glhost-darwin.c",
-      "bytes": 54588,
-      "sha256": "48f4b7eb95537bc02bbc6db2b890e1ae68063e0f85f5b6b4ad6c917d1789bf73"
+      "bytes": 60879,
+      "sha256": "bbe6e3251940f6f3e0d9a9ba0528a71f6af9763620e3a74f1d871ba42f41259f"
     },
     {
       "path": "src/emu/gl-forward/glhost-win32.c",
@@ -1350,7 +1460,7 @@
     {
       "path": "src/emu/gl-forward/hmi-runtime-inputs-darwin.json",
       "bytes": 1465,
-      "sha256": "011fef58c93b132e7082972a80930c7f8998b947e0dafda5a81e5b45fb43dc4a"
+      "sha256": "bc92e342f72f4e0baa96c960e729b3347bb9a1acbaa4505ee1372fb57af04152"
     },
     {
       "path": "src/emu/gl-forward/hmi-runtime-inputs.json",
@@ -1381,6 +1491,11 @@
       "path": "src/emu/gl-forward/native-aliases.inc",
       "bytes": 37250,
       "sha256": "94b72a02fae9a4a14424b087bb7eb76734b74793681b3e748aed861eb3b425d9"
+    },
+    {
+      "path": "src/emu/gl-forward/native-bulk.h",
+      "bytes": 1237,
+      "sha256": "4f872998d4be64aa6ee7ed10cb228aa9afb11648680d1c37b7406871084f47df"
     },
     {
       "path": "src/emu/gl-forward/native-readback-host.h",
@@ -1419,8 +1534,8 @@
     },
     {
       "path": "src/emu/gl-forward/qnx-transport.h",
-      "bytes": 17839,
-      "sha256": "b0867dfccc743dfa2e0a3cb8bb13b6628e56eca4185cdb2835a792b9676917b2"
+      "bytes": 19933,
+      "sha256": "7849026f13d0d1ed3a1acc609f863e230f2986e3823e1874b44435d3953e9bd6"
     },
     {
       "path": "src/emu/gl-forward/reserve-guest.py",
@@ -1429,8 +1544,8 @@
     },
     {
       "path": "src/emu/gl-forward/runtime-darwin.py",
-      "bytes": 15418,
-      "sha256": "671fa16b714e93e17354d33cdb85914dba5e161ce2691a49da2955d653f3989b"
+      "bytes": 15500,
+      "sha256": "ba995ad54379d52c45657f143e4e7359d9335c77275be7eb9596380087d0b620"
     },
     {
       "path": "src/emu/gl-forward/runtime-inputs.json",
@@ -1454,8 +1569,18 @@
     },
     {
       "path": "src/emu/gl_center_live_darwin.py",
-      "bytes": 7381,
-      "sha256": "255af92cbc97738898f62806d06b12cbfcc44e9fc285a04d49aaf4c4f526b69c"
+      "bytes": 7773,
+      "sha256": "2c0d8efd2d964a2165c75bbcdba7652ed5bcf064d89208b91e1c19bc922ccabe"
+    },
+    {
+      "path": "src/emu/hmi-android-launch/StatusChangedTimeoutableResponseImpl.java",
+      "bytes": 3762,
+      "sha256": "148c355c1e615670768ee5243571a887ee2b287e3114f59aa22b8ca9984aba65"
+    },
+    {
+      "path": "src/emu/hmi_android_launch.py",
+      "bytes": 4830,
+      "sha256": "9dae28804a4e0be56079daa95821a1aa42923f37029d46ea0ff5ae4d282387e4"
     },
     {
       "path": "src/emu/inspect_boot_crash.py",
@@ -1569,8 +1694,8 @@
     },
     {
       "path": "src/emu/macos_process.py",
-      "bytes": 511,
-      "sha256": "0b506ac88c52e3a39f0661994511110bb37fab1a834ceaec05cbaa10138fd6e6"
+      "bytes": 1846,
+      "sha256": "1d054f4825882c0cd3702c8a50fa1fe3e08bf9bc3a593d6c2d7fd5ff5306521d"
     },
     {
       "path": "src/emu/mali_g3d1_platform.py",
@@ -1594,8 +1719,8 @@
     },
     {
       "path": "src/emu/native_center_live_darwin.py",
-      "bytes": 7612,
-      "sha256": "1d47578d41e93e0aaa62009e776b38987e1c893ea5ed775e55b539800364bdc2"
+      "bytes": 7691,
+      "sha256": "d8a39b9f7cb8d8eeefac0911c671bc95a8bbdf3f19f9f5d6890a03b35cd40946"
     },
     {
       "path": "src/emu/native_center_window.py",
@@ -1650,12 +1775,22 @@
     {
       "path": "src/emu/offline_android_console.py",
       "bytes": 10493,
-      "sha256": "07586a69c14cdeee1d04231fa37e00db03f26f669f8e8f94db9da2421be98e7a"
+      "sha256": "6608c8b2a644e80f478fe2dd903ff2ab01806335901cb6819b38da73d2be82ce"
+    },
+    {
+      "path": "src/emu/offline_android_graphics.py",
+      "bytes": 11325,
+      "sha256": "71c6047285f27146b8b64ba6f4c0807b3a438f9a4806c552d187b8739d144ef0"
     },
     {
       "path": "src/emu/offline_android_seed.py",
-      "bytes": 5621,
-      "sha256": "c0f786352cf0ecc38c4c034500b003977172be7bc3bfd4fe5e8060c100502bf1"
+      "bytes": 5969,
+      "sha256": "039de738869958127b8c90448833c1da712d94dd6c1cf2c6c7b17f3aefa7bfb6"
+    },
+    {
+      "path": "src/emu/offline_android_softpipe.py",
+      "bytes": 6657,
+      "sha256": "e9b2d9415978444c8d55e65982dc12b57ba6e2aa5005d54a51d3aae63a245b34"
     },
     {
       "path": "src/emu/offline_android_waits.py",
@@ -1669,8 +1804,8 @@
     },
     {
       "path": "src/emu/offline_bench_hmi_darwin.py",
-      "bytes": 25496,
-      "sha256": "b6a3e863c2da4bc7faa8bf7db412888506b8ef4e185f78f7e171faf53efb0a02"
+      "bytes": 31940,
+      "sha256": "1f051d471b220d6dfa531ccfea588e74632455e001e9a807fce3fd03e4607aad"
     },
     {
       "path": "src/emu/offline_clock.py",
@@ -1679,8 +1814,8 @@
     },
     {
       "path": "src/emu/offline_development.py",
-      "bytes": 20986,
-      "sha256": "295bfad27f12863f82b4252138281141a796c7f0a36b56c29c961a1e9b117979"
+      "bytes": 25672,
+      "sha256": "91ed1278e2856bee5c073a760b8368da2607f9411e5674cde99ecea808be2c9c"
     },
     {
       "path": "src/emu/offline_id3_config.py",
@@ -1704,8 +1839,8 @@
     },
     {
       "path": "src/emu/offline_preinit.py",
-      "bytes": 10660,
-      "sha256": "aa81c6240dd40153e26b38f594ab7d7faf2772a071e1ece6f555adc9ce79fae7"
+      "bytes": 14175,
+      "sha256": "93df74eaf83af437e94671f3e0c580910244fb86e23037f938382685edf69f16"
     },
     {
       "path": "src/emu/offline_software_keystore.py",
@@ -1719,13 +1854,13 @@
     },
     {
       "path": "src/emu/original_8704_vm.py",
-      "bytes": 66526,
-      "sha256": "e62e85c6f795cf6f6ed441909f58bc266423ccf09d994703e73d0d4087f1d98b"
+      "bytes": 67501,
+      "sha256": "80a681e602caa20aa648e3add3f0d298a522a4e8e51ca7ccadf8c83f0452a1e5"
     },
     {
       "path": "src/emu/patch_qemu_exynos.py",
-      "bytes": 89159,
-      "sha256": "321eabe4d7627e821bb9b37b1214962cdaaf53428b07223e4da624e69d395f2a"
+      "bytes": 88703,
+      "sha256": "308951e24232712cdf4ff5a463da8232f95dbebe6f66382b869488ed9316b5a6"
     },
     {
       "path": "src/emu/patch_qemu_xtensa_audio.py",
@@ -1789,8 +1924,8 @@
     },
     {
       "path": "src/emu/qnx_display_identity.py",
-      "bytes": 3275,
-      "sha256": "d3a24224870b2b0ecc242b9eb471ae05813a984b8399d86b62cbe97f613df61b"
+      "bytes": 3750,
+      "sha256": "fa0e164f4375ee3dde0bbca03f8cd5cd859a76ba1c7c9800a131cbc4b4f09e08"
     },
     {
       "path": "src/emu/qnx_dp0_platform.py",
@@ -1809,8 +1944,8 @@
     },
     {
       "path": "src/emu/qnx_gl_forward.py",
-      "bytes": 18773,
-      "sha256": "1cf270bc79383e61a8bb068d496c9e8388a1a17a9cb4d67c988125f6cfb56f51"
+      "bytes": 19081,
+      "sha256": "40f40703fcec5047001e5502ab8c7a753b6c3853c23b8c76daa548834638f9ad"
     },
     {
       "path": "src/emu/qnx_hud_startup.py",
@@ -1984,8 +2119,8 @@
     },
     {
       "path": "src/emu/test_original_8704_vm.py",
-      "bytes": 51001,
-      "sha256": "09794f4d8d0a12a6c4e17c68baaeede9fed59bd7ab0486783656caf1fedcf59a"
+      "bytes": 52643,
+      "sha256": "99d942429bcc3f2907a358ede55d532b249d624028880dd06f31c9429110a1c9"
     },
     {
       "path": "src/emu/test_pcie2_platform.py",
@@ -2134,8 +2269,8 @@
     },
     {
       "path": "src/emu/vlm_offline_live_darwin.py",
-      "bytes": 286157,
-      "sha256": "7d9990c0ad31f72524de79cb9168c253f0282a9d006c487d63fdf76691483ec6"
+      "bytes": 286352,
+      "sha256": "4f1805d370943fe35fdb52ee01a78cc7388b658ac2eff502e908ef795523e171"
     },
     {
       "path": "src/emu/vlm_platform.py",
@@ -2158,34 +2293,14 @@
       "sha256": "4730d85bcefeb04a8f6473d7f81486da9aef5d9f85088ed6819cd6d486ab2c6b"
     },
     {
-      "path": "src/hvf_android/build/domain-tap",
-      "bytes": 5624,
-      "sha256": "23611e77bf68f1dd4a7470e7f8a2c8a8c5274e40a5c8ad6f7805b4dc816978da"
-    },
-    {
-      "path": "src/hvf_android/build/gralloc.bench.so",
-      "bytes": 826632,
-      "sha256": "093aa40ea933db90ece31fdbe5f5b86cd01b3b255308f6321f0bb61f7380cfa2"
-    },
-    {
-      "path": "src/hvf_android/build/hwcomposer.bench.so",
-      "bytes": 29224,
-      "sha256": "16503e8e5d620d28ded5969bd016e98ac04cd81b04c118cb91fdee691ed47dbe"
-    },
-    {
-      "path": "src/hvf_android/build/keystore-software",
-      "bytes": 447770,
-      "sha256": "0ad4c29c8f217cac38851a024ae1cd712c6989cbd2bfc9bc546ba3f122532aaa"
-    },
-    {
       "path": "src/hvf_android/build/keystore-software.json",
-      "bytes": 737,
-      "sha256": "2c6fedd058e3678a158ef9bf09e6de5dfcdaecc9b7d03b46441b09279166b58d"
+      "bytes": 711,
+      "sha256": "24824be2c91a506a0a0cd88858980dc4065f00828f4cc6d497b64570e60cf1dc"
     },
     {
       "path": "src/hvf_android/frame.py",
-      "bytes": 2149,
-      "sha256": "a4e5c618ebed5adc8315e82cabc5482ef9f9a577edc2d235c7b546d13e32896d"
+      "bytes": 2751,
+      "sha256": "b209a8acd42e3ca5f26d9acdc81269c28dfff3c7b6d76349844ec657bd230b62"
     },
     {
       "path": "src/hvf_android/guest/arm32-setup.sh",
@@ -2199,13 +2314,13 @@
     },
     {
       "path": "src/hvf_android/guest/framework-setup.sh",
-      "bytes": 6711,
-      "sha256": "030678c1ac378e68f3f4649a141a5122a1bf53f76dfafee5f987c9aac38fc861"
+      "bytes": 8283,
+      "sha256": "fe3ab365a3f90cb12181068c48e5afa259a19d7f1c7c565b25f8f61195311e42"
     },
     {
       "path": "src/hvf_android/guest/network.sh",
-      "bytes": 1657,
-      "sha256": "15730ff5d1bf5f472fbdaa10967bf7470665f9b0fe3eeadd3d51486831e69917"
+      "bytes": 1869,
+      "sha256": "3b51adc1b6147423992af1c7aa49a26c1572ac73fdcb4a586f85e91b1d6248c7"
     },
     {
       "path": "src/hvf_android/guest/probe-init.sh",
@@ -2213,34 +2328,9 @@
       "sha256": "ae7c990e0b7ce2343618541bba60a0d15cdefdeb16c2066cbd4121f70d36f097"
     },
     {
-      "path": "src/hvf_android/local/link/libc.so",
-      "bytes": 978264,
-      "sha256": "46164595086e73447460c3384b01fb4a0a956d23e4870182dba0d4774696957d"
-    },
-    {
-      "path": "src/hvf_android/local/link/libcutils.so",
-      "bytes": 70456,
-      "sha256": "f891555e3f0b7743b537520a0aa8267c2ca134153b345fca668c19c861059a4d"
-    },
-    {
-      "path": "src/hvf_android/local/link/libdl.so",
-      "bytes": 14176,
-      "sha256": "cf34c08cb33b841e96c6005a8de1509f9175c61e0f4db94bff04e861493e2ad0"
-    },
-    {
-      "path": "src/hvf_android/local/link/libhardware.so",
-      "bytes": 11232,
-      "sha256": "bf8628edb011bd14cb9ea595b29243e68151f49647f1e650bc9944c9624ebe13"
-    },
-    {
-      "path": "src/hvf_android/local/link/liblog.so",
-      "bytes": 72008,
-      "sha256": "568fc7cd164deabd8fa6b5351683c5f6d7b63fc69b6bebc33870635b3630ec8f"
-    },
-    {
-      "path": "src/hvf_android/local/link/provenance.json",
-      "bytes": 1179,
-      "sha256": "6b3293332a278c990eb3bcfe4ac7d04378078d87bc5376058d0deba4a10085ac"
+      "path": "src/hvf_android/guest/rsiclient.properties",
+      "bytes": 1080,
+      "sha256": "b73cd1cc159754f91d9151903247368aff49c62b5bddf2815e649a568b1972f0"
     },
     {
       "path": "src/hvf_android/media.py",
@@ -2253,14 +2343,19 @@
       "sha256": "5ffe5e814987d55429a5be2b6a6fe0c1c0987297c5702658c8118766c6adda19"
     },
     {
+      "path": "src/hvf_android/native/background-budget.c",
+      "bytes": 3059,
+      "sha256": "520da10f50d7ce961709ccab7c5024b1bc613022a024cc54830dda7385e4f30f"
+    },
+    {
       "path": "src/hvf_android/native/domain-tap.c",
       "bytes": 2930,
       "sha256": "2928aadfe1162fcf19155215abd537e9fda9773e8c101c3daccbfb31d9245bc9"
     },
     {
       "path": "src/hvf_android/native/gralloc-bench.c",
-      "bytes": 5934,
-      "sha256": "49c18e9b78ed5f49b2171b350bdda2c34db5e948ee0e361667943e2fde03f2b3"
+      "bytes": 6126,
+      "sha256": "3b46920156943afec8f6046e0de74ae328b2161d773db5b8f7ffbcd4c33aa729"
     },
     {
       "path": "src/hvf_android/native/hwc2-headers-provenance.json",
@@ -2269,8 +2364,8 @@
     },
     {
       "path": "src/hvf_android/native/hwcomposer-bench.c",
-      "bytes": 11202,
-      "sha256": "d5dc25129a05ceed9519a08e11bf77ca7a2debba308c98c526c5fd64b1b12ed6"
+      "bytes": 12113,
+      "sha256": "0c3e43dee3d5df6581819011e74c46d33a165f3b8d5df006bb76ee30dcd8e7a9"
     },
     {
       "path": "src/hvf_android/native/include/cutils/native_handle.h",
@@ -2323,14 +2418,19 @@
       "sha256": "c35957f8942771d647cab4c913807ebdce2d0ba9f540728db4cf99923910028f"
     },
     {
+      "path": "src/hvf_android/native/input-bridge.c",
+      "bytes": 3280,
+      "sha256": "b3d364ad0e0be8d2f2ec99c57cce22a11c50301bdb92ac0b6745d1078c6d01b9"
+    },
+    {
       "path": "src/hvf_android/platform_manifest.py",
       "bytes": 1682,
       "sha256": "88b194dfa37190551862ec9c6528110fc23b32785010fcb46e57a68bef39e38a"
     },
     {
       "path": "src/hvf_android/probe.py",
-      "bytes": 6837,
-      "sha256": "86d1d426d17821990206aa0a31cab01325d67adfea732c4db59a6bba32212208"
+      "bytes": 9107,
+      "sha256": "6014a2b221ec9dbaa5975d5af8fe6babcbfd88fadb1840e7a69d04c1c0a8ded5"
     },
     {
       "path": "src/hvf_android/runtime/arm32/COPYING",
@@ -2343,19 +2443,14 @@
       "sha256": "31c90ce76b6f5aab90a205851e71d5c27e31c0aa3d7017a4383b98a6fe3f1faa"
     },
     {
-      "path": "src/hvf_android/runtime/arm32/arm32-exec",
-      "bytes": 67504,
-      "sha256": "d5aa1d75118cfb71c2b5d7057bc56e3d826b9e10fd451f8ddfd3e4f972db856a"
-    },
-    {
       "path": "src/hvf_android/runtime/arm32/dependencies.txt",
       "bytes": 346,
       "sha256": "addd10dbf76ba890736302b0736355ea7cc87a3fbe84a71d2a42bd217a65bf33"
     },
     {
       "path": "src/hvf_android/runtime/arm32/native-build.json",
-      "bytes": 2613,
-      "sha256": "6175053284ca1c1a764f1cffdb384515ed17a5f283768a49727ce9a6fcc1695e"
+      "bytes": 2301,
+      "sha256": "e14545ed910a8015b8e7ba56cabb940e0b67489ed8b031c5ddcb8ec179be3f70"
     },
     {
       "path": "src/hvf_android/runtime/arm32/qemu-android-abi.patch",
@@ -2363,44 +2458,9 @@
       "sha256": "da3843159dc358c818fb8bbcf42d251865b171aee966642f20be2457cd2f16e7"
     },
     {
-      "path": "src/hvf_android/runtime/arm32/qemu-arm",
-      "bytes": 3283008,
-      "sha256": "8854397ef2fe43065169baade1ecb6a98215c9789708613b47443c710d713d23"
-    },
-    {
-      "path": "src/hvf_android/runtime/arm32/qemu-libs/ld-musl-aarch64.so.1",
-      "bytes": 723480,
-      "sha256": "652a04bcb0326733f762eca799887bbc9e070df0a0d6668238769f6dfcdc77c2"
-    },
-    {
-      "path": "src/hvf_android/runtime/arm32/qemu-libs/libglib-2.0.so.0",
-      "bytes": 1445168,
-      "sha256": "5708c608ecf9ecad77c467cd9b8316bf385e7186cb0358f14f2d4e601e92799a"
-    },
-    {
-      "path": "src/hvf_android/runtime/arm32/qemu-libs/libintl.so.8",
-      "bytes": 198408,
-      "sha256": "8c2588462fad390737fb2bf4bb474642e60e728e6f94c3eff9ce55c21eff1831"
-    },
-    {
-      "path": "src/hvf_android/runtime/arm32/qemu-libs/libpcre2-8.so.0",
-      "bytes": 788464,
-      "sha256": "070987f1cfe8cd02a5f188913e4562906dffc9dae12461c996ef2d422901c3b3"
-    },
-    {
-      "path": "src/hvf_android/runtime/arm32/qemu-libs/libz.so.1",
-      "bytes": 133008,
-      "sha256": "5f05cb927503c68316a56a1588611cb72b7d05c160b780d92bfa6b8cfccda762"
-    },
-    {
       "path": "src/hvf_android/runtime/kernel/COPYING",
       "bytes": 18693,
       "sha256": "af8067302947c01fd9eee72befa54c7e3ef8a48fecde7fd71277f2290b2bf0f7"
-    },
-    {
-      "path": "src/hvf_android/runtime/kernel/Image",
-      "bytes": 26210816,
-      "sha256": "22d5678eecbced78556e4a44293a15bcac54feb3364fecdd392ab6551c112650"
     },
     {
       "path": "src/hvf_android/runtime/kernel/kernel.config",
@@ -2413,69 +2473,19 @@
       "sha256": "196f2783fd4364ffbff1cdcded5b1c09a7fe5e77203dd56a8507354b8c892cd7"
     },
     {
-      "path": "src/hvf_android/runtime/mapper/android.hardware.graphics.allocator@2.0-impl.so",
-      "bytes": 24912,
-      "sha256": "e9ddd342b5e86923abe89cfb51786c204a5878e32b1d52a3062fc7e3f7d11bb1"
-    },
-    {
-      "path": "src/hvf_android/runtime/mapper/android.hardware.graphics.allocator@2.0-service",
-      "bytes": 11584,
-      "sha256": "3cd4865412585a79ae34dcbf6c4c7e77fd303e5a183973650da8bc43425a338b"
-    },
-    {
-      "path": "src/hvf_android/runtime/mapper/android.hardware.graphics.mapper@2.0-impl.so",
-      "bytes": 34432,
-      "sha256": "74ed457539df186142af4ad259cfe3975829e49b01ba13ab8c83ea62666bead9"
-    },
-    {
       "path": "src/hvf_android/runtime/mapper/android11-dependencies.json",
-      "bytes": 1263,
-      "sha256": "28542684c31dc3aa3f399799a4d5609436c33113e1c63a945f9bf0527d6778c3"
+      "bytes": 1185,
+      "sha256": "cf56e902a4b12868685021963dce482bb72e1a21176bd1f29b69dd2ce65819e5"
     },
     {
       "path": "src/hvf_android/runtime/mapper/provenance.json",
-      "bytes": 1222,
-      "sha256": "2745a15fff5aa0644a895e1592ebc022e9ca081798c8c1dc785c92c55ef2aa08"
+      "bytes": 1144,
+      "sha256": "d719ada5d33fa4f3ec8a804ddee8f8e7f05046408aa1b8b4e4222dfe871a63d7"
     },
     {
       "path": "src/hvf_android/runtime/modules/provenance.json",
-      "bytes": 1705,
-      "sha256": "a16666cd58acd5eec30c07e3da0f68e8005310c8fbf6a6efe83bb5d07bff05c6"
-    },
-    {
-      "path": "src/hvf_android/runtime/modules/virtio-rng.ko",
-      "bytes": 220672,
-      "sha256": "be5ef3b9d46c552ed218e044bdc6a1fa9044453e43af9e9ab00781dcd6a84219"
-    },
-    {
-      "path": "src/hvf_android/runtime/modules/virtio_blk.ko",
-      "bytes": 367696,
-      "sha256": "bdccc4d9f29ded33852187580341c89303602f444d6a0ed0bb6e2f8991ada158"
-    },
-    {
-      "path": "src/hvf_android/runtime/modules/virtio_console.ko",
-      "bytes": 519816,
-      "sha256": "6fd0a39a331cc638860ab2f137d4d65e70260487c155265fc8fc143648243475"
-    },
-    {
-      "path": "src/hvf_android/runtime/modules/virtio_mmio.ko",
-      "bytes": 313592,
-      "sha256": "dbb6e2cb6815243ff8595a1c8385067a876e4f16297383fe2a857d47852e9912"
-    },
-    {
-      "path": "src/hvf_android/runtime/renderer/libEGL_swiftshader.so",
-      "bytes": 2723168,
-      "sha256": "bff96edc9965e7889db7cd770fc2305e6f8f2d3b46f9c527825e04be4c9d8760"
-    },
-    {
-      "path": "src/hvf_android/runtime/renderer/libGLESv1_CM_swiftshader.so",
-      "bytes": 13412832,
-      "sha256": "fc4e2ced2010f4fb7b5125e701ed11fadaaa85e275f34438cac2b0d1f8e6c2b3"
-    },
-    {
-      "path": "src/hvf_android/runtime/renderer/libGLESv2_swiftshader.so",
-      "bytes": 14037264,
-      "sha256": "e415dd4b2c5a9a3075078645c243c6eafe3dee59998e30060a503bef62768e8d"
+      "bytes": 1601,
+      "sha256": "d6999c7942ebb96b957b41e95643591f3953fdabf1ddbbe14727810e93e1561f"
     },
     {
       "path": "src/hvf_android/runtime/renderer/provenance.json",
@@ -2483,44 +2493,54 @@
       "sha256": "5b97a47145699e67d12dfd053702b0da144debf09ca52c589da0542965ceab4f"
     },
     {
+      "path": "src/hvf_android/runtime/renderer/softpipe/LLVM-LICENSE.txt",
+      "bytes": 15141,
+      "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/Libcxx-LICENSE.txt",
+      "bytes": 16703,
+      "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/Mesa-LICENSE.txt",
+      "bytes": 4026,
+      "sha256": "a00275a53178e2645fb65be99a785c110513446a5071ff2c698ed260ad917d75"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/provenance.json",
+      "bytes": 11125,
+      "sha256": "09fd4fd828282b9b4a160469d4ee3da50f8310081685b5ebae54d2845bf101bd"
+    },
+    {
       "path": "src/hvf_bench/LICENSE",
       "bytes": 1084,
       "sha256": "b7608db088187942f84e7f703733ff8986b9ea48faad1e8827b776d4a2e0bb8b"
     },
     {
-      "path": "src/hvf_bench/build/bench-platform.jar",
-      "bytes": 50678,
-      "sha256": "143059afe140a9f0aa8b6e088f11b336937a494c010b683371c9d57b5b8cabd4"
+      "path": "src/hvf_bench/guest/account-service.py",
+      "bytes": 15752,
+      "sha256": "39c0e1e962c12177776a38d2f95a8544228354ada8652b9605bd4b44a0dfa314"
     },
     {
-      "path": "src/hvf_bench/build/libegl-forward-bridge.so",
-      "bytes": 19784,
-      "sha256": "8d2e48bb77716bfc64a9a24dbaede74d5a7c0664485e3c75375d56dc5fd36bda"
-    },
-    {
-      "path": "src/hvf_bench/build/libmali.so.0",
-      "bytes": 2736,
-      "sha256": "7711e75f0ae1062dd04decc4c5c94a2ae79727dc0b1be7818baa84a05910a673"
-    },
-    {
-      "path": "src/hvf_bench/build/libnavigation-gnss.so",
-      "bytes": 6496,
-      "sha256": "f445f6bba4ff49aa19df09a4d221ac2d1aa5c49cf126c13b7707c6d5ab2fa7c8"
-    },
-    {
-      "path": "src/hvf_bench/build/libunified-touch.so",
-      "bytes": 9152,
-      "sha256": "224a15ce1a4bc80995952d48aa5de7781d75a526ae854f84f46688bc62208f52"
-    },
-    {
-      "path": "src/hvf_bench/build/rem-input.so",
-      "bytes": 9400,
-      "sha256": "ab81d5043bba88c459c039530ccf80ef0bd5013f26132f44e5580f3b48588a44"
+      "path": "src/hvf_bench/guest/androidcontrol-service.py",
+      "bytes": 4368,
+      "sha256": "5773be49c7c7787e7ed205848baa0932a8a2dea04935d37386a6fb8d2c219dcf"
     },
     {
       "path": "src/hvf_bench/guest/baseline-init.sh",
       "bytes": 152,
       "sha256": "6982c74cb41f7ae4f181ece5bcdf69bdb2bc603a4ae129cbeec65bfb37355624"
+    },
+    {
+      "path": "src/hvf_bench/guest/car-identity.py",
+      "bytes": 1948,
+      "sha256": "b91d61f06af43fe4592e5ab369de4e66be0f30e82fdfcddd227d1224a44c04c3"
+    },
+    {
+      "path": "src/hvf_bench/guest/carservice-service.py",
+      "bytes": 6770,
+      "sha256": "713bc6906b4cf5168c9f7f9806ab70399cb29d6d8b98e006112137117cd6a06a"
     },
     {
       "path": "src/hvf_bench/guest/display-map-apply.sh",
@@ -2534,13 +2554,13 @@
     },
     {
       "path": "src/hvf_bench/guest/display-setup.sh",
-      "bytes": 3541,
-      "sha256": "604a9ac8192d2851c4a07bddae37fd7281e1767cec3a0a8ff31fdec0e27fc5a6"
+      "bytes": 3458,
+      "sha256": "f227cbff99c92214d067362decf4b7c540744dc8bbb2f8c2e8e55fc790ac0d51"
     },
     {
       "path": "src/hvf_bench/guest/domain-network.sh",
-      "bytes": 643,
-      "sha256": "e3f6384de20b3ca964cbda0344882509648ab090e71fd094c8dec2bdc0d3b3f6"
+      "bytes": 987,
+      "sha256": "49d8a751b8665b6050092390eb507d0642ab59e0d44b96f67e27877803e358e5"
     },
     {
       "path": "src/hvf_bench/guest/gateway-probe.py",
@@ -2549,33 +2569,43 @@
     },
     {
       "path": "src/hvf_bench/guest/gateway-setup.sh",
-      "bytes": 3978,
-      "sha256": "581c69f0af2a32cca116a720aaa6081c64d610fb15db6b3a9f45975258b788d2"
+      "bytes": 3743,
+      "sha256": "5279978c1b4137d5cc53356595a72781eb3b5f5ecaadd377dc7d3f3e27822a90"
+    },
+    {
+      "path": "src/hvf_bench/guest/hashedvin-snapshot-service.py",
+      "bytes": 9058,
+      "sha256": "0c606f0323709fb28e0be1d0d473e91aff4b869ea6ea55dc3eb4eb0c611a1aef"
     },
     {
       "path": "src/hvf_bench/guest/hmi-init.sh",
-      "bytes": 15194,
-      "sha256": "51a80514756a0bda474734d25401b57842cbd0bd07f1f6145c0bbf903f1c9e1f"
+      "bytes": 16058,
+      "sha256": "c5955a244280f40182b87227ae5b66e5250014d32c85683c1e59d1505a6e76df"
     },
     {
       "path": "src/hvf_bench/guest/host-clock-setup.sh",
-      "bytes": 1094,
-      "sha256": "3b4ba6fcabb96a7021371fe9fb93805cc13b19e03e746eab33ef333443a27a1c"
+      "bytes": 1018,
+      "sha256": "1f03577acc787dd3028a792243c73bf6cc71844e32aa7b2dc575636d0dae9710"
     },
     {
       "path": "src/hvf_bench/guest/host-clock.py",
-      "bytes": 4293,
-      "sha256": "6fb83016235241ffa76ca5420f3b8b4904f5677e3c37b1d403194852548ff928"
+      "bytes": 4135,
+      "sha256": "d985ce12b8f92eee5b5d41cfdd69f225035043aa18d71b894a29bcc4b4ebb97a"
+    },
+    {
+      "path": "src/hvf_bench/guest/kipc-broker.py",
+      "bytes": 5679,
+      "sha256": "85e332904ea920b52178203e86c0d0ea5ce4787befc57ef6943251115ac34139"
     },
     {
       "path": "src/hvf_bench/guest/native-pointer.py",
-      "bytes": 2335,
-      "sha256": "86a05b3b03a428ec6eb3beea7e3ed6a6aa6a877a25f77fe6eed04b547569bf07"
+      "bytes": 2263,
+      "sha256": "88ddbaab6c27ffaaec286f6240b56355979afb13c499a846c94d3a4968d317ef"
     },
     {
       "path": "src/hvf_bench/guest/native-rsi-setup.sh",
-      "bytes": 1386,
-      "sha256": "76fb3300a406a5fe1fade85eee30462e9f9f4962fc11a54d1e035430724e6b06"
+      "bytes": 3085,
+      "sha256": "c1cfc2055a8195dbd42b6c79a2c33b241f53a9350edd24124e3ba76865030fe1"
     },
     {
       "path": "src/hvf_bench/guest/navigation-log.py",
@@ -2589,8 +2619,8 @@
     },
     {
       "path": "src/hvf_bench/guest/navigation-motion.py",
-      "bytes": 6103,
-      "sha256": "55b26d80bc38133d15b8a51211e96a564126f70160e8236a7f79f1c0af46d334"
+      "bytes": 6967,
+      "sha256": "e199d51932546900048a823d192c70c135c8b5976322f7fa7b5d4d522eca7e83"
     },
     {
       "path": "src/hvf_bench/guest/navigation-network.sh",
@@ -2599,13 +2629,18 @@
     },
     {
       "path": "src/hvf_bench/guest/navigation-run.sh",
-      "bytes": 4883,
-      "sha256": "ff7720d51711e7facc2e5c98535105c218c354df946adc3de6b40ab22bc8dcec"
+      "bytes": 6196,
+      "sha256": "99af4036e14a94cc87ab54af49e0a2880c0ddc5b92286ed7d5e84e21dddcd429"
     },
     {
       "path": "src/hvf_bench/guest/navigation-setup.sh",
-      "bytes": 2373,
-      "sha256": "a485184287239acf1d990384584a319a80a56089f95e89efa31dd17cb1424743"
+      "bytes": 2987,
+      "sha256": "c4e52301fca28f2d6272cea964b242d80d4887bc30fbaf56cca7f8bb4d945c37"
+    },
+    {
+      "path": "src/hvf_bench/guest/notificationcenter-service.py",
+      "bytes": 6052,
+      "sha256": "7fcde7ed87f231c848a47817013388763bfebbd1acd57a6ce8d12d0e2096f59e"
     },
     {
       "path": "src/hvf_bench/guest/online-service.py",
@@ -2614,18 +2649,18 @@
     },
     {
       "path": "src/hvf_bench/guest/permission-service.py",
-      "bytes": 4370,
-      "sha256": "a22086b8b69f98efcf7083ec6d353ccd27e97a877781ae4f21ac391220a4b444"
+      "bytes": 4663,
+      "sha256": "9738b8f32cb9e475f4ae274309aa8051f81698adea440247ad788cd6b94c232b"
     },
     {
       "path": "src/hvf_bench/guest/platform-readiness.py",
-      "bytes": 10795,
-      "sha256": "309f98f01e95883ae19b05c57597e7c54152989e533bd49086f0e112ead033b1"
+      "bytes": 10325,
+      "sha256": "b5c5b1bc2840cb9a69f72152d3bee9ea3bdfa54a993bad668ad58e6d4a335d35"
     },
     {
       "path": "src/hvf_bench/guest/platform-setup.sh",
-      "bytes": 5396,
-      "sha256": "b6bec4d0ae0a960d20a7d262dbe58541ca11f20645d517bf3a56820fa5892a24"
+      "bytes": 5812,
+      "sha256": "fb9027323c576e47e60c2feab30bbaca92efa1fe0ea77d8dfa45c08398327a18"
     },
     {
       "path": "src/hvf_bench/guest/probe-init.sh",
@@ -2634,8 +2669,8 @@
     },
     {
       "path": "src/hvf_bench/guest/qnx-gl-relay.py",
-      "bytes": 3389,
-      "sha256": "1e158aac864e6d309334ba9c518ee147b7f39375cda9557bc8c4edf7afad777a"
+      "bytes": 3721,
+      "sha256": "ffd5bf70d9de47ce8e665b177f1f70445ff29c5faf883a2d2f3e15d66c57149f"
     },
     {
       "path": "src/hvf_bench/guest/update-service.sh",
@@ -2653,54 +2688,24 @@
       "sha256": "df858458b462b8cd3eaca41923841d6c92c22c4988c6c53d95f160c668510bcc"
     },
     {
-      "path": "src/hvf_bench/local/car-configuration.json",
-      "bytes": 34463,
-      "sha256": "36c2f8ec43ee6f54b25daddd047a56151e23c14fff68e303209135386026114f"
-    },
-    {
-      "path": "src/hvf_bench/local/car-hvac-capture.json",
-      "bytes": 51632,
-      "sha256": "6171f43b0bb860ce876871f79f911529db3e6e8cc022b0fd6ddc4c385bbda954"
-    },
-    {
-      "path": "src/hvf_bench/local/compile/8704-provenance.json",
-      "bytes": 247,
-      "sha256": "778d81e322100696e3277084758775a0c83972472ab0e80106697815e74336f1"
-    },
-    {
-      "path": "src/hvf_bench/local/compile/hmi.jar",
-      "bytes": 87868200,
-      "sha256": "c23959ed50dce25d33aa0e8c503533b4a16336a07d26a61270d357d66d5f6c00"
-    },
-    {
-      "path": "src/hvf_bench/local/compile/osgi.jar",
-      "bytes": 12062,
-      "sha256": "69a64d1a1c4dd99b292f9d52af0bb25ad9d6d6b1260f6ce03f7fc7608b43844b"
-    },
-    {
-      "path": "src/hvf_bench/local/ric-id3-coding.bin",
-      "bytes": 25,
-      "sha256": "9ab9f2e91fba6ca5f57e260520de0db537c15556908f36ec7362dbbfed234bc0"
-    },
-    {
-      "path": "src/hvf_bench/local/ric-id3-diagApi.properties",
-      "bytes": 7909,
-      "sha256": "881dfc41c07a7fa8256eec0eebde39d60f1280160ab4d6e255cfce848a6de3d6"
-    },
-    {
-      "path": "src/hvf_bench/local/vehicle-profile.json",
-      "bytes": 1624,
-      "sha256": "80edcb0b8de9651efe094478e1081f1e9beb62156cc63447972a9771eb7c51bd"
+      "path": "src/hvf_bench/native/bounded-rsi-sockets.c",
+      "bytes": 2993,
+      "sha256": "f61cf1d122486d748bd0d6da921ddb94146ad6b4091889cb2516a2507450dd0c"
     },
     {
       "path": "src/hvf_bench/native/egl-forward-bridge.c",
-      "bytes": 4830,
-      "sha256": "46a2d214c6325abc15c5a7b8023d095109902ac5201d6ec4db118acbc93e10b5"
+      "bytes": 4721,
+      "sha256": "08a814ce06ccecdbc430846db55fe24567033880e82d0a9e08e24c36406212e8"
     },
     {
       "path": "src/hvf_bench/native/guest-tcp-relay/main.go",
-      "bytes": 4580,
-      "sha256": "dbde9dd04812b8a8d13ff8e4fbcafde15e029083bf38727c684a2d24527d24b4"
+      "bytes": 4460,
+      "sha256": "1381d050708fa5b3889eac892c2029b0b895dafd9ef640e7a45033c917a16cfe"
+    },
+    {
+      "path": "src/hvf_bench/native/kipc-transport.c",
+      "bytes": 6820,
+      "sha256": "b5390af294eb22403f0c940a15c106222c24dc82312ff74e04ca8d0d5bcf5ea2"
     },
     {
       "path": "src/hvf_bench/native/mali-compat.c",
@@ -2709,8 +2714,8 @@
     },
     {
       "path": "src/hvf_bench/native/missing-ioctl-backoff.c",
-      "bytes": 2890,
-      "sha256": "f129c0f2524026eaea578f42f2fc26e96f19434279d40d810fd19a4e5085c295"
+      "bytes": 2751,
+      "sha256": "f99ac17a8d10ed6d43c5eb71bc076cc949b2a7c9cd7fa6b78934491737717d61"
     },
     {
       "path": "src/hvf_bench/native/navigation-gnss.c",
@@ -2738,49 +2743,9 @@
       "sha256": "ca728f31e014a65e63d2f70dacf64c287efeea4f0823da7d65f31c44649ff651"
     },
     {
-      "path": "src/hvf_bench/reports/boot-download.json",
-      "bytes": 547,
-      "sha256": "7abe8bfceac42ae939d67d0a317da24f1a86a45921a9d8b962b0576e18be994c"
-    },
-    {
-      "path": "src/hvf_bench/reports/mesa/package-plan.json",
-      "bytes": 32612,
-      "sha256": "c64e45bbad13a3c87b4fb302b1a2f532fbe0727b2e00a9126d880eb59fc9a6e4"
-    },
-    {
-      "path": "src/hvf_bench/reports/mesa/runtime-inventory.json",
-      "bytes": 39682,
-      "sha256": "cc64170bdd7cac54060736a2e83d4e22aedfd117097d698b1a3e34b86ee34827"
-    },
-    {
-      "path": "src/hvf_bench/reports/novnc-download.json",
-      "bytes": 10448,
-      "sha256": "be28638a3e9178dbf62cd48e98d90ee0b99449b9f0765b9d1cd3dd2e6f52b3d3"
-    },
-    {
       "path": "src/hvf_bench/run.py",
       "bytes": 178,
       "sha256": "28c6c20562d7d4fc85428f0b018cb35ee494cba9a2a5d9cb9d7d0b94225dcb80"
-    },
-    {
-      "path": "src/hvf_bench/runtime/alpine/initramfs-virt",
-      "bytes": 9404792,
-      "sha256": "189402937646965374ef2df5d37f76467135179ae168c88175df2fe3e264a0b0"
-    },
-    {
-      "path": "src/hvf_bench/runtime/alpine/modloop-virt",
-      "bytes": 17788928,
-      "sha256": "a726889467d1d4fefa4ba1ed710f28b9db1fbd019ca3eba2d4c6c65b33536343"
-    },
-    {
-      "path": "src/hvf_bench/runtime/alpine/vmlinuz-virt",
-      "bytes": 10412544,
-      "sha256": "cd05fed9e617b5df93dc62ece9b78c422fd94e9b432a2f7c092714b139d5eef4"
-    },
-    {
-      "path": "src/hvf_bench/runtime/mesa/mesa-runtime.tar.gz",
-      "bytes": 30048183,
-      "sha256": "48ff9640658b36f1dbce02ab35fdd3d13b901ba5855398bdd2185fed50c1935b"
     },
     {
       "path": "src/hvf_bench/runtime/novnc/AUTHORS",
@@ -3124,13 +3089,18 @@
     },
     {
       "path": "src/hvf_bench/scripts/audit_public.py",
-      "bytes": 4624,
-      "sha256": "f60c21445c4349b4f95f401ebb7b0c909772c06d3e9864d565a1ec3639bfb20b"
+      "bytes": 4510,
+      "sha256": "082300255be85adad7115af43f80fa29c96eb5c9d372109bc0076b504807d780"
     },
     {
       "path": "src/hvf_bench/scripts/build_guest_gateway.py",
       "bytes": 2501,
       "sha256": "104d0ca6d5f769b3340ff080fe52be93b278b3c19d9e95a0de124c00b69f5e22"
+    },
+    {
+      "path": "src/hvf_bench/scripts/build_kipc_transport.py",
+      "bytes": 2142,
+      "sha256": "577b3ebcd43033445e734a259948a1ec2425edf77fa1afb5a48928d09cef83bb"
     },
     {
       "path": "src/hvf_bench/scripts/build_mesa_compat.py",
@@ -3144,8 +3114,8 @@
     },
     {
       "path": "src/hvf_bench/scripts/build_platform.py",
-      "bytes": 3901,
-      "sha256": "d8c5deaa6b255563f9dd5b4919af31beae4ef5dfe8fa64830196a61247eee73b"
+      "bytes": 3868,
+      "sha256": "428c0b441151a26eba0bbf638e263a23a717fe51b23e2af4df4aac566b1f0a8d"
     },
     {
       "path": "src/hvf_bench/scripts/dependencies/mesa-buster-arm64.lock.json",
@@ -3159,8 +3129,8 @@
     },
     {
       "path": "src/hvf_bench/scripts/dependency_utils.py",
-      "bytes": 8728,
-      "sha256": "eb2f6faa2432bef038083d2c6898f1e0591f76cc8a942acc6cda0cd4317cd5fa"
+      "bytes": 8726,
+      "sha256": "1fd4df0fb8979fb7c430cdbfb9a3db29457c2d56cfdc8430ed017d0ea038f535"
     },
     {
       "path": "src/hvf_bench/scripts/prepare_boot.py",
@@ -3169,8 +3139,8 @@
     },
     {
       "path": "src/hvf_bench/scripts/prepare_dependencies.py",
-      "bytes": 12953,
-      "sha256": "a2144e477c9be22081b853cce4a12baa3fce175a57e9396abf5d03e728d6a9c8"
+      "bytes": 12754,
+      "sha256": "b00d95334bc0c04ca6d8dea6603569c1b3a2ba2a5c4f77187d684db8dc8a647e"
     },
     {
       "path": "src/hvf_bench/scripts/prepare_mesa.py",
@@ -3179,18 +3149,18 @@
     },
     {
       "path": "src/hvf_bench/scripts/prepare_novnc.py",
-      "bytes": 2600,
-      "sha256": "32d692b0014765cba125adc0713fa1ebfc45c2af43dd47cfb213594e82a1d194"
+      "bytes": 2579,
+      "sha256": "dcb01d203478e85de1becbb59a01e6668f3456bb642b4e7649945d5560d379a2"
     },
     {
       "path": "src/hvf_bench/scripts/prepare_qemu.py",
-      "bytes": 4683,
-      "sha256": "ba3fcb1dd11475862b198ce6e321abc5e90c020e4565e2c211c217e0401a2511"
+      "bytes": 4523,
+      "sha256": "2b5d379f987bd60fc82c2e702638100e79a13f7ad68df1895b00dd5611a4fb73"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/__init__.py",
-      "bytes": 99,
-      "sha256": "17136cb55936fe1ed623d6bf12983695873812fb5d3875f102ce4bd0bd19a9c9"
+      "bytes": 61,
+      "sha256": "f62f35145bf7dcf8dd581591b0d9b24ec61ac2ec5b1105ce37ad601c7af5f21f"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/__main__.py",
@@ -3199,13 +3169,13 @@
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/archive.py",
-      "bytes": 8692,
-      "sha256": "5f004b07a705a86e3eafd15b1a3ff1999e2c9f88d23ca9131f6f01782ac141f0"
+      "bytes": 11007,
+      "sha256": "0b42a16e82e92b6dbccc94d535be682da1f264276479c0801bd865922b4ee197"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/car_configuration.py",
-      "bytes": 4237,
-      "sha256": "5f48941c0d2beb09a2e68ac18f0d868da792300a092c4656dce50036b3e74906"
+      "bytes": 6537,
+      "sha256": "b234edca4d62635c56ca647910c23c4eae0f149390e9b2f25dd25592aa2aa798"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/car_hvac.py",
@@ -3219,38 +3189,48 @@
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/config.py",
-      "bytes": 3633,
-      "sha256": "93fc0ba6323571e754159bc81bd46601f8233779d0318bad23a35e519b996036"
+      "bytes": 3740,
+      "sha256": "9764b3aeb2f7dbcb60f9f73478ca4da9a565b72ef723f9c45e7a8e6a0be4846e"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/fixtures.py",
-      "bytes": 4249,
-      "sha256": "0dca6598e08350266c761b84105837c6d1fceef2098fc6dcc3e11442dfe0a0f6"
+      "bytes": 4676,
+      "sha256": "7561dcfcbd0fc1e847528d4b65456efdd3b7d09dcaac59c6eb34863811991ae3"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/guest_gateway.py",
-      "bytes": 8622,
-      "sha256": "668da7107b141ba368f9d740e3e00fe13edf5a1a66aed9725de0d6735e277eb2"
+      "bytes": 8590,
+      "sha256": "ab0258481bb1d0237194f1023787793002ea7779abefbe38dc73792e19964b46"
+    },
+    {
+      "path": "src/hvf_bench/src/hmi_bench/hashedvin_snapshot.py",
+      "bytes": 2331,
+      "sha256": "f023a46d57eab55fd920366dbb9cab3bb4e1d41bc9352e74debe077902b441b3"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/host_clock.py",
-      "bytes": 3508,
-      "sha256": "a64c3b5a41060a8c3a8bd70c3e83a81b68f09a6316abf522d83751c111d941cf"
+      "bytes": 3258,
+      "sha256": "14cf5830c6afa47917d0dbf667e5dd5d9c058173e61f26969e199bc1f96acd87"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/hvac_fixture.py",
-      "bytes": 5122,
-      "sha256": "4aa08f91e03336e0d9acdac6709d3875fcaa9e158c056a7ded513b9e9d13ac04"
+      "bytes": 4965,
+      "sha256": "d28e61c7019e9d32c51e2534886f44fb2306b96c977416d2aac26cf5b1262487"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/launcher.py",
-      "bytes": 20749,
-      "sha256": "24c725df8e54f5faea484519baf522f941dc127b4a25a357880f2d1a352231c1"
+      "bytes": 20320,
+      "sha256": "61e58501925c2fa84734455efedebfa18793ac3e887fbdf1ef33542b5e5b6954"
+    },
+    {
+      "path": "src/hvf_bench/src/hmi_bench/local_rsi_selection.py",
+      "bytes": 4441,
+      "sha256": "132b7c7b2ce9a6fd34b3ccfc3d70e40dbeec3e5a9628d668576197bc3bfd6a20"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/measurement.py",
-      "bytes": 21206,
-      "sha256": "69d5c935545de3a9320de1f1af9c3777122794447de93e40250717198674bdbb"
+      "bytes": 21165,
+      "sha256": "0e5aabaa2c8a11389f78ef85468db0e17c2be8589a0b790d2ea3cc607338dc4d"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/navigation_fixture.py",
@@ -3259,23 +3239,23 @@
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/progress.py",
-      "bytes": 3620,
-      "sha256": "6e605fcfbee2bbbfabe67fdee2d2686625031797de2c9ec70dd135b330be9f8f"
+      "bytes": 3478,
+      "sha256": "560404095a3a8c8023382047592cedc5b0c8e334509c001050dd8777dbd775da"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/rsi_contract.py",
-      "bytes": 45220,
-      "sha256": "738d38f3a598cd32e5cc4011f97b6561441dcb36ee19cb8c0a831937ef9604cb"
+      "bytes": 45145,
+      "sha256": "b6f8cbdd655335366e05d5372d293151fe8addcaf75a681b0ee9f258e0f13276"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/rsi_simulator.py",
-      "bytes": 22297,
-      "sha256": "ae2802ab7bb19ad78993835f1c45851bb6f9f1ec21eed70ab48527e291c950da"
+      "bytes": 21787,
+      "sha256": "534dd33ad6d97408933937e2df2ab8265634e5619faa806489e5478cd1cfd2da"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/sdk_gateway_simulator.py",
-      "bytes": 22771,
-      "sha256": "18c574764f1d7b7a47ad6c952bbf431a8f42c6962eea917443431ec8b2e3a572"
+      "bytes": 21980,
+      "sha256": "3e78b590ec5f1c435da95e1789d04892e472b205e6122751035be658bb010742"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/sparse_nbd.py",
@@ -3289,8 +3269,8 @@
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/viewer.py",
-      "bytes": 33296,
-      "sha256": "58a7a113f260fa65aa532cd3f79966b0239566ac551c823c6805cd9ad27d9d03"
+      "bytes": 33619,
+      "sha256": "aac5655bd41d44ef7647f7239ad996d7949074c7f179fe043b4cbbd1f40e7626"
     },
     {
       "path": "src/hvf_bench/src/hmi_bench/wifi_fixture.py",
@@ -3518,6 +3498,16 @@
       "sha256": "f6a26c99b314d5398a5c5bd996d2d582cf47fd3e4b2ece207232778137a2b5e3"
     },
     {
+      "path": "tests/android_appstore_compatibility.py",
+      "bytes": 2938,
+      "sha256": "6d231272a87011ae53eaa711ef6c8269f31c1301dc84670a99e7b9487dfed9fe"
+    },
+    {
+      "path": "tests/android_display_pair.py",
+      "bytes": 6495,
+      "sha256": "03f6cfcd33cc5ef4aa152039039de82e12f777c3d3ab1b1c636ec95de33e5a72"
+    },
+    {
       "path": "tests/android_frame_identity.py",
       "bytes": 2418,
       "sha256": "71527b707041ff19ad0ce5ce88a609678ee7d8a4d7f0c50168b4e5a59b4d23ca"
@@ -3538,9 +3528,24 @@
       "sha256": "7205f14ab88107ca311cedd4ac1e6bec3c4e8c99a5b64ed6efc269d20c2c8217"
     },
     {
+      "path": "tests/dashboard_android_capture_authority.py",
+      "bytes": 2723,
+      "sha256": "fd8fe753444c7c6e2cce5ce92fc501ae0a88b84915634b7a7e6b721df06cf6a0"
+    },
+    {
+      "path": "tests/dashboard_display_switches.py",
+      "bytes": 4013,
+      "sha256": "c064eeb2b6eb11074e7a313e52eeced3b70648ba76e5edc01f10466e5dd0cf9c"
+    },
+    {
       "path": "tests/dashboard_no_duplicate_linux.py",
       "bytes": 1760,
       "sha256": "75d0fe7f7dc01f08078ad3ecc874ef8d1bda98efbd762a2351df9b9550c4c786"
+    },
+    {
+      "path": "tests/dashboard_services_observation.py",
+      "bytes": 3560,
+      "sha256": "077cf18acc41d441befcd62cdef7363365fb0c5b46b7316bb66c2507cd4cdf31"
     },
     {
       "path": "tests/diagnosis_records.py",
@@ -3566,6 +3571,11 @@
       "path": "tests/gic_monitor_read.py",
       "bytes": 2581,
       "sha256": "e370777d6092ebc904060164a8128db59aa30678c84f0c6996782e29b1708d6c"
+    },
+    {
+      "path": "tests/hmi_android_launch_recovery.py",
+      "bytes": 8726,
+      "sha256": "95d5233da4882f6f29dd0a50df6e781840d4c07108036e461691acaaffe86d7b"
     },
     {
       "path": "tests/hvf_android_console_path.py",
@@ -3623,9 +3633,59 @@
       "sha256": "d93d3ead772d97242973d646a91914ba31671ff5c0b7a712c8e2f85b43f8b138"
     },
     {
+      "path": "tests/mcu_spi_codec.py",
+      "bytes": 4653,
+      "sha256": "315e338a46fe8e24d593f3d3dc5ca6f9da162e1c0259a88d78b39dc3b4f4f3b7"
+    },
+    {
+      "path": "tests/native_account_provider.py",
+      "bytes": 3570,
+      "sha256": "9cf041d4ae8b5ab84561e87425b9e19206a150afec3b21ed9cd3197b35ee8f48"
+    },
+    {
       "path": "tests/native_android_cpu_online.py",
-      "bytes": 4080,
-      "sha256": "beffc5a8227d814a4a4aaaabeef2d3919d0e8d42a6464c9c4c4d2713d7d113a0"
+      "bytes": 4637,
+      "sha256": "60047d65baa95187ac965aed5d6da1e5e331d8aab798fb4951fb58f673084bcc"
+    },
+    {
+      "path": "tests/native_android_egl_fork.py",
+      "bytes": 3095,
+      "sha256": "7977d47ba8d6d549a2dfcd9bf526c4d5774b40f7ae506988a10626419fd29518"
+    },
+    {
+      "path": "tests/native_android_forward_egl_fork.py",
+      "bytes": 5581,
+      "sha256": "0a5f382807e51103cb0310b5096f5e3eefc1b9d88a67447340cfccda9d053987"
+    },
+    {
+      "path": "tests/native_android_frame_wire.py",
+      "bytes": 1075,
+      "sha256": "6c8de10ea90111edb8a5b97c347b125591cf2a344ca14b0f1808435ee4096bff"
+    },
+    {
+      "path": "tests/native_android_gl_discovery.py",
+      "bytes": 2742,
+      "sha256": "ddb5476951713ed55f69a217ba1b7122d6f18bf675d546c2f4b290fe7594b5af"
+    },
+    {
+      "path": "tests/native_android_gles3.py",
+      "bytes": 1561,
+      "sha256": "d38a3f31c8fec37adae695de73c818874e6acc5e0887ca2b7ee92aa33b6d5624"
+    },
+    {
+      "path": "tests/native_android_graphics.py",
+      "bytes": 5385,
+      "sha256": "c9af3a87d3412c4eeb6d5e9d5a11ad1de17e5fe67129cb543730b1e7195b1a1b"
+    },
+    {
+      "path": "tests/native_android_mapper4.py",
+      "bytes": 2658,
+      "sha256": "0661e7083a56a067066c4006eee925c5d644a4ec22722b622482e77068513b50"
+    },
+    {
+      "path": "tests/native_android_softpipe.py",
+      "bytes": 4088,
+      "sha256": "ee92cef38f9fedb4fde69963a453f10a7adf7b846e0c71f3dd370f0e215a123b"
     },
     {
       "path": "tests/native_boot_observer.py",
@@ -3633,9 +3693,49 @@
       "sha256": "38b6d06e6875919b0ddcc32a293a77ee7540a128a62b5769e06e66fdcda5a83f"
     },
     {
+      "path": "tests/native_build_current_source.py",
+      "bytes": 1689,
+      "sha256": "705dfd1c621ba88cb7bfd7295353d6704d6ef3e6c2fa3798223e1abdab305c6a"
+    },
+    {
+      "path": "tests/native_car_identity.py",
+      "bytes": 2571,
+      "sha256": "b0fd964b160bebd2607e471e8e8aedd60acb26730058ed989c531c786b681db4"
+    },
+    {
+      "path": "tests/native_carservice_provider.py",
+      "bytes": 3470,
+      "sha256": "6d1fc389cd555b23d0897653bd903fd54ecccff6acbccec65366017c3b6e69f7"
+    },
+    {
+      "path": "tests/native_center_input_recovery.py",
+      "bytes": 2813,
+      "sha256": "bab8dcc0a8e961b8594f0686eb9ac20e4c6639ee9da4043fbc3ea136390b8fa3"
+    },
+    {
+      "path": "tests/native_command_jobs.py",
+      "bytes": 4002,
+      "sha256": "700e410aab0e8599fad24a08b9149bc5b4de37524595a236bf743c18166af173"
+    },
+    {
       "path": "tests/native_command_pending.py",
-      "bytes": 5096,
-      "sha256": "f1bc7294f215b674c56f6aec8cf5409c5ba697ab77c666d082b430c820632c74"
+      "bytes": 7016,
+      "sha256": "0bac44eebf9fbe5c6c0ebe468bfd209184f531cb6dcb13303262daae151d6796"
+    },
+    {
+      "path": "tests/native_command_presend_owner.py",
+      "bytes": 4037,
+      "sha256": "ce66ba16020921d367bd44b26f121ec61641b9eba575bab22ee4489ecf2f31d3"
+    },
+    {
+      "path": "tests/native_console_client.py",
+      "bytes": 2860,
+      "sha256": "7678079aa10f583032fac33fd1d6934ee235950817eee84026c2dde1ae6d9a6a"
+    },
+    {
+      "path": "tests/native_console_initial_focus.py",
+      "bytes": 1622,
+      "sha256": "ce5d907faf6afd05ec7b73f998b5acf1a53b366681fc66af61d4d054bddab474"
     },
     {
       "path": "tests/native_console_isolation.py",
@@ -3648,14 +3748,39 @@
       "sha256": "af960faba1ff40e4aac5dc971ff06c946378823b7709646d250abf3eab237098"
     },
     {
+      "path": "tests/native_console_owner.py",
+      "bytes": 1607,
+      "sha256": "b6307b0e42978c905435f3a0c2367c9c7945cbd3200f7fbad6c39f4f1323eac7"
+    },
+    {
       "path": "tests/native_console_prompt.py",
       "bytes": 1930,
       "sha256": "0f1ab2b5435554d9bb1668688af03f3988f9e1ee10f68e9bca0415035161b986"
     },
     {
+      "path": "tests/native_console_receipt_focus.py",
+      "bytes": 1659,
+      "sha256": "9a01997d1c23e5b0f927344e4dfa199b996b400b1d648c7bd59e1dafdce211ae"
+    },
+    {
+      "path": "tests/native_console_receipt_ownership.py",
+      "bytes": 4032,
+      "sha256": "cadfd84eabb1f00f638655584317699bdeaf74a8c4371654aad52cc1485d511b"
+    },
+    {
+      "path": "tests/native_console_transient_focus.py",
+      "bytes": 1622,
+      "sha256": "adec1d7cdc5359492408e887a22a64b49a53f97a0da62be29c520948fd7ed058"
+    },
+    {
       "path": "tests/native_dual_console.py",
       "bytes": 1611,
       "sha256": "03f91cb082cbc1d48ee4d982d5cc20188d2101fcde6b38e534d3ca1081f4ef25"
+    },
+    {
+      "path": "tests/native_egl_fence_submission.py",
+      "bytes": 3269,
+      "sha256": "b911e4430174edc0a3897d11d11194171babca843a0226563f3fa14ff4f1e422"
     },
     {
       "path": "tests/native_gl_post_init.py",
@@ -3668,9 +3793,39 @@
       "sha256": "e28be173bcf99e69aabfccb038f841c661586105896a8b84c6fe9c43ba5a33f9"
     },
     {
+      "path": "tests/native_handover_boot.py",
+      "bytes": 2446,
+      "sha256": "80f7fc27d19a8a2e6572787f836f6e4997849600c034b777ec65018ea24c7b4f"
+    },
+    {
+      "path": "tests/native_hashedvin_snapshot.py",
+      "bytes": 7382,
+      "sha256": "24db6600559bb257298744d7d4a304c3b6d45132ef16f320b98c49593ef5ea01"
+    },
+    {
+      "path": "tests/native_hmi_independent_planes.py",
+      "bytes": 2470,
+      "sha256": "12f9bc29b0600a98541d79ce8b090493942113cba0b81dd86661ca095df685ca"
+    },
+    {
+      "path": "tests/native_hmi_input_task.py",
+      "bytes": 1203,
+      "sha256": "a2ed71d1c5e622603736b954e25786f5adeff1d60ea754bae2a29a0be7ef366a"
+    },
+    {
       "path": "tests/native_hmi_publication.py",
       "bytes": 2146,
       "sha256": "3fbcf7826b83976e03e67615b5787258987820941ae962b5a1ee2e9c6b0c7a99"
+    },
+    {
+      "path": "tests/native_hmi_rgba_path.py",
+      "bytes": 2027,
+      "sha256": "813527cafefc0274f1e0d8956a5b46de9547bbf686376fd62831985972e5ea79"
+    },
+    {
+      "path": "tests/native_hvac_stage.py",
+      "bytes": 1461,
+      "sha256": "8422f67db3d62f71f22cab23611a6bb98653be8c7ae28bcac4064576954e572c"
     },
     {
       "path": "tests/native_io_lifecycle.py",
@@ -3678,14 +3833,44 @@
       "sha256": "3f5c7f0fbfb0cd46e7b53932ba4ad032eeca82500187dd67aeecf50b5779eccb"
     },
     {
+      "path": "tests/native_keymaster_startup.py",
+      "bytes": 2343,
+      "sha256": "80891150c5b60dfe0d11ab490d36af3f9c619fa25dc24f77dca1503ab9d1c118"
+    },
+    {
+      "path": "tests/native_kipc_probe.c",
+      "bytes": 3382,
+      "sha256": "d872185218b49bfa385da3973768ee373fa1962fda5eec06bcc0f5901f571e90"
+    },
+    {
+      "path": "tests/native_kipc_transport.py",
+      "bytes": 6486,
+      "sha256": "3a4b1deed18bfca404de75a3c77c9e5764a3525d202436db37f02e4e479318e8"
+    },
+    {
       "path": "tests/native_language_stage.py",
-      "bytes": 4936,
-      "sha256": "1c7c3df760a4aaf8282a634b0c53546fae4311ce788190efa14fe0ceb019e29e"
+      "bytes": 5079,
+      "sha256": "c9a0380a42be455ae45294469b85c14d245ce7d217c8dc72096dcc556d0fc81a"
     },
     {
       "path": "tests/native_lifecycle_trace.py",
       "bytes": 1417,
       "sha256": "aefc0972baa1d59bcc35c1c023d9ef253793ed8d044a7cdb44d63b349216f48b"
+    },
+    {
+      "path": "tests/native_live_changed_frames.py",
+      "bytes": 1577,
+      "sha256": "08daec336bf53b84705903e7bd22f35a2c46c1ce16a2b22e668ba4873f3cef60"
+    },
+    {
+      "path": "tests/native_notificationcenter_provider.py",
+      "bytes": 3051,
+      "sha256": "0f0b7c86a87e4f47075b6ff504d321970eb61ca25a5e4871b448de623ee819c9"
+    },
+    {
+      "path": "tests/native_original_audio.py",
+      "bytes": 3814,
+      "sha256": "fe4d2f939a9ce85f64644b94c3f5503d1f1115d57574d934e652c81fb574acd4"
     },
     {
       "path": "tests/native_pause_lifecycle.py",
@@ -3694,8 +3879,13 @@
     },
     {
       "path": "tests/native_persistence_prepare.py",
-      "bytes": 3671,
-      "sha256": "776da86f810ce5eb6b0da4b7f48c0dfa90e03dff736689ec61153332ad675ccb"
+      "bytes": 3705,
+      "sha256": "9face10ac585c0396be2cf258098a792df2576d6ee0db0cbe331320709707e4a"
+    },
+    {
+      "path": "tests/native_pixel_copy.py",
+      "bytes": 3571,
+      "sha256": "10f4630847ec4f2f2b85dd03025ab157775a123512bccf17c5c1452012f39c21"
     },
     {
       "path": "tests/native_psci_watch.py",
@@ -3703,9 +3893,44 @@
       "sha256": "bcf4dcc32dc7cf5d8574754818e1e4dd4c47e454ff014e50b49d926fa9696a3e"
     },
     {
+      "path": "tests/native_qnx_bridge_address.py",
+      "bytes": 2615,
+      "sha256": "6a6b75a01f7453da79f13dd06fff5601df70f3793bb970a8aad71af2f54259e2"
+    },
+    {
+      "path": "tests/native_qnx_diagnostic_buffer.py",
+      "bytes": 3470,
+      "sha256": "3343667dc7e8742d4defb1f6458bfe5ce4964aa8e715695fafe16b11f10dce30"
+    },
+    {
+      "path": "tests/native_qnx_observer_startup.py",
+      "bytes": 1712,
+      "sha256": "7d9925f5b617d6e3e3470e0c99c5122b93b81322ad0eacb1257c0064a6ef0021"
+    },
+    {
+      "path": "tests/native_qnx_relay_recovery.py",
+      "bytes": 2903,
+      "sha256": "1233efda967d70bbee1ad84ca1c8ac2067ba98d1949e56d595b775056f9ecb85"
+    },
+    {
+      "path": "tests/native_raster_cache.py",
+      "bytes": 2208,
+      "sha256": "bddc59baa652ab69d9aca3aa631f7156557a80a2c515f14c8405ce825d18a877"
+    },
+    {
       "path": "tests/native_real_diagval.py",
       "bytes": 4703,
       "sha256": "9b7cb342908cef03e73a1a560c0c0b3ac8a21a5a2dfe76d4ba1e9af147ab9f67"
+    },
+    {
+      "path": "tests/native_scanout_raster.py",
+      "bytes": 4488,
+      "sha256": "5fe39ac93daa4067cfa53de9423e7579b5c59390f9d772b146ea5e119bcaa54d"
+    },
+    {
+      "path": "tests/native_seed_lineage.py",
+      "bytes": 3225,
+      "sha256": "19c6e96176822312540c15c869ba48d6a74209a2bcefcd7ba612dfd7ee1e98a1"
     },
     {
       "path": "tests/native_single_android.py",
@@ -3728,9 +3953,19 @@
       "sha256": "e47a698f1760f3d1c0825d6ca3964682709703569f9df8d60bc27ea1f053336a"
     },
     {
+      "path": "tests/native_vehicle_transition.py",
+      "bytes": 1483,
+      "sha256": "8755181d25c40f0f20ad1daa03807567d13ad05f48a6d1387641d0a4a24682d0"
+    },
+    {
       "path": "tests/native_vendor_init_context.py",
-      "bytes": 3160,
-      "sha256": "6e555eddd16abe4b3b549b63375dcf30731856f16ed8896dd5409e7e41472ccf"
+      "bytes": 3108,
+      "sha256": "0dfb5439b1c9c539159c7f42d83012f80ec945dd2ff23453c18ee45439c7a9be"
+    },
+    {
+      "path": "tests/navigation_data.py",
+      "bytes": 11586,
+      "sha256": "a21572ccada16bc7090b3cd82a24e4291c769a8d2e8dfbc0beb2c7c0e7705a47"
     },
     {
       "path": "tests/navigation_display_board.py",
@@ -3741,6 +3976,16 @@
       "path": "tests/navigation_display_input.py",
       "bytes": 1067,
       "sha256": "a4d0e59d471a7ea50754b2314dc5b6bbd547c8a59185bd5aa5920f2566c8f9d6"
+    },
+    {
+      "path": "tests/navigation_g42_shuttle.py",
+      "bytes": 3743,
+      "sha256": "d572af24894b3aaefc6d43942d73bfd9abf14c793c6f0ce17f7dd365f8d3b97c"
+    },
+    {
+      "path": "tests/navigation_identity_offline.py",
+      "bytes": 1896,
+      "sha256": "53119a3fcf418a6a745aad77b8351776da4fb00e756c2a3ee0a82e3504d18c89"
     },
     {
       "path": "tests/navigation_immediate_widgets.py",
@@ -3758,14 +4003,29 @@
       "sha256": "c0993d92a1acdff29122e45c57613eee324f999d62e2ea20e483fab7bbc0094f"
     },
     {
+      "path": "tests/navigation_memory_budget.py",
+      "bytes": 976,
+      "sha256": "ec4a01c980b750318e44012fb205c1a3aee7244b7183aa32b7874e8a0b9894e7"
+    },
+    {
       "path": "tests/navigation_mesa_order.py",
-      "bytes": 1657,
-      "sha256": "af96f7baef9ff233b635c04c0b5fff0d02774efc52590423a80a4c4715140878"
+      "bytes": 1993,
+      "sha256": "8e6f63740d0df3c07623fc19af4ff3ed7a51cf1e1897ef781e7de9899de22ae5"
     },
     {
       "path": "tests/navigation_online_service.py",
       "bytes": 2059,
       "sha256": "efa935a7eb4d7a2c77e750de4279fe09918c7ab9fdfb355ea025d8f6609f01a3"
+    },
+    {
+      "path": "tests/navigation_original_network_policy.py",
+      "bytes": 915,
+      "sha256": "be4448a6c4be5ee888bf20874f2c70874d6e43c046afa612dda390b0ddc02759"
+    },
+    {
+      "path": "tests/navigation_original_ui.py",
+      "bytes": 1269,
+      "sha256": "999227272a7b4f799d3d7d18c34e6f0fef762220560f4c0279a397b9a0af43ae"
     },
     {
       "path": "tests/navigation_permission.py",
@@ -3774,8 +4034,13 @@
     },
     {
       "path": "tests/navigation_road_motion.py",
-      "bytes": 3985,
-      "sha256": "f441088261770bfcded7fcef88da6da578dfe243c99cbfffcb71e438a1da820a"
+      "bytes": 4482,
+      "sha256": "b8b9af02d2968fd0a0aa474f662e908c035c0a2a636541e52f801c8b70a763f8"
+    },
+    {
+      "path": "tests/navigation_road_scheduler.py",
+      "bytes": 3308,
+      "sha256": "d676892ab6d3216c1341a108893431339ca836cd204d0bab4dd740a3a2473caf"
     },
     {
       "path": "tests/navigation_route_retention.py",
@@ -3864,8 +4129,8 @@
     },
     {
       "path": "tests/qnx_gl_forward_image.py",
-      "bytes": 3477,
-      "sha256": "60f53775c900c27fa64bf79ad2bfe4897830df10c928a37d2207d539d62aa349"
+      "bytes": 3478,
+      "sha256": "a7d71eae336eecc1b97dd18bfa3ebec4097d3187a605aa0622cde15791b97e28"
     },
     {
       "path": "tests/qnx_gl_info_logs.py",
@@ -4069,8 +4334,8 @@
     },
     {
       "path": "tests/test_configure_macos.py",
-      "bytes": 4419,
-      "sha256": "f4566819fbcf0940baa5991900159ef47290334d88586d794b195a2bdc813e0e"
+      "bytes": 4371,
+      "sha256": "b8424c64173773e0ab72e1c3aa2a4d02d20e7c050f08b75d4f0f738a65956538"
     },
     {
       "path": "tests/test_native_source_cache.py",
@@ -4088,14 +4353,44 @@
       "sha256": "98fe6b59b4e56392fb3def37ec48c1edf983648944ef73307b267d19dbd3910c"
     },
     {
+      "path": "tests/test_runtime_assets.py",
+      "bytes": 4187,
+      "sha256": "c82b2ab3cb6f67b3f19f05cc5440a40c709803a30e77ec52c016f3e88ea40aef"
+    },
+    {
+      "path": "tests/test_runtime_profiles.py",
+      "bytes": 1611,
+      "sha256": "d9fcd92e06228b2e8674bf322ab88518dff6b329aa77ba8a8865e05fc412a740"
+    },
+    {
+      "path": "tests/touch_capture_recovery.py",
+      "bytes": 2810,
+      "sha256": "fbfb0267fdfacc9a8cb51b0f0e354bbe729b32df25d2dc9ef26219db11c0d850"
+    },
+    {
+      "path": "tests/touch_viewer_lifecycle.py",
+      "bytes": 1606,
+      "sha256": "4163e4b9e5dff0f5eac702dd58219863ff489e39fb741c7ab221f78307f7fbd5"
+    },
+    {
       "path": "tests/unified_touch_contract.py",
       "bytes": 1201,
       "sha256": "7577bac336126d04e84f943349cc55ad64bae03598ea6cc724e81cc2e978ae8f"
     },
     {
+      "path": "tools/android_appstore.py",
+      "bytes": 8040,
+      "sha256": "ed96add2d51356299afb93f3867206239cce777c1e05a7443f845d2ad7b8b170"
+    },
+    {
       "path": "tools/bench_power.py",
       "bytes": 1840,
       "sha256": "41f7ef670e32418bd3907dc42a587b610e016cc312806652415547be455465b1"
+    },
+    {
+      "path": "tools/build_android_graphics.py",
+      "bytes": 5728,
+      "sha256": "6535b0cb54d0ba93930c9f12504f7c941727df4f9cea5af10cf1563b5aad1a12"
     },
     {
       "path": "tools/build_native_touch.py",
@@ -4109,8 +4404,8 @@
     },
     {
       "path": "tools/configure_macos.py",
-      "bytes": 4438,
-      "sha256": "45f32c78db9f68deb7dd63a307fde51500c44bedac326f5383335c11a9f75d95"
+      "bytes": 4407,
+      "sha256": "83ffba77e19e6ec335639a089866f9141629ff752c175482c3ff82abe73de712"
     },
     {
       "path": "tools/dependencies.py",
@@ -4124,8 +4419,8 @@
     },
     {
       "path": "tools/emu_macos.py",
-      "bytes": 14109,
-      "sha256": "1a8dfa6b6def4bba76c253f52a759ecd0441adb09d28b23d8b2d7e0d19891d8b"
+      "bytes": 14386,
+      "sha256": "b17581a6338437ffb0c1bcd507faef9b8a000d4b4000e2829363acae92324ffe"
     },
     {
       "path": "tools/hmi_task_stacks_macos.py",
@@ -4138,29 +4433,39 @@
       "sha256": "1c798f80ae0c6bac05d863e57b9054b754db18a2e38177f6cc0091b298be1bc1"
     },
     {
+      "path": "tools/hvf_android_live.py",
+      "bytes": 6154,
+      "sha256": "19a6e3402598be963b59a983e97685093f877c15b8ca1aff8ac5b0381cd12b56"
+    },
+    {
+      "path": "tools/hvf_center.py",
+      "bytes": 13659,
+      "sha256": "bf070e8e75f5059d4580a708869c7460b94bf4e2a8a3c1d396e5b97adae1d4bc"
+    },
+    {
       "path": "tools/hvf_console.py",
-      "bytes": 1299,
-      "sha256": "e0362b953a58a0f95881042eb6e725a1817fa4733abe6d7c0c82888e6dbd9aa7"
+      "bytes": 1795,
+      "sha256": "84e956f64da147174af9c9955966d9b8693246e7996f6995b195e208070e30ad"
     },
     {
       "path": "tools/hvf_dashboard.py",
-      "bytes": 17851,
-      "sha256": "3a19ad24182936d24b7aec1202476c9bca1890cad1a00bef7bd79609671f783a"
+      "bytes": 45712,
+      "sha256": "3078b920ab6384df733a7e14163d599beea8b409253c050dfd1b79e0dd5b2bd2"
     },
     {
       "path": "tools/hvf_guest_command.py",
-      "bytes": 2650,
-      "sha256": "f091791e25c3a6c4bdbd5cf1ef5053f28ea425567e19725049668ed55ba48ffe"
+      "bytes": 2703,
+      "sha256": "0b98f2c72f211f82d5f37674d7cc9cc0db3ab8ab2c4ac7391f4a39d6e7378ca4"
     },
     {
       "path": "tools/hvf_network.py",
-      "bytes": 9352,
-      "sha256": "9a41356dd78dbd8130bea8c80974ea80b7749bba9932e950e4dbf462faaaa842"
+      "bytes": 9501,
+      "sha256": "e657406a482c6fc08d1da97f51ba8879f569c921eafefeccc90de835850c3fb4"
     },
     {
       "path": "tools/hvf_qnx.py",
-      "bytes": 7601,
-      "sha256": "46c06eee6edf490a6973b82ddd303021cd66082ac76f45e8d5f0b910ac44c0c2"
+      "bytes": 10448,
+      "sha256": "562abf37ecc7322f1f9afa1b3f32ee01d7a705ccef07a9aa57cd272c1a914cb4"
     },
     {
       "path": "tools/hvf_qnx_gl_channel.py",
@@ -4169,13 +4474,18 @@
     },
     {
       "path": "tools/hvf_qnx_gl_forward.py",
-      "bytes": 5387,
-      "sha256": "c5f87bc75a37fe91cf33a263494b8abb03c2e855f8b9ea3e2dd7b3383545c1ce"
+      "bytes": 9198,
+      "sha256": "0d1fdd564211fab4b553b70f05c507c7024bf622d8a1944b329134c6e8d73524"
     },
     {
       "path": "tools/hvf_qnx_gl_frame.py",
       "bytes": 6320,
       "sha256": "fe4ed5b49c50e89d26dacede61d8ae96d9eacd5fa857ddaf37b50981c9fdca41"
+    },
+    {
+      "path": "tools/hvf_touch_viewer.py",
+      "bytes": 6798,
+      "sha256": "0309ddac925b5badbbf27762bd0585342a5de90228beda043ee3db6b44feeec9"
     },
     {
       "path": "tools/macos_center.py",
@@ -4184,18 +4494,58 @@
     },
     {
       "path": "tools/macos_hvf.py",
-      "bytes": 5815,
-      "sha256": "42b37a2768e2fbef77701a9373335a03664db007ada55ccef8c0a7d1dc9ad722"
+      "bytes": 7635,
+      "sha256": "0d8ebfce5b179c311e822dbd77c77def78886e482128239331a56a23c867792a"
     },
     {
       "path": "tools/macos_runtime.py",
-      "bytes": 9999,
-      "sha256": "eae83ada0ba1e9e9cf562a33a17153b0aa00160eba5a6577c78e2678bf79e5f5"
+      "bytes": 10252,
+      "sha256": "0935680db94d5486ab2a67b9ab85f90bb690a6e47cc6f4518c427faa84e9edca"
+    },
+    {
+      "path": "tools/mcu_spi_codec.py",
+      "bytes": 18182,
+      "sha256": "503b7e6621598736b3e2379faf826bd7cf750619d637b03a6014b81ae4cfc0f5"
+    },
+    {
+      "path": "tools/native_android_client.js",
+      "bytes": 7033,
+      "sha256": "cb04f7f2c65016eebbcfaefd3b7a61ac2f434302fce047b55321fe6694d6f51d"
     },
     {
       "path": "tools/native_android_frame.py",
-      "bytes": 4420,
-      "sha256": "23e9bb4554400fdd03c91abb2d5d5489a12b9fdd1452cc253febe0273aadc484"
+      "bytes": 7462,
+      "sha256": "2906995291e9ee7cac05cab499d55c6f1e2b2fa9c0e8fd2dab078cc26fbb2450"
+    },
+    {
+      "path": "tools/native_android_gl_shared_ram.py",
+      "bytes": 34933,
+      "sha256": "d1a5f8b724d4211df9c08647699693c772bd61fc84b02dc6e83b826d26ba9bdc"
+    },
+    {
+      "path": "tools/native_android_input.py",
+      "bytes": 20243,
+      "sha256": "781bfbbeea0aba1d6e2ce1c59ec461e0542d11493450cbd74d20987609bbf9fc"
+    },
+    {
+      "path": "tools/native_android_live.py",
+      "bytes": 1036,
+      "sha256": "f2e75450e864b26b03e1fddc5e25d4925c55c58f164f651d6a8f412e81453b33"
+    },
+    {
+      "path": "tools/native_center_client.js",
+      "bytes": 6675,
+      "sha256": "60d0ca0c3dc89ea040e8cb9eb0ab64ef4114ad909e853b5f7536708ee61d5c0f"
+    },
+    {
+      "path": "tools/native_center_live.py",
+      "bytes": 8262,
+      "sha256": "9f8c462ffb0261869ed559d9cb320699b5637d5df87d82c67c667262fe5e206d"
+    },
+    {
+      "path": "tools/native_command_jobs.py",
+      "bytes": 4568,
+      "sha256": "ca5354461f41ec76e95072eefbfdc7968a3167d7ee0ddf6dc5c53315f05411ee"
     },
     {
       "path": "tools/native_domain_state.py",
@@ -4203,29 +4553,49 @@
       "sha256": "12e31be81a6f2ca8376ad3ac4b499b9c2793aabdd26aaa11ca19881cdfd6036c"
     },
     {
+      "path": "tools/native_execution_clock.py",
+      "bytes": 4775,
+      "sha256": "14b91d5a0eedd13521d7387e605bdd3a049e44d45a11dae1584a704cad7cf775"
+    },
+    {
       "path": "tools/native_guest_command.py",
-      "bytes": 13208,
-      "sha256": "df1d9ff9690e0a9a5ff0be0e33439ddb79c84fe975ef0e8d3b97dc4b7f46b697"
+      "bytes": 19924,
+      "sha256": "16dfafb66a2139268beb6f85558a51dcb180d13400e97199abe36132da277c81"
     },
     {
       "path": "tools/native_hmi_frame.py",
-      "bytes": 1013,
-      "sha256": "df10315147ad78282043af84ef3109849e45029dc83d8e44891305312fa3ad69"
+      "bytes": 1576,
+      "sha256": "da7d42dab216656a42d4ecff51f2a7ac06c6028ff78bc581d0250b95873a80f4"
+    },
+    {
+      "path": "tools/native_hmi_scanout.py",
+      "bytes": 13585,
+      "sha256": "93322128ee3454cfa6a84d4e4b04457c66e2577fe17766724eb971d24fa39fe0"
+    },
+    {
+      "path": "tools/native_qnx_diagnostic.py",
+      "bytes": 3935,
+      "sha256": "cc48fd604ea09930111ba80316e631724f366de0c10b4a4436710e8dba4cd849"
     },
     {
       "path": "tools/native_sources.py",
-      "bytes": 2933,
-      "sha256": "eb96607ac3d9d19422f17d340fdf5dfda2d24f3516cab168946fcb06eacb5dba"
+      "bytes": 2908,
+      "sha256": "8754619f0f5110940cd59ebe9f66baa79ad441695933361e1bc3e89152a21c2c"
     },
     {
       "path": "tools/native_touch.py",
-      "bytes": 3148,
-      "sha256": "3c6a8cc52e54da7dc41c8cecccee1d949e79257cb8344efd70eff8e9742a9938"
+      "bytes": 3163,
+      "sha256": "dd7d46a0c97961422b9e25487738c5ac5df5a96b0717f5159f68fb8a2bf8e332"
+    },
+    {
+      "path": "tools/navigation_data.py",
+      "bytes": 17645,
+      "sha256": "cee5ded87e24ecfce15597ef32333f487dc8847880c4faf2f798abc5b38c5fdc"
     },
     {
       "path": "tools/navigation_slirp.py",
-      "bytes": 5288,
-      "sha256": "5f8facfcdf0f82d4917b58737ec3de3c28bc747c26e009222bd0412d26f77ff0"
+      "bytes": 5504,
+      "sha256": "9da603348c7f6f023818802bcafc1cd94ed64c51aafcf10e756e355b67cd194a"
     },
     {
       "path": "tools/qnx_live_markers_macos.py",
@@ -4243,6 +4613,11 @@
       "sha256": "e52a66ee389eedcbd5188a0e5305f61d5e5d22b9bedc1349b5528d0b711718cf"
     },
     {
+      "path": "tools/runtime_assets.py",
+      "bytes": 7438,
+      "sha256": "d4ac0deaddc116411ff36ddcd607596caca2d0bd0e84ada6cd90dfdbc6f46d4c"
+    },
+    {
       "path": "tools/sanitize_elf.py",
       "bytes": 2220,
       "sha256": "f0f7944d28511fbb1e7886a1bfd9912c3582922ea987b2327bc6259eba73f41f"
@@ -4251,6 +4626,16 @@
       "path": "tools/sanitize_pe.py",
       "bytes": 4052,
       "sha256": "d52d56cb98d430558870b14382e6638155d0a386322aacb1ad33844c85a1df3e"
+    },
+    {
+      "path": "总进度.md",
+      "bytes": 2046,
+      "sha256": "c1fa4df549c01409b7985d046c592bc1fa0d34d86e55ddd7783715dd900caf82"
+    },
+    {
+      "path": "项目说明.md",
+      "bytes": 2249,
+      "sha256": "c09f8324f5ca3f6f159b9b0b11d7babcb07b6a6302b554cdf70b581221c126e7"
     }
   ]
 }

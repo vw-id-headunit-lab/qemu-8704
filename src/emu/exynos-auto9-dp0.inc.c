@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 DP0 LINK reset and optional local PHY initialization. Bind to
- * original VM2 HCB and libDPUexynos. Optional virtual AUX/HPD sink;
- * no stream generation, HDCP, physical display timing, or scanout.
+ * Auto9 DP0 LINK reset and optional local PHY initialization, bound to
+ * VM2 HCB and libDPUexynos. Optional virtual AUX/HPD sink.
  */
 #define TYPE_AUTO9_DP0_RESET "exynos-auto9.dp0-reset"
 #define AUTO9_DP0_RESET_NS 500
@@ -21,7 +20,7 @@ typedef struct Auto9Dp0LinkWord {
     bool w1c;
 } Auto9Dp0LinkWord;
 
-/* Per-source SST programming; these latches do not emit pixels or IRQs. */
+/* Per-source SST programming latches. */
 static const struct { hwaddr off; uint32_t mask; bool w1c; } auto9_dp0_sst_words[] = {
     /* OEM sets bits 7/8 individually; startup also clears low eight bits. */
     { 0x028, 0x1ff, true }, { 0x02c, 0x1ff, false },
@@ -30,13 +29,12 @@ static const struct { hwaddr off; uint32_t mask; bool w1c; } auto9_dp0_sst_words
     { 0x080, 0x3f }, { 0x084, 0x3fffffff }, { 0x088, 0x3fffffff },
     { 0x090, 0x3f }, { 0x094, 0x3fffffff }, { 0x098, 0xf },
     { 0x400, 0x3ff },
-    /* dp_reg_start enables the video request; no vblank without scanout. */
+    /* dp_reg_start enables the video request. */
     { 0x404, 1 }, { 0x408, 1 },
     { 0x414, UINT32_MAX }, { 0x418, UINT32_MAX },
     { 0x41c, UINT32_MAX }, { 0x420, UINT32_MAX },
     { 0x424, UINT32_MAX }, { 0x428, UINT32_MAX },
     { 0x42c, UINT32_MAX }, { 0x430, UINT32_MAX },
-    /* The sink did not advertise DSC. Expose disabled status only. */
     { 0x434, 0 }, { 0x450, 8 },
 };
 typedef struct Auto9Dp0Sst {
@@ -53,8 +51,7 @@ static const struct {
     { 0x14, 1, "software-functions", false, false },
     { 0x18, 3, "common-functions", false, false },
     { 0x3004, 0x3333, "lane-map", false, false },
-    /* Original VM2 clears pending with ones, then enables HPD mask bits.
-     * Without a sink there is no HPD input or source of pending events. */
+    /* Original VM2 clears pending with ones, then enables HPD mask bits. */
     { 0x108, 0xf00, "plug-status", true, true },
     { 0x10c, 0xf00, "plug-mask", true, false },
     /* Store only the OEM deglitch field; HPD_STATUS[8] is not writable. */
@@ -158,8 +155,7 @@ static const MemoryRegionOps auto9_dp0_reset_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
-/* OEM phy_default_value at libDPUexynos.so.1 VA 0x3e088. The
- * offset/value sequence is not a register specification for other PHYs. */
+/* OEM phy_default_value at libDPUexynos.so.1 VA 0x3e088. */
 static const struct { uint16_t offset; uint8_t value; } auto9_dp0_phy_defaults[] = {
     { 0x0830, 0x07 },
     { 0x085c, 0x80 },
@@ -342,8 +338,7 @@ static MemTxResult auto9_dp0_phy_write(void *opaque, hwaddr off, uint64_t value,
                 s->phy_lanes[0] == s->phy_lanes[1] &&
                 s->phy_lanes[0] == s->phy_lanes[2] &&
                 s->phy_lanes[0] == s->phy_lanes[3]) {
-                /* Model a local PLL after the verified programming sequence,
-                 * not a connected sink or an operational DP link. */
+                /* Start the local PLL after the programming sequence completes. */
                 s->pll_requests++;
                 timer_mod(s->pll_timer, MAX(now, s->phy_start_ns + 1000) +
                           AUTO9_DP0_PLL_NS);
@@ -375,8 +370,7 @@ static MemTxResult auto9_dp0_phy_write(void *opaque, hwaddr off, uint64_t value,
             s->phy_extra_seen |= 2;
             break;
         case 0x28c:
-            /* dp_reg_phy_get/set_link_bw use bits 6:5 only. Cold zero is
-             * a virtual RBR selector, not a negotiated sink/link rate. */
+            /* dp_reg_phy_get/set_link_bw use bits 6:5; cold selector is virtual RBR. */
             if (value & ~UINT64_C(0x60)) {
                 return auto9_dp0_phy_fault(off, true);
             }
@@ -441,7 +435,7 @@ static const MemoryRegionOps auto9_dp0_pll_ops = {
 enum { DP0_PLUG_STATUS = 3, DP0_PLUG_MASK = 4,
        DP0_SOURCE_LANES = 6, DP0_SOURCE_PCS = 7 };
 
-/* Virtual 1560x700 @60 Hz preferred timing, not a captured OEM panel. */
+/* Virtual 1560x700 @60 Hz preferred timing. */
 static const uint8_t auto9_dp0_edid[128] = {
     0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00, 0x59, 0xa5, 0x04, 0x87,
     [16] = 1, 30, 1, 4, 0xa0, 35, 16, 120, 10,
@@ -858,7 +852,6 @@ static void auto9_dp0_reset_device(DeviceState *dev)
 static void auto9_dp0_reset_init(Object *obj)
 {
     Auto9Dp0Reset *s = AUTO9_DP0_RESET(obj);
-    /* Do not turn unknown adjacent LINK or PHY registers into zero reads. */
     memory_region_init_io(&s->reg, obj, &auto9_dp0_reset_ops, s,
                           "auto9-dp0-sw-reset", 4);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->reg);
@@ -868,7 +861,6 @@ static void auto9_dp0_reset_init(Object *obj)
                           "auto9-dp0-pll-status", 4);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->phy);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->pll_status);
-    /* Discrete OEM words, not an open LINK window. */
     for (unsigned i = 0; i < G_N_ELEMENTS(s->link); i++) {
         Auto9Dp0LinkWord *word = &s->link[i];
         const char *name = auto9_dp0_link_words[i].name;

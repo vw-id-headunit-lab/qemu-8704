@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original QNX CAL domain table (SHA1936013a...ceb), not a silicon PMU spec.
- * Only explicit virtual-sequencer-v1 implements logical power transitions.
- * Supply-good is declared virtual environment; analog rails/clocks/GPU/DP
- * training and physical resets are NOT implemented by this child device.
+ * QNX CAL domain table (SHA1936013a...ceb). Virtual-sequencer-v1 models
+ * logical transitions using a configured supply-good environment.
  */
 #include "qapi/visitor.h"
 #define TYPE_EXYNOS_AUTO9_DOMAINS "exynos-auto9.pmu-domains"
@@ -25,7 +23,7 @@ struct ExynosAuto9Domains {
     uint32_t out_words[3];
     uint32_t reads, writes, rejected, completions, cancellations, losses;
 };
-/* Fixed20-entry allowlist, O(20), never a writable register/RAM aperture. */
+/* Fixed 20-entry domain allowlist. */
 static int exynos_auto9_domain_index(hwaddr off)
 {
     for (unsigned i = 0; i < ARRAY_SIZE(exynos_auto9_domain_configs); i++) {
@@ -173,7 +171,7 @@ static void exynos_auto9_domain_reset(DeviceState *dev)
 static void exynos_auto9_domain_init(Object *obj)
 {
     ExynosAuto9Domains *s = EXYNOS_AUTO9_DOMAINS(obj);
-    s->transition_ns = 1000; /* Declared virtual policy, NOT measured timing. */
+    s->transition_ns = 1000; /* Virtual transition latency. */
     for (unsigned i = 0; i < 20; i++) {
         s->timers[i].owner = s; s->timers[i].index = i;
         s->timers[i].deadline = timer_new_ns(QEMU_CLOCK_VIRTUAL, exynos_auto9_domain_expire, &s->timers[i]);

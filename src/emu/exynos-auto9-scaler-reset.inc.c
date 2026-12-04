@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original VM3 Scaler POLY discovery/stop/reset. No scaler jobs or DMA.
+ * VM3 Scaler POLY discovery, stop and reset.
  */
 #define TYPE_AUTO9_SCALER_RESET "exynos-auto9.scaler-reset"
 #define AUTO9_SCALER_RESET_NS 128
@@ -24,7 +24,6 @@ static void auto9_scaler_done(void *opaque)
 {
     Auto9ScalerReset *s = opaque;
     if (s->cfg == AUTO9_SCALER_STOP_REQ) {
-        /* No job engine is exposed, so no transfer remains after quiesce. */
         s->cfg |= AUTO9_SCALER_STOP_ACK;
         s->stop_acks++;
     } else if (s->cfg == AUTO9_SCALER_SW_RESET) {
@@ -65,10 +64,8 @@ static MemTxResult auto9_scaler_write(void *opaque, hwaddr off, uint64_t value,
         timer_mod(s->timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + AUTO9_SCALER_RESET_NS);
         return MEMTX_OK;
     }
-    /* The stock POLY probe can write SW_RESET directly for rev 0x50100
-     * (sc_probe +0x4e0 branches to +0x530). No jobs exist in this model:
-     * a cold/idle device is already quiescent. If STOP was explicitly
-     * requested, the guest still has to wait for its real timed ACK. */
+    /* sc_probe +0x4e0 branches to +0x530 for rev0x50100: accept SW_RESET
+     * from idle. Explicit STOP requests still await their timed ACK. */
     if (off != AUTO9_SCALER_CFG || value != AUTO9_SCALER_SW_RESET ||
         (s->version && s->cfg && s->cfg !=
          (AUTO9_SCALER_STOP_REQ | AUTO9_SCALER_STOP_ACK))) {

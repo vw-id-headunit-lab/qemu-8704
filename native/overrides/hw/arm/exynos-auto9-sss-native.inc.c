@@ -1,9 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Bounded SSS DMA operations; never substitute a digest/authentication result.
- * AES/SHA256 control fields: Linux drivers/crypto/s5p-sss.c.
- * Auto9 key/IV/output offsets: unchanged EPBL sub_244/sub_85C.
- * Mode 0x19 => HMAC384 is an UNVERIFIED mapping, explicitly opt-in only.
- * No BootROM contents, fused key, signature or TEE success is synthesized.
+ * SSS DMA software profiles. AES/SHA256 control fields: s5p-sss.c;
+ * key/IV/output offsets: EPBL sub_244/sub_85C. Optional HMAC384 profile.
  */
 #include "crypto/hash.h"
 #include "crypto/aes.h"
@@ -87,7 +84,7 @@ static bool auto9_sss_hash(ExynosAuto9Sss *s, const uint8_t *buf, size_t len)
         rc = qcrypto_hash_bytes(QCRYPTO_HASH_ALGO_SHA256, buf, len,
                                 &p, &size, &err);
     } else if (ctrl == 0x19 && s->experimental_mode19) {
-        /* RFC2104 HMAC, SHA384 block=128. Full hardware key block is used. */
+        /* HMAC-SHA384 uses 128-byte blocks (RFC2104). */
         uint8_t key[128], ipad[128], opad[128], inner[48], *ip = inner;
         struct iovec iov[2];
         size_t inner_size = sizeof(inner), i;
@@ -146,7 +143,7 @@ static bool auto9_sss_aes_dma(ExynosAuto9Sss *s, uint32_t len)
     uint8_t key[32], iv[16];
     unsigned offset, j;
     int rc;
-    /* Exact EPBL natural-byte CBC control family; no guessed mode fallback. */
+    /* EPBL natural-byte CBC control family. */
     if (keymode > 2 || (ctrl & ~0x31u) != 0xf8a ||
         len % 16 || s->words[0x024 / 4] != len ||
         (route != 0 && route != 2) ||
@@ -154,7 +151,7 @@ static bool auto9_sss_aes_dma(ExynosAuto9Sss *s, uint32_t len)
         (src != dst && src < dst + len && dst < src + len)) {
         return false;
     }
-    /* Validate fused HASH parameters before any guest destination write. */
+    /* Check HASH parameters before destination writes. */
     if (route == 2 && (s->words[0x1000 / 4] != 0x14 ||
         s->words[0x100c / 4] != 15 || s->words[0x1020 / 4] != len ||
         s->words[0x1024 / 4] || s->words[0x1030 / 4] || s->words[0x1034 / 4])) {
@@ -162,8 +159,7 @@ static bool auto9_sss_aes_dma(ExynosAuto9Sss *s, uint32_t len)
     }
     auto9_sss_words(s, 0x480 + 32 - keylen, key, keylen);
     auto9_sss_words(s, 0x430, iv, sizeof(iv));
-    /* This build's high-level cipher backend is a stub. Reuse QEMU's own
-     * low-level AES (already linked for ARM), without adding a dependency. */
+    /* Use QEMU's low-level AES backend. */
     rc = (ctrl & 1) ? AES_set_decrypt_key(key, keylen * 8, &schedule) :
                       AES_set_encrypt_key(key, keylen * 8, &schedule);
     memset(key, 0, sizeof(key));
@@ -304,9 +300,8 @@ static void exynos_auto9_sss_create(VirtMachineState *vms)
     dev = qdev_new(TYPE_EXYNOS_AUTO9_SSS);
     object_property_add_child(OBJECT(vms), "exynos-sss", OBJECT(dev));
     s = EXYNOS_AUTO9_SSS(dev);
-    /* SSS is the secure boot crypto master. Preflight and transfer must use
-     * the SAME view, including the existing phase-local EPBL SRAM. This does
-     * not add/remap RAM, provide ROM bytes or change CPU access permissions. */
+    /* Use the same SSS DMA view for preflight and transfer, including
+     * phase-local EPBL SRAM. */
     s->dma_root = vms->secure_sysmem ? vms->secure_sysmem : get_system_memory();
     address_space_init(&s->dma_as, s->dma_root, "auto9-sss-secure-dma");
     object_property_add_uint32_ptr(OBJECT(dev), "starts", &s->starts, OBJ_PROP_FLAG_READ);

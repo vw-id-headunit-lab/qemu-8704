@@ -1,4 +1,4 @@
-/* Observe the original Linux persistence KIPC route and dequeue, not its data. */
+/* Observe Linux persistence KIPC route and dequeue. */
 #ifndef CONFIG_USER_ONLY
 #include "qemu/bswap.h"
 #include "trace.h"
@@ -44,7 +44,6 @@ void HELPER(auto9_vm3_kipc_watch)(CPUARMState *env, uint32_t edge)
     }
     len = lduw_le_p(hdr + 4);
     body = ldq_le_p(hdr + 6);
-    /* The fixed envelope is classified locally; no guest bytes are logged. */
     if (len >= sizeof(msg) && len <= 0x6800 &&
         auto9_vm3_signal_read(cpu, body, msg, sizeof(msg))) {
         uint32_t iface = ldl_le_p(msg);

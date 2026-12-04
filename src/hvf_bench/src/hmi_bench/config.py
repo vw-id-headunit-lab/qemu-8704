@@ -12,7 +12,7 @@ PATH_KEYS = (
 )
 
 
-OPTIONAL_PATH_KEYS = ("firmware_navigation", "navigation_data", "navigation_map", "navigation_uplink")
+OPTIONAL_PATH_KEYS = ("firmware_navigation", "navigation_data", "navigation_map", "navigation_uplink", "vehicle_identity", "navigation_hashedvin_export")
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,8 @@ class Config:
             required += ["navigation_map"]
         if mode == 'hmi' and 'navigation_uplink' in self.paths:
             required += ['navigation_uplink']
+        if mode == 'hmi' and 'navigation_hashedvin_export' in self.paths:
+            required += ['navigation_hashedvin_export']
         return required
 
     def validate(self, mode: str, *, gpu: bool = False) -> None:
@@ -72,7 +74,6 @@ class Config:
                     missing.append(str(item))
         if missing:
             raise FileNotFoundError("Missing local dependencies:\n  " + "\n  ".join(missing))
-        # Generated output must never contain or overwrite an input tree.
         for key in self.required(mode):
             item = self[key]
             if item == self["output"] or self["output"] in item.parents:

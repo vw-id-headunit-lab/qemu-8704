@@ -1,11 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original ACPM TMU D02C/CDC0/CF60/CE04 descriptor/register contract.
- * Explicit virtual-onepoint-v1: calibration code150 at25C, one ADC unit/C.
- * This is a uniform virtual thermal environment, NOT physical trim or an
- * analog thermal simulation. No guest code, ready marker or branch is patched.
- * Profile1 preserves the original trim/sample-only model. Profile2 opts into
- * the QNX tmu control/threshold/W1C contract. Cold enabled banks, 50ns initial
- * ADC and 1ms period are explicit behavior assumptions, not silicon timing.
+ * ACPM TMU D02C/CDC0/CF60/CE04 register contract. Virtual-onepoint-v1:
+ * code150 at25C, one ADC unit/C. Profile1 samples trim; profile2 adds QNX
+ * control/threshold/W1C. Virtual defaults: enabled banks, 50ns first ADC,
+ * 1ms conversion period.
  */
 #include "qapi/visitor.h"
 #define TYPE_EXYNOS_AUTO9_TMU "exynos-auto9.tmu"
@@ -56,9 +53,8 @@ static void exynos_auto9_tmu_bank_convert(void *opaque)
     ExynosAuto9TmuBank *b = &s->banks[p->bank];
     if (!(b->control & 1)) { return; }
     uint32_t next = s->reference_code + s->temperature_c - 25;
-    /* O(12 sensors * 8 thresholds); latch crossings, not polling side effects.
-     * Rising levels0..7 occupy pairs3,2,1,0, falling pairs7,6,5,4.
-     * First conversion establishes history; it does not invent a crossing. */
+    /* O(12 sensors * 8 thresholds): rising levels0..7 use pairs3,2,1,0;
+     * falling levels use pairs7,6,5,4. First conversion establishes history. */
     if (b->valid) {
         for (unsigned sensor = 0; sensor < (p->bank ? 11 : 12); sensor++) {
             for (unsigned level = 0; level < 8; level++) {
@@ -137,11 +133,11 @@ static bool exynos_auto9_tmu_controller_write(ExynosAuto9Tmu *s, unsigned bank,
             timer_mod(b->deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + s->initial_ns);
         }
     } else if (offset == 0x24 && !(value & ~0xf0000u)) {
-        b->control1 = value; /* QNX4D40 keeps this selector; timing units unknown. */
+        b->control1 = value; /* QNX4D40 control selector. */
     } else if (offset == 0x2c) {
-        b->interval = value; /* Retention only, does not assert unverified timing. */
+        b->interval = value;
     } else if (offset == 0x38 && !(value & ~0x17u)) {
-        b->average = value; /* OTP-derived digital configuration, no analog claim. */
+        b->average = value; /* Averaging configuration. */
     } else {
         for (unsigned sensor = 0; sensor < (bank ? 11 : 12); sensor++) {
             hwaddr irq = exynos_auto9_tmu_irq_offset(sensor);
@@ -194,8 +190,7 @@ static MemTxResult exynos_auto9_tmu_read(void *opaque, hwaddr offset,
         return MEMTX_OK;
     }
     if ((offset <= 0x1c || (offset >= 0x400 && offset <= 0x40c)) && offset % 4 == 0) {
-        /* Bit23=0 selects ORIGINAL one-point math; it is not a validity bit.
-         * Do not describe this declared virtual calibration as factory OTP. */
+        /* Bit23=0 selects the original one-point calibration math. */
         *value = s->reference_code; s->trim_reads++; return MEMTX_OK;
     }
     uint32_t mask = exynos_auto9_tmu_sample_mask(offset, port->bank);
@@ -278,7 +273,7 @@ static void exynos_auto9_tmu_reset(DeviceState *dev)
         timer_del(b->deadline);
         memset(b->enable, 0, sizeof(b->enable)); memset(b->pending, 0, sizeof(b->pending));
         memset(b->thresholds, 0, sizeof(b->thresholds)); memset(b->programmed, 0, sizeof(b->programmed));
-        b->control = s->controller ? 1 : 0; /* Explicit cold environment: running ADC. */
+        b->control = s->controller ? 1 : 0;
         b->control1 = b->interval = b->average = b->valid = b->code = b->completions = b->irq_level = 0;
         qemu_set_irq(b->irq, 0);
         if (s->controller) { timer_mod(b->deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + s->initial_ns); }
@@ -357,8 +352,7 @@ static void exynos_auto9_tmu_create(VirtMachineState *vms)
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x10090000);
     sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x10094000);
     if (EXYNOS_AUTO9_TMU(dev)->controller) {
-        /* Original QNX tmu_domain descriptors and InterruptAttach(+32).
-         * VLM's own interrupt routing still applies; no direct guest injection. */
+        /* Original QNX tmu_domain descriptors and InterruptAttach(+32). */
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(vms->gic, 462));
         sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, qdev_get_gpio_in(vms->gic, 461));
     }

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Generated original QNX CAL config addresses; no reset values or status ACK.
+ * Generated QNX CAL configuration addresses.
  * Source SHA256: 1936013a8c897dcae7b11503634c445b68d9c63dbbaf9aa1b4d5b404bef69ceb
  */
 static const uint64_t exynos_auto9_cmu_declared_config[] = {

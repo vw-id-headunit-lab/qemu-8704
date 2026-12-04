@@ -31,6 +31,7 @@ static int rejected_record;
 static int meb_replace_frame(const char *from, const char *to)
 { return rename(from, to); }
 static int win;
+static int native_egl_selected;
 static EGLDisplay display;
 static EGLSurface surface;
 static EGLConfig config;
@@ -153,6 +154,23 @@ static void dump_frame(const char *path)
         }
         if(fclose(f)==0&&okay)meb_replace_frame(temporary,path);
     }
+    if (!strcmp(path, frame_path())) {
+        char pam[4096], pending[4096];
+        int name_size = snprintf(pam, sizeof(pam), "%s.pam", path);
+        int pending_size = snprintf(pending, sizeof(pending), "%s.pam.tmp", path);
+        if (name_size > 0 && name_size < sizeof(pam) &&
+            pending_size > 0 && pending_size < sizeof(pending)) {
+            FILE *alpha = fopen(pending, "wb");
+            if (alpha) {
+                int okay = fprintf(alpha, "P7\nWIDTH %d\nHEIGHT %d\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n", win_w, win_h) > 0;
+                for (int y = win_h - 1; okay && y >= 0; y--)
+                    okay = fwrite(rgba + (size_t)y * win_w * 4, 4, win_w, alpha) == win_w;
+                if (fclose(alpha) != 0) okay = 0;
+                if (okay) okay = meb_replace_frame(pending, pam) == 0;
+                if (!okay) unlink(pending);
+            }
+        }
+    }
     free(rgba);
 }
 
@@ -170,7 +188,7 @@ static int read_full(int fd, void *buf, size_t n)
 
 static void ensure_window(int w, int h)
 {
-    if (win) return;
+    if (win || native_egl_selected) return;
     if (w <= 0 || w > 8192) w = DEFAULT_W;
     if (h <= 0 || h > 8192) h = DEFAULT_H;
 
@@ -259,6 +277,7 @@ static unsigned me_binding_kind(GLenum pname)
   case GL_TEXTURE_BINDING_2D:case GL_TEXTURE_BINDING_CUBE_MAP:case GL_TEXTURE_BINDING_3D:case GL_TEXTURE_BINDING_2D_ARRAY:return 4;
   case GL_DRAW_FRAMEBUFFER_BINDING:case GL_READ_FRAMEBUFFER_BINDING:return 5;
   case GL_RENDERBUFFER_BINDING:return 6;
+  case GL_VERTEX_ARRAY_BINDING:return 7;case GL_TRANSFORM_FEEDBACK_BINDING:return 9;
   default:return 0;
  }
 }
@@ -267,11 +286,13 @@ static uint32_t me_binding_name(uint32_t pid,uint32_t tid,GLenum pname,GLuint na
  if(!native)return 0;unsigned kind=me_binding_kind(pname);struct ME_Owner *o=me_owner(pid,0);struct ME_Thread *t=me_thread(pid,tid,0);
  if(o&&t){uint32_t group=me_context_group(pid,tid);
   for(unsigned i=o->name_count;i>1;i--){struct ME_ObjectName *n=&o->object_names[i-1];
-   if(n->kind==kind&&n->native==native&&(kind==5?n->context==t->context:n->group==group))return i-1;
+   if(n->kind==kind&&n->native==native&&((kind==5||kind==7||kind==9)?n->context==t->context:n->group==group))return i-1;
   }
  }
  fprintf(stderr,"Untracked original GL binding pid=%u tid=%u pname=%x native=%u kind=%u\n",pid,tid,pname,native,kind);return UINT32_MAX;
 }
+
+#include "android-gles3-host.h"
 
 static uint32_t request_tid;
 static void select_client(uint32_t pid)
@@ -281,8 +302,10 @@ static void select_client(uint32_t pid)
             fprintf(stderr,"GL call without a current EGL context: owner=%u tid=%u\n",pid,request_tid);
             exit(2);
         }
+        native_egl_selected=1;
         return;
     }
+    native_egl_selected=0;
     select_legacy_client(pid);
 }
 #include "native_frames.h"
@@ -331,6 +354,8 @@ static int send_program_reflection(uint32_t client_program)
 
 static int valid_record(uint32_t op,uint32_t len,const uint8_t *p)
 {
+    if(op==177){if(len!=40)return 0;uint64_t address;memcpy(&address,p+24,8);return u32(p,0)==0x0de1&&u32(p,4)==0&&u32(p,8)>0&&u32(p,8)<=2048&&u32(p,12)>0&&u32(p,12)<=2048&&u32(p,16)==0x1908&&u32(p,20)==0x1401&&address&&address<UINT64_C(0x1000000000000)&&u32(p,32)>=u32(p,8)*4&&u32(p,32)<=131072&&u32(p,36)==0;}
+
     static const int sizes[120] = {
         [1]=9,
         [2]=17,
@@ -422,8 +447,20 @@ static int valid_record(uint32_t op,uint32_t len,const uint8_t *p)
         i32(p,12)>0 && i32(p,12)<=2048 && u32(p,16)==GL_RGBA && u32(p,20)==GL_UNSIGNED_BYTE;
     if(op==170||op==171)return len==0;
     if(op==172)return len==4;
-    if(op==173)return len==32&&i32(p,8)>0&&i32(p,8)<=2048&&i32(p,12)>0&&i32(p,12)<=2048&&u32(p,16)==GL_RGBA&&u32(p,20)==GL_UNSIGNED_BYTE;
+    if(op==176)return len==40&&i32(p,8)>0&&i32(p,8)<=2048&&i32(p,12)>0&&i32(p,12)<=2048&&u32(p,16)==GL_RGBA&&u32(p,20)==GL_UNSIGNED_BYTE&&u32(p,32)>=u32(p,8)*4&&u32(p,32)<=131072&&u32(p,36)<=1;
+
+    if(op==175){
+     if(len<8||u32(p,0)<1||u32(p,0)>16||len!=4+u32(p,0)*4)return 0;
+     for(unsigned i=0;i<u32(p,0);i++)switch(u32(p,4+i*4)){
+      case GL_PACK_ALIGNMENT:case GL_UNPACK_ALIGNMENT:case GL_PACK_ROW_LENGTH:case GL_UNPACK_ROW_LENGTH:case GL_PACK_SKIP_ROWS:case GL_UNPACK_SKIP_ROWS:case GL_PACK_SKIP_PIXELS:case GL_UNPACK_SKIP_PIXELS:case GL_UNPACK_IMAGE_HEIGHT:case GL_UNPACK_SKIP_IMAGES:case GL_PIXEL_PACK_BUFFER_BINDING:case GL_PIXEL_UNPACK_BUFFER_BINDING:break;
+      default:return 0;
+     }
+     return 1;
+    }
+
+    if(op==173||op==174)return len==32&&i32(p,8)>0&&i32(p,8)<=2048&&i32(p,12)>0&&i32(p,12)<=2048&&u32(p,16)==GL_RGBA&&u32(p,20)==GL_UNSIGNED_BYTE;
     if(op==200)return me_egl_record_valid(len,p);
+    if(op==201||op==202)return me3_valid(op,len,p);
     if(op==119)return len==4||len==8;
     if(op==158){if(len<4)return 0;int32_t n=i32(p,0);return n<0?len==4:n<=4096&&len==4+(uint32_t)n*4;}
     if(op==159)return len==4;
@@ -492,6 +529,7 @@ static GLint me_gl_state_count(GLenum pname)
  return count;
 }
 
+#include "native-bulk.h"
 static void serve(int cfd)
 {
     uint8_t *p = NULL;
@@ -517,6 +555,13 @@ static void serve(int cfd)
         if (len && read_full(cfd, p, len) < 0) break;
         if(capture){fwrite(hdr,1,8,capture);fwrite(p,1,len,capture);fflush(capture);}
         
+        if(op==203){
+            if(len<112||u32(p,8)||u32(p,12)||(u32(p,0)!=71&&u32(p,0)!=72)){rejected_record=1;break;}
+            uint32_t bytes=u32(p,4);if(bytes<65536||bytes>64*1024*1024-112||(bytes&3)){rejected_record=1;break;}
+            unsigned char *decoded=malloc((size_t)bytes+112);if(!decoded)break;
+            memcpy(decoded,p,112);if(!me_bulk_unpack(decoded+112,bytes,p+112,len-112)){free(decoded);rejected_record=1;break;}
+            free(p);p=decoded;cap=(size_t)bytes+112;len=bytes+112;op=202;
+        }
         if(op==128 && len==12)op=138;
         if(!valid_record(op,len,p)){
             fprintf(stderr,"Invalid graphics record: op=%u len=%u\n",op,len);
@@ -557,6 +602,7 @@ static void serve(int cfd)
         
         if(op!=200 && op!=119 && op!=122 && op!=126 && op!=127 && !(op>=134&&op<=137))select_client(request_pid);
 
+        if(op==201||op==202){if(!me3_dispatch(request_pid,request_tid,op,p)){fprintf(stderr,"GLES3 dispatch rejected fn=%u\n",u32(p,0));rejected_record=1;free(p);return;}continue;}
         if(op>=153&&op<=157){if(!me_buffer_dispatch(request_pid,request_tid,op,p)){fprintf(stderr,"Mapped-buffer transport rejected op=%u\n",op);free(p);return;}continue;}
         switch (op) {
         case 158: {GLsizei n=i32(p,0);glDrawBuffers(n,n>0?(const GLenum *)(p+4):NULL);break;}
@@ -676,18 +722,48 @@ static void serve(int cfd)
         case 119: request_pid=u32(p,0);request_tid=len==8?u32(p,4):0;if(meb_qnx_strict&&request_pid!=meb_qnx_pid){rejected_record=1;free(p);return;}break;
         case 125: primary_display_pid=current_pid;break;
         case 172: if(!send_program_reflection(u32(p,0))){free(p);return;}break;
-        case 173: {
+        case 177: {
+            GLint buffer=0;EGLint version=2;struct ME_Thread *thread=me_thread(request_pid,request_tid,0);if(thread)eglQueryContext(thread->display,thread->context,EGL_CONTEXT_CLIENT_VERSION,&version);if(version>=3)glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING,&buffer);
+            uint32_t reply[2]={u32(p,8)*u32(p,12)*4,0};
+            if(buffer){reply[0]=0;reply[1]=22;if(!me_write_all(reply,8)){free(p);return;}break;}
+            unsigned char *pixels=malloc(reply[0]);if(!pixels){free(p);return;}
+            if(!me_write_all(reply,8)||read_full(cfd,pixels,reply[0])<0){free(pixels);free(p);return;}
+            GLint saved[4]={4,0,0,0};glGetIntegerv(GL_UNPACK_ALIGNMENT,&saved[0]);glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+            if(version>=3){glGetIntegerv(GL_UNPACK_ROW_LENGTH,&saved[1]);glGetIntegerv(GL_UNPACK_SKIP_ROWS,&saved[2]);glGetIntegerv(GL_UNPACK_SKIP_PIXELS,&saved[3]);glPixelStorei(GL_UNPACK_ROW_LENGTH,0);glPixelStorei(GL_UNPACK_SKIP_ROWS,0);glPixelStorei(GL_UNPACK_SKIP_PIXELS,0);}
+            glTexImage2D(u32(p,0),0,GL_RGBA,i32(p,8),i32(p,12),0,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+            if(version>=3){glPixelStorei(GL_UNPACK_ROW_LENGTH,saved[1]);glPixelStorei(GL_UNPACK_SKIP_ROWS,saved[2]);glPixelStorei(GL_UNPACK_SKIP_PIXELS,saved[3]);}glPixelStorei(GL_UNPACK_ALIGNMENT,saved[0]);
+            free(pixels);if(!me_write_all(reply,8)){free(p);return;}break;
+        }
+        case 176: {
+            GLint buffer=0;EGLint version=2;struct ME_Thread *thread=me_thread(request_pid,request_tid,0);if(thread)eglQueryContext(thread->display,thread->context,EGL_CONTEXT_CLIENT_VERSION,&version);if(version>=3)glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING,&buffer);
+            uint32_t reply[2]={u32(p,8)*u32(p,12)*4,0};
+            if(buffer){reply[0]=0;reply[1]=22;if(!me_write_all(reply,8)){free(p);return;}break;}
+            unsigned char *pixels=calloc(1,reply[0]);if(!pixels){free(p);return;}
+            GLint saved[4]={4,0,0,0};glGetIntegerv(GL_PACK_ALIGNMENT,&saved[0]);glPixelStorei(GL_PACK_ALIGNMENT,1);
+            if(version>=3){glGetIntegerv(GL_PACK_ROW_LENGTH,&saved[1]);glGetIntegerv(GL_PACK_SKIP_ROWS,&saved[2]);glGetIntegerv(GL_PACK_SKIP_PIXELS,&saved[3]);glPixelStorei(GL_PACK_ROW_LENGTH,0);glPixelStorei(GL_PACK_SKIP_ROWS,0);glPixelStorei(GL_PACK_SKIP_PIXELS,0);}
+            glReadPixels(i32(p,0),i32(p,4),i32(p,8),i32(p,12),u32(p,16),u32(p,20),pixels);
+            if(version>=3){glPixelStorei(GL_PACK_ROW_LENGTH,saved[1]);glPixelStorei(GL_PACK_SKIP_ROWS,saved[2]);glPixelStorei(GL_PACK_SKIP_PIXELS,saved[3]);}glPixelStorei(GL_PACK_ALIGNMENT,saved[0]);
+            int okay=me_write_all(reply,8)&&me_write_all(pixels,reply[0]);free(pixels);if(!okay){free(p);return;}break;
+        }
+        case 175: {
+            GLint values[16]={0};unsigned count=u32(p,0);
+            for(unsigned i=0;i<count;i++)glGetIntegerv(u32(p,4+i*4),&values[i]);
+            if(!me_write_all(values,count*4)){free(p);return;}
+            break;
+        }
+        case 173: case 174: {
             GLint buffer=0;EGLint version=2;struct ME_Thread *thread=me_thread(request_pid,request_tid,0);if(thread)eglQueryContext(thread->display,thread->context,EGL_CONTEXT_CLIENT_VERSION,&version);if(version>=3)glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING,&buffer);uint64_t offset;memcpy(&offset,p+24,8);uint32_t bytes=0;
             if(buffer){
                 glReadPixels(i32(p,0),i32(p,4),i32(p,8),i32(p,12),u32(p,16),u32(p,20),(void *)(uintptr_t)offset);
                 me_readback_request(request_pid,request_tid,(GLuint)buffer,offset,u32(p,8),u32(p,12));
-                if(!me_write_all(&bytes,4)){free(p);return;}
+                if(!me_write_all(&bytes,4)||(op==174&&!me_write_all(&bytes,4))){free(p);return;}
             }else if(offset){
                 bytes=u32(p,8)*u32(p,12)*4;unsigned char *pixels=calloc(1,bytes);if(!pixels){free(p);return;}
                 GLint alignment=4;glGetIntegerv(GL_PACK_ALIGNMENT,&alignment);glPixelStorei(GL_PACK_ALIGNMENT,1);
                 glReadPixels(i32(p,0),i32(p,4),i32(p,8),i32(p,12),u32(p,16),u32(p,20),pixels);glPixelStorei(GL_PACK_ALIGNMENT,alignment);
-                int okay=me_write_all(&bytes,4)&&me_write_all(pixels,bytes);free(pixels);if(!okay){free(p);return;}
-            }else if(!me_write_all(&bytes,4)){free(p);return;}
+                uint32_t encoded=bytes;unsigned char *packed=op==174?me_bulk_pack(pixels,bytes,&encoded):NULL;if(!packed)encoded=bytes;
+                int okay=me_write_all(&bytes,4)&&(op!=174||me_write_all(&encoded,4))&&me_write_all(packed?packed:pixels,packed?encoded:bytes);free(packed);free(pixels);if(!okay){free(p);return;}
+            }else if(!me_write_all(&bytes,4)||(op==174&&!me_write_all(&bytes,4))){free(p);return;}
             break;
         }
         case 123: case 124: {

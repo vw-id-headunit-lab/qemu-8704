@@ -229,7 +229,7 @@ static int me_egl_dispatch(uint32_t pid,uint32_t tid,const uint8_t *p,uint32_t l
  }
  if(q.operation==ME_QUERY_CONTEXT){struct ME_Handle *h=me_get(pid,a[1],ME_CONTEXT);EGLint value=0;if(!h){reply.error=EGL_BAD_CONTEXT;goto send;}reply.success=eglQueryContext(dpy,h->native,(EGLint)a[2],&value);reply.value=(uint64_t)(int64_t)value;goto result;}
  if(q.operation==ME_INTERVAL){if(thread->context&&!me_bind(thread)){reply.error=eglGetError();goto send;}reply.success=eglSwapInterval(dpy,(EGLint)a[1]);goto result;}
- if(q.operation==ME_CREATE_SYNC){if(thread->context&&!me_bind(thread)){reply.error=eglGetError();goto send;}EGLSync sync=eglCreateSync(dpy,(EGLenum)a[1],q.attribute_count?wide:NULL);reply.value=me_put(pid,ME_SYNC,sync,dpy,NULL,0);reply.success=reply.value!=0;if(sync&&!reply.value)reply.error=EGL_BAD_ALLOC;goto result;}
+ if(q.operation==ME_CREATE_SYNC){if(thread->context&&!me_bind(thread)){reply.error=eglGetError();goto send;}EGLSync sync=eglCreateSync(dpy,(EGLenum)a[1],q.attribute_count?wide:NULL);if(sync&&(EGLenum)a[1]==EGL_SYNC_FENCE)glFlush();reply.value=me_put(pid,ME_SYNC,sync,dpy,NULL,0);reply.success=reply.value!=0;if(sync&&!reply.value)reply.error=EGL_BAD_ALLOC;goto result;}
  if(q.operation==ME_DESTROY_SYNC||q.operation==ME_CLIENT_WAIT_SYNC||q.operation==ME_WAIT_SYNC||q.operation==ME_QUERY_SYNC){
   struct ME_Handle *h=me_get(pid,a[1],ME_SYNC);if(!h){reply.error=EGL_BAD_PARAMETER;goto send;}
   if(thread->context&&!me_bind(thread)){reply.error=eglGetError();goto send;}

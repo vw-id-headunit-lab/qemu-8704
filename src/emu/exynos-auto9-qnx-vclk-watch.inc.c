@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #ifndef CONFIG_USER_ONLY
 
-/* Restrict debug reads to the original VM2 user RAM. Unknown shared-memory
- * translations are explicitly unobserved, not treated as sequence zero. */
+/* Restrict debug reads to VM2 user RAM; unknown shared translations
+ * remain unobserved. */
 static bool auto9_qnx_vclk_read(CPUState *cpu, uint64_t va, uint8_t *buf,
                                unsigned size)
 {

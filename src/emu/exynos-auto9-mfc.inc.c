@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * VM3 MFC cold bus quiesce, reset and shutdown; no firmware execution or DMA.
+ * VM3 MFC cold bus quiesce, reset and shutdown.
  */
 #define TYPE_AUTO9_MFC "exynos-auto9.mfc-cold"
 #define AUTO9_MFC_BUS_CTRL 0x7110
@@ -19,7 +19,6 @@ static void auto9_mfc_bus_idle(void *opaque)
 {
     Auto9Mfc *s = opaque;
     if (s->request) {
-        /* There are no bus masters; quiesce follows a guest request. */
         s->ack = 1;
         s->bus_acks++;
     }
@@ -38,7 +37,7 @@ static MemTxResult auto9_mfc_read(void *opaque, hwaddr off, uint64_t *value,
     Auto9Mfc *s = opaque;
     switch (off) {
     case AUTO9_MFC_BUS_CTRL: *value = s->request | (s->ack << 1); return MEMTX_OK;
-    case 0x7124: *value = 0; return MEMTX_OK; /* No RISC core running. */
+    case 0x7124: *value = 0; return MEMTX_OK;
     case 0x7120: *value = s->off; return MEMTX_OK;
     }
     return auto9_mfc_bad(s, off, "read");

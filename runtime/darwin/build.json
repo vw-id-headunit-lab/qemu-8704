@@ -6,15 +6,18 @@
     "native/overrides/backends/hostmem-ram.c": "665d0da335c84d7d71aefdebef27f618ec941c6e373c774c83f2a214966a9bdb",
     "native/overrides/gdbstub/system.c": "5f6a94037a056b5c947c8f8ef899ada45e2407ccf90ba86d69deb8d4a5a6e85b",
     "native/overrides/hw/arm/Kconfig": "80ab296921565f7866dc932f981a99ee63da48bbe8fbdb1800c83d576a1cf308",
-    "native/overrides/hw/arm/exynos-auto9-sss-native.inc.c": "83b5f0879c733672d4dc24f023a9050f9409524651e75e7f3aa5f235bdd8d32e",
+    "native/overrides/hw/arm/exynos-auto9-88q2112.inc.c": "90cd0c3608c5d7c2886e2971f59220f61b3318c0c27c5e72c7dff40a4292a447",
+    "native/overrides/hw/arm/exynos-auto9-eqos-net.inc.c": "720a57819a8b173831242be4b76ba5eee55009f69fe2f683a2de32b4b9de2353",
+    "native/overrides/hw/arm/exynos-auto9-eqos.inc.c": "d117a6cff79d0a83ac7123f9ce9dd6cd6ae9dce9cfc0af67cff862e51efe3769",
+    "native/overrides/hw/arm/exynos-auto9-sss-native.inc.c": "307ff99ac1d48c7edbcff147b6ce8a1f10246fca9c22f93f7f545073fbd026e1",
     "native/overrides/hw/arm/exynos-auto9-sysmmu-native.inc.c": "a3ff021f4599ba31c25169095da24890892a06e560d000ad31aef011b69b911d",
     "native/overrides/hw/arm/qemu-gl-bridge.h": "0f224da1e8355201e9b8f4e0e41fc6e79e8d43cd066e98e0db3b744ffcd4e484",
-    "native/overrides/hw/arm/virt.c": "bf95e9a83ca21545f375c3f059011501f74ebd508f7d0f7ab0fe7f6ae13ccea8",
+    "native/overrides/hw/arm/virt.c": "b362ff803842caa912108a51912b91fec5150c77c06fd6cbdeeeb628af2904bb",
     "native/overrides/hw/char/Kconfig": "30c903975e337b80ae4e763651d68005dbe5cd50069983d45647e7dc8e7231b8",
-    "native/overrides/hw/char/exynos4210_uart.c": "ae3cf941c1bfa34da171b110eacae3a222fbdc02cf38f8707b1709c0e4b75ca0",
+    "native/overrides/hw/char/exynos4210_uart.c": "007ce5c8667082ee375c25eee78dc2ee23cfc4a2d0e8dac04a16978e8b71f4b7",
     "native/overrides/hw/char/meson.build": "8119cff921dfc39564dbb674b8aa2e8ad3c70083fab85047ebb69643e8b317c7",
     "native/overrides/hw/core/machine-qmp-cmds.c": "7e4da412608a0513c33ed74eb91d050d29015f64192e3bfe4771822301dc3d6a",
-    "native/overrides/hw/dma/pl330.c": "f4b787c814f86f6b53d77a39fd42096cadb9b08d21b87f0f6dced7ec1767754f",
+    "native/overrides/hw/dma/pl330.c": "9697270d792d86e27914c5e1ee575c5714b16ce717aa0559a58aad1c97baaca7",
     "native/overrides/hw/intc/arm_gic.c": "1be09d3d220d38fdbf4756891ce2d407097c4aea5ff45b1d4d4daff803c703d7",
     "native/overrides/hw/rtc/Kconfig": "f16c5fc8d1d3ed00038fa91f9e57c79b635f277e994180f05dcef1fc6ec82aba",
     "native/overrides/hw/rtc/exynos4210_rtc.c": "914ea1b9eb9146ba5531e7cffc36cafd4854f41991861f9328f618cd780a6891",
@@ -24,37 +27,41 @@
     "native/overrides/hw/ufs/trace-events": "4881f3e98c024a3da77b0b23d1311e72dd19bcda4c48f4f418a1f35b8cdd78bd",
     "native/overrides/hw/ufs/ufs.c": "7a56c40eec86b4712b1b707a65bc82dfac1b78155f5a8bbc1c0dc00d9a62d383",
     "native/overrides/hw/ufs/ufs.h": "0b2b34e2dd5b6f7c5dcbd2997f09886887dad3b20855f6503a088e3c461dc645",
-    "native/overrides/include/hw/arm/virt.h": "b7fb1d531dbfda14c0bfb84e553e217bcc510921ba726a77da99776e3754c720",
+    "native/overrides/include/hw/arm/virt.h": "d8fd0597dbd278ef4039d1109523e933fd4effd72e1056b949646c367a6d9e7f",
     "native/overrides/include/hw/intc/arm_gic_common.h": "58ebcc5ce607b6d4f481fc87ff7a9135255cd014a38004720b8f57b49f41dadb",
     "native/overrides/include/system/memory.h": "cbba005d15aae84a50818c92be09d9dd4266a6a62e08862cd35f7c94cab2e662",
     "native/overrides/scripts/symlink-install-tree.py": "39eaa4a737b7bcc385e55e9e844eae8e5b21f4ba2b5be4fe40cafae38158e1e1",
+    "native/overrides/system/cpu-timers.c": "195fee04fc00540cde9831aa85ec3eb0c48adf4247c60397278b51ef1564f987",
     "native/overrides/system/physmem.c": "f4455f088cce2db488652d65b546f717b299c9a8d5eae6dfe33492efc8a03a45",
     "native/overrides/system/qtest.c": "e86b326fecf06621b767db90ede65c8dc8f76d2f07ac8c8d9e51fc5552ca8e2e",
     "native/overrides/target/arm/cpu.c": "03985a7529c199663300f0d47e1ef610c1554b0e15b13ffbc6553889f01993fa",
     "native/overrides/target/arm/cpu.h": "580b495bc3726ceb966e79e341dbd91d0c079d08d08aa1c1e6db201e4c67db55",
     "native/overrides/target/arm/helper.c": "aa9df0b83ab89755b3f513466fed778f6c7ea1dd6299d91e1ab7fb9246d63ed7",
     "native/overrides/target/arm/tcg/helper-a64-defs.h": "6fa727e01106d6a6685c22f6482e74d86c7bf19170388f5b1cfe3de69ce635bd",
-    "native/overrides/target/arm/tcg/helper-a64.c": "6d7a549fb0f412eafab220846ebbbb458186ec5ebe418e1986cc4aef5adecb69",
-    "native/overrides/target/arm/tcg/op_helper.c": "e944c1fe9dab7b8777f0d9bc48d70b8a55641936e0018d565705bf1d828b0b3c",
+    "native/overrides/target/arm/tcg/helper-a64.c": "c4397c59ccf8f2ae00a5fb8a9ad9a192f67b933bc2671d40646b4e251ef0487d",
+    "native/overrides/target/arm/tcg/op_helper.c": "beb90c72b6131cc5a753dc2f42ebe447b89dc425b251ee37e618933eab2ef374",
     "native/overrides/target/arm/tcg/tlb_helper.c": "8f45851d4633777542f9dd231116e17d208bb346cee4eae1be7c30dd96737a21",
     "native/overrides/target/arm/tcg/trace-events": "dd09f8938521632160c4bed45f0ff378e33a70f7452d7d5307df65e8d7598403",
     "native/overrides/target/arm/tcg/translate-a64.c": "73433340876d4e4025c8a7f193e47973303f49b8835585b447b754eed52bc16d",
+    "native/overrides/ui/vnc.c": "a8e5066388e9ac0a7133d86a0c8a70c6b6a1ac362a51c098f2d8afce437fb49c",
     "native/overrides/util/oslib-posix.c": "d1e28b4f2bdf65ffe4030f48a957824beec056b95ec150120beea2d8d12a4a3f"
   },
   "binaries": [
     {
-      "path": "/Users/diwen/code/MEB-EMU/runtime/darwin/qemu-system-aarch64",
-      "sha256": "19f33ea32086ad8aa495705b28855cf6a1ab2e7297ed5ecce38de9d72afe1873"
+      "path": "runtime/darwin/qemu-system-aarch64",
+      "sha256": "dd18c20fbe8f4eea6d03a0fb4a4c5dcb38c0779a912bb7d6655f459ca518f271",
+      "bytes": 37754576
     },
     {
-      "path": "/Users/diwen/code/MEB-EMU/runtime/darwin/qemu-img",
-      "sha256": "a6fc8e05eb5b164d74c0f150f886cc04211c679f84bd799821c4d0d06c74fb38"
+      "path": "runtime/darwin/qemu-img",
+      "sha256": "78228e1596aca9e04b10d70adf33143203d96bb76d5c5462fb4d4bae17664ffe",
+      "bytes": 2769608
     }
   ],
   "firmware_booted": false,
   "eqos_packet_sources": {
-    "exynos-auto9-eqos.inc.c": "d044138194add15437b3e6f98ec5439d83cbdb023e44a9923bbcfc948cc54bfb",
-    "exynos-auto9-eqos-net.inc.c": "808267ed85cc1257b57f8e0967b0072121990102f8c69e2952321bc343cd9dd5",
+    "exynos-auto9-eqos.inc.c": "eeccb4ab64c6297d01894a3a0e3025a85e882d874fade43450e9bf0f1c4d0333",
+    "exynos-auto9-eqos-net.inc.c": "720a57819a8b173831242be4b76ba5eee55009f69fe2f683a2de32b4b9de2353",
     "exynos-auto9-88q2112.inc.c": "25f2dfdc36b61935778826e8c59165e4bf85885507c980007d0fe82fad98bc7e"
   },
   "native_tx_reclaim": {
@@ -77,5 +84,195 @@
     "original_guest_code_unchanged": true,
     "patched_source_sha256": "321eabe4d7627e821bb9b37b1214962cdaaf53428b07223e4da624e69d395f2a",
     "observer_sha256": "1acc3618c447a54e2e77ba82054c23b329fe6c11956bbe095629f54bd9ecdbdf"
+  },
+  "native_wall_clock": {
+    "profile": "half-v1",
+    "source": "native/overrides/system/cpu-timers.c",
+    "source_sha256": "195fee04fc00540cde9831aa85ec3eb0c48adf4247c60397278b51ef1564f987",
+    "runtime_sha256": "9c09b452676a0077cf8a30de6e76a78b57e26659324136135ac94c652d6aeca4",
+    "mode": "native until-stop-v1 TCG non-icount only",
+    "real_ARM_counter_IRQ_pause_BMR": [
+      2,
+      0,
+      2
+    ],
+    "default_mode_rate": 0.9999465748615037,
+    "guest_per_host_rate": 0.49999286494055767
+  },
+  "eqos_all_channels": {
+    "channels": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "actual_packet_BMR": [
+      1,
+      0,
+      1
+    ],
+    "TX_reclaim_and_full_ring_exit": [
+      0,
+      0
+    ],
+    "HVF_actual_exit": 0,
+    "same_OWN_descriptor_and_IRQ_and_DMA_range_checks": true,
+    "compiled_staged_parent_sources": {
+      "exynos-auto9-eqos-net.inc.c": "808267ed85cc1257b57f8e0967b0072121990102f8c69e2952321bc343cd9dd5",
+      "exynos-auto9-eqos.inc.c": "d044138194add15437b3e6f98ec5439d83cbdb023e44a9923bbcfc948cc54bfb"
+    },
+    "source_changes": "All declared eight VM2/VM3 EQOS channels serviced",
+    "checkpoint": ".local/progress-boundary/MENU_ANDROID_CHAIN_STATE.json"
+  },
+  "client_descriptor_layout": {
+    "native_QNX_property": 32,
+    "VM2_channels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "VM3_channels": [
+      5,
+      6,
+      7
+    ],
+    "VM3_normal_descriptor_bytes": 16,
+    "DSL_units_preserved": 8,
+    "actual_two_RX_and_two_TX_packets_each_channel": true,
+    "fixture_native_property": 32,
+    "same_input_BMR": [
+      1,
+      0,
+      1
+    ],
+    "Linux_original_kernel_sha256": "c2a246bbf7c85e17325678262c1db535348038f6ed1b1ba06b0cd722db3e3109",
+    "Linux_original_TX_descriptor_index_instruction": "seqos_napi_poll_tx 0xffffffc0105e6770: add x26,x26,x5,lsl #4"
+  },
+  "per_channel_DMA_owner": {
+    "VM2_channels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "VM3_channels": [
+      5,
+      6,
+      7
+    ],
+    "VM3_HCB_RAM": [
+      [
+        "0xb8000000",
+        "0xd0000000"
+      ],
+      [
+        "0xe3c00000",
+        "0xe4c00000"
+      ],
+      [
+        "0x8ce000000",
+        "0x9fa400000"
+      ],
+      [
+        "0xa80000000",
+        "0xb80000000"
+      ]
+    ],
+    "exclusive_range_ends": true,
+    "maximum_transfer_bytes": 16384,
+    "actual_owned_two_RX_two_TX_packets_all8": true,
+    "same_input_owned_BMR": [
+      1,
+      0,
+      1
+    ],
+    "cross_VM_owner_BMR": [
+      0,
+      1,
+      0
+    ],
+    "actual_live_VM3_RX_descriptor": "0xca842000",
+    "actual_live_VM3_TX_descriptor": "0xca848000",
+    "actual_old_fatal_DMA_status": "0x5000"
+  },
+  "multicast_PDC": {
+    "source": "src/emu/exynos-auto9-eqos-net.inc.c",
+    "changed_symbols": [
+      "auto9_eqos_receive",
+      "auto9_eqos_receive_channel"
+    ],
+    "original_MAC_Ext_Configuration": "0x80000",
+    "original_multicast_DCS": "0x21",
+    "BMR_exit": [
+      1,
+      0,
+      1
+    ],
+    "observed_before_fix_DMA_errors": 0,
+    "reference": "https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/S32G/581/1/GMACSUBSYSRM.pdf#page=45"
+  },
+  "client_RX_bootstrap": {
+    "source": "src/emu/exynos-auto9-eqos.inc.c",
+    "changed_symbols": [
+      "auto9_eqos_reset_regs",
+      "client-rx-buffer-bytes",
+      "native EQOS launch profile"
+    ],
+    "native_profile_bytes": 2048,
+    "default_bytes": 0,
+    "basis": "Original QNX driver 0xc198..0xc1a0 RX control 0x81000; original VM3 dwmac510_dma_init_rx_chan preserves preconfigured RBSZ, actual reset 0 caused receive drops",
+    "BMR_exit": [
+      1,
+      0,
+      1
+    ]
+  },
+  "RX_interrupt_watchdog": {
+    "source": "src/emu/exynos-auto9-eqos.inc.c",
+    "changed_symbols": [
+      "auto9_eqos_rx_watchdog_expire",
+      "auto9_eqos_receive_channel",
+      "auto9_eqos_init/reset/finalize",
+      "RIWT register"
+    ],
+    "virtual_peripheral_clock_hz": 125000000,
+    "RWT_units_cycles": [
+      256,
+      512,
+      1024,
+      2048
+    ],
+    "BMR_exit": [
+      1,
+      0,
+      1
+    ],
+    "actual_original_no_IOC_RX_descriptors_written_but_kernel_rx_packets": 0,
+    "reference": "https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/S32G/581/1/GMACSUBSYSRM.pdf#page=542",
+    "original_guest_watchdogs_timeouts_and_global_clock_unchanged": true
+  },
+  "programmed_DP_frame_clock": {
+    "source": "src/emu/exynos-auto9-qnx-decon.inc.c",
+    "source_sha256": "642f8853156cfb56b599a658368e714de1bc16c9431e09bf6a3ca7c1c3ceba47",
+    "compiled_virt_sha256": "f3f2aed479bf1c3c908fa38db33538f6f38e97d643baf83d2154905683453c77",
+    "period_source": "original DP HTOTAL, VTOTAL and pixel clock /2000 MVID",
+    "original_1920_mode_ns": 16666676
+  },
+  "original_HMI_host_RGBA": {
+    "path": "runtime/darwin/gl-host",
+    "sha256": "e4a1959f64fdd011025f159ca9003bea32a84bce1c0c5a0e89706f84d26ddc75",
+    "bytes": 138696,
+    "source": "src/emu/gl-forward/glhost-darwin.c",
+    "source_sha256": "bbe6e3251940f6f3e0d9a9ba0528a71f6af9763620e3a74f1d871ba42f41259f",
+    "symbol": "dump_frame",
+    "format": "P7 RGB_ALPHA, actual GPU rows reversed to top-left without resize",
+    "RGB_export_unchanged": true
   }
 }

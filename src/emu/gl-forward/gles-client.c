@@ -1,5 +1,8 @@
 #define _GNU_SOURCE
 #include "fd-transport.h"
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+#include "native-bulk.h"
+#endif
 
 #ifdef GL_FORWARD_QNX
 static u32 reflection_word(const unsigned char *p,unsigned offset)
@@ -126,7 +129,7 @@ void glGetProgramInfoLog(u32 p,i32 capacity,i32 *length,char *log) {native_info_
 void glVertexAttribDivisor(u32 index,u32 divisor) {u32 p[2]={index,divisor};emit_iv(160,(i32 *)p,2);}
 
 
-/* ---------------- buffers ---------------- */
+
 void glGenBuffers(i32 n, u32 *b)
 {
     if (!b) return;
@@ -167,13 +170,13 @@ void glDeleteBuffers(i32 n, const u32 *ids)
     delete_objects(1, n, ids);
 }
 
-/* ---------------- vertex attribs ---------------- */
+
 void glVertexAttribPointer(u32 index, i32 size, u32 type, u32 norm, i32 stride, const void *ptr)
 {
     if(index>=16 || size<1 || size>4 || stride<0)abort();
     struct Record *r=current_record();struct ClientAttrib *a=&r->attribs[index];
     a->size=size;a->type=type;a->norm=norm;a->stride=stride;a->pointer=ptr;a->buffer=r->array_buffer;
-    if(!a->buffer)return; /* Guest pointers are copied at draw time. */
+    if(!a->buffer)return;
     if((uintptr_t)ptr>UINT32_MAX)abort();
     u32 p[6] = { index, (u32)size, type, norm ? 1u : 0u, (u32)stride, (u32)(uintptr_t)ptr };
     emit_iv(19, (i32 *)p, 6);
@@ -181,7 +184,7 @@ void glVertexAttribPointer(u32 index, i32 size, u32 type, u32 norm, i32 stride, 
 void glEnableVertexAttribArray(u32 index) { if(index<16)current_record()->attribs[index].enabled=1; emit_iv(20, (i32 *)&index, 1); }
 void glDisableVertexAttribArray(u32 index) { if(index<16)current_record()->attribs[index].enabled=0; emit_iv(21, (i32 *)&index, 1); }
 
-/* ---------------- uniforms ---------------- */
+
 static void uni_vec(u32 op, i32 loc, i32 count, u32 per, const float *v)
 {
     u32 h[2] = { (u32)loc, (u32)count };
@@ -204,7 +207,7 @@ void glUniformMatrix4fv(i32 loc, i32 count, u32 t, const float *v) { uni_mat(28,
 void glUniform1f(i32 loc, float v) { float p[2]; ((i32 *)p)[0] = loc; p[1] = v; rec(29, 8); PART(p, 8); }
 void glUniform1i(i32 loc, i32 v) { i32 p[2] = { loc, v }; emit_iv(30, p, 2); }
 
-/* ---------------- draws ---------------- */
+
 static unsigned scalar_bytes(u32 type)
 {
     switch(type){case 0x1400:case 0x1401:return 1;
@@ -256,7 +259,7 @@ void glDrawElements(u32 mode, i32 count, u32 type, const void *indices)
     }else{
         if((uintptr_t)indices>UINT32_MAX)abort();
         if(has_client_arrays()){
-            /* Audi EAL combines guest client vertices with a host EBO. */
+
             u32 query[3]={(u32)count,type,(u32)(uintptr_t)indices};
             maximum=0xffffffffU;
             emit_iv(138,(i32 *)query,3);
@@ -267,7 +270,7 @@ void glDrawElements(u32 mode, i32 count, u32 type, const void *indices)
     }
 }
 
-/* ---------------- pipeline state ---------------- */
+
 void glEnable(u32 cap) { emit_iv(33, (i32 *)&cap, 1); }
 void glDisable(u32 cap) { emit_iv(34, (i32 *)&cap, 1); }
 void glBlendFunc(u32 s, u32 d) { u32 p[2] = { s, d }; emit_iv(35, (i32 *)p, 2); }
@@ -276,11 +279,11 @@ void glCullFace(u32 m) { emit_iv(37, (i32 *)&m, 1); }
 void glFrontFace(u32 m) { emit_iv(38, (i32 *)&m, 1); }
 void glDepthMask(u32 flag) { emit_iv(39, (i32 *)&flag, 1); }
 void glClearDepthf(float d) { rec(40, 4); PART(&d, 4); }
-void glClearDepth(double d) { glClearDepthf((float)d); }   
+void glClearDepth(double d) { glClearDepthf((float)d); }
 void glLineWidth(float w) { rec(42, 4); PART(&w, 4); }
 void glPolygonOffset(float factor, float units) { float p[2] = { factor, units }; rec(43, 8); PART(p, 8); }
 
-/* ---------------- textures ---------------- */
+
 void glGenTextures(i32 n, u32 *t)
 {
     if (!t) return;
@@ -319,27 +322,43 @@ static u32 tex_bytes(u32 fmt,u32 type,i32 w,i32 h)
     return (u32)size;
 }
 
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+static void me3_glTexImage2D(u32 target, i32 level, i32 ifmt, i32 w, i32 h, i32 border, u32 fmt, u32 type, const void *data)
+;
+#endif
 void glTexImage2D(u32 target, i32 level, i32 ifmt, i32 w, i32 h, i32 border, u32 fmt, u32 type, const void *data)
 {
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ me3_glTexImage2D(target,level,ifmt,w,h,border,fmt,type,data);
+#else
     u32 sz = data ? tex_bytes(fmt, type, w, h) : 0;
     u32 hd[9] = { target, (u32)level, (u32)ifmt, (u32)w, (u32)h, (u32)border, fmt, type, sz };
     rec(52, 36 + sz); PART(hd, 36); if (sz) PART(data, sz);
+#endif
 }
 void glTexParameteri(u32 target, u32 pname, i32 param) { i32 p[3] = { (i32)target, (i32)pname, param }; emit_iv(53, p, 3); }
 void glTexParameterf(u32 target, u32 pname, float param) { u32 h[2] = { target, pname }; rec(58, 12); PART(h, 8); PART(&param, 4); }
 void glActiveTexture(u32 texture) { emit_iv(54, (i32 *)&texture, 1); }
 void glPixelStorei(u32 pname, i32 param) { i32 p[2] = { (i32)pname, param }; emit_iv(55, p, 2); }
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+static void me3_glTexSubImage2D(u32 target, i32 level, i32 x, i32 y, i32 w, i32 h, u32 fmt, u32 type, const void *data)
+;
+#endif
 void glTexSubImage2D(u32 target, i32 level, i32 x, i32 y, i32 w, i32 h, u32 fmt, u32 type, const void *data)
 {
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ me3_glTexSubImage2D(target,level,x,y,w,h,fmt,type,data);
+#else
     u32 sz = data ? tex_bytes(fmt, type, w, h) : 0;
     u32 hd[8] = { target, (u32)level, (u32)x, (u32)y, (u32)w, (u32)h, fmt, type };
-    /* pack sz as a 9th word for symmetry with glhost */
+
     u32 hd2[9]; for (int i=0;i<8;i++) hd2[i]=hd[i]; hd2[8]=sz;
     rec(56, 36 + sz); PART(hd2, 36); if (sz) PART(data, sz);
+#endif
 }
 void glGenerateMipmap(u32 target) { emit_iv(57, (i32 *)&target, 1); }
 
-/* ---------------- synchronous getters ---------------- */
+
 i32 glGetAttribLocation(u32 pid, const char *name)
 {
     i32 cached;if(reflection_location(pid,1,name,&cached))return cached;
@@ -356,7 +375,15 @@ i32 glGetUniformLocation(u32 pid, const char *name)
 }
 
 
-i32 glGetError(void) {rec(105,0);i32 e=0;recv_all(&e,4);return e;}
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+#include "android-gl-capabilities.h"
+#endif
+i32 glGetError(void) {
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ if(android_gl_error){u32 e=android_gl_error;android_gl_error=0;return e;}
+#endif
+ rec(105,0);i32 e=0;recv_all(&e,4);return e;
+}
 const char *glGetString(u32 name)
 {
 #ifdef GL_FORWARD_QNX
@@ -371,11 +398,40 @@ const char *glGetString(u32 name)
     emit_iv(140,(const i32 *)&name,1);u32 length=0;
     recv_bytes(&length,4,0);if(length>16384)transport_failed();
     recv_bytes(info[slot],length,1);info[slot][length]=0;
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+    if(name==0x1f03&&length)android_gl_filter_extensions(info[slot]);
+#endif
     return length?info[slot]:0;
 }
 
 void glGenFramebuffers(i32 n,u32 *objects){if(n<0||!objects)return;rec(78,4+4*n);PART(&n,4);for(i32 i=0;i<n;i++){objects[i]=__sync_add_and_fetch(&g_id,1);PART(&objects[i],4);}}
 void glGenRenderbuffers(i32 n,u32 *objects){if(n<0||!objects)return;rec(79,4+4*n);PART(&n,4);for(i32 i=0;i<n;i++){objects[i]=__sync_add_and_fetch(&g_id,1);PART(&objects[i],4);}}
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+__attribute__((visibility("default"))) int meb_gl_get_integers(unsigned count,const u32 *names,i32 *values){
+ if(!count||count>16||!names||!values)return 0;
+ rec(175,4+count*4);PART(&count,4);PART(names,count*4);recv_all(values,count*4);return 1;
+}
+#endif
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+__attribute__((visibility("default"))) int meb_gl_read_pixels_to_buffer(i32 x,i32 y,i32 width,i32 height,u32 format,u32 type,void *pixels,u32 stride,u32 flip){
+ if(width<1||height<1||width>2048||height>2048||format!=0x1908||type!=0x1401||!pixels||stride<(u32)width*4||stride>131072||flip>1)return 22;
+ size_t span=(size_t)(height-1)*stride+(size_t)width*4;uintptr_t raw=(uintptr_t)pixels;volatile unsigned char *touch=pixels;unsigned char byte=*touch;*touch=byte;
+ for(size_t at=4096-(raw&4095);at<span;at+=4096){touch=(volatile unsigned char*)pixels+at;byte=*touch;*touch=byte;}
+ i32 args[6]={x,y,width,height,(i32)format,(i32)type};uint64_t address=(uintptr_t)pixels&UINT64_C(0x00ffffffffffffff);u32 layout[2]={stride,flip},reply[2]={0};
+ rec(176,40);PART(args,24);PART(&address,8);PART(layout,8);recv_all(reply,8);
+ if((!reply[1]&&reply[0]!=(u32)width*(u32)height*4)||(reply[1]&&reply[0]))transport_failed();return(int)reply[1];
+}
+#endif
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+__attribute__((visibility("default"))) int meb_gl_tex_image_from_buffer(u32 target,i32 width,i32 height,const void *pixels,u32 stride){
+ if(target!=0x0de1||width<1||height<1||width>2048||height>2048||!pixels||stride<(u32)width*4||stride>131072)return 22;
+ size_t span=(size_t)(height-1)*stride+(size_t)width*4;uintptr_t raw=(uintptr_t)pixels;volatile unsigned char seen=*(const volatile unsigned char*)pixels;
+ for(size_t at=4096-(raw&4095);at<span;at+=4096)seen^=*((const volatile unsigned char*)pixels+at);(void)seen;
+ u32 args[6]={target,0,(u32)width,(u32)height,0x1908,0x1401};uint64_t address=(uintptr_t)pixels&UINT64_C(0x00ffffffffffffff);u32 layout[2]={stride,0},reply[2]={0};
+ rec(177,40);PART(args,24);PART(&address,8);PART(layout,8);recv_all(reply,8);
+ if((!reply[1]&&reply[0]!=(u32)width*(u32)height*4)||(reply[1]&&reply[0]))transport_failed();return(int)reply[1];
+}
+#endif
 static void native_state_query(u32 kind,u32 pname,void *values,u32 width)
 {
  u32 args[2]={kind,pname},count=0;emit_iv(147,(i32 *)args,2);
@@ -386,7 +442,10 @@ static void native_state_query(u32 kind,u32 pname,void *values,u32 width)
 unsigned char glIsEnabled(u32 cap)
 {unsigned char value=0;native_state_query(4,cap,&value,1);return value;}
 void glGetIntegerv(u32 pname, i32 *p) {
-#ifdef GL_FORWARD_QNX
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ if(pname==0x821d){if(p)*p=(i32)android_gl_extension_count();return;}
+#endif
+#if defined(GL_FORWARD_QNX) || defined(GL_FORWARD_ANDROID_SHARED_RAM)
  native_state_query(1,pname,p,4);
 #else
     emit_iv(104,(i32 *)&pname,1);i32 v[16];if(recv_all(v,64)<0)return;
@@ -396,12 +455,18 @@ void glGetIntegerv(u32 pname, i32 *p) {
 }
 void glGetInteger64v(u32 pname,int64_t *values)
 {
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ if(pname==0x821d){if(values)*values=android_gl_extension_count();return;}
+#endif
  emit_iv(146,(i32 *)&pname,1);u32 count=0;recv_bytes(&count,4,0);if(count>4096)transport_failed();
  if(values)recv_bytes(values,count*8,1);
  else{unsigned char scratch[256];u32 left=count*8;while(left){u32 n=left>sizeof(scratch)?sizeof(scratch):left;recv_bytes(scratch,n,0);left-=n;}unlock_record();}
 }
 void glGetFloatv(u32 pname,float *p) {
-#ifdef GL_FORWARD_QNX
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ if(pname==0x821d){if(p)*p=(float)android_gl_extension_count();return;}
+#endif
+#if defined(GL_FORWARD_QNX) || defined(GL_FORWARD_ANDROID_SHARED_RAM)
  native_state_query(3,pname,p,4);
 #else
  emit_iv(107,(i32 *)&pname,1);float v[16];if(recv_all(v,64)<0)return;
@@ -453,7 +518,10 @@ void glGetActiveAttrib(u32 program,u32 index,i32 capacity,i32 *length,i32 *size,
 void glGetActiveUniform(u32 program,u32 index,i32 capacity,i32 *length,i32 *size,u32 *type,char *name)
 {get_active(124,program,index,capacity,length,size,type,name);}
 void glGetBooleanv(u32 pname,unsigned char *p) {
-#ifdef GL_FORWARD_QNX
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ if(pname==0x821d){if(p)*p=android_gl_extension_count()!=0;return;}
+#endif
+#if defined(GL_FORWARD_QNX) || defined(GL_FORWARD_ANDROID_SHARED_RAM)
  native_state_query(2,pname,p,1);
 #else
  emit_iv(106,(i32 *)&pname,1);unsigned char v[16];if(recv_all(v,16)<0)return;
@@ -470,10 +538,18 @@ void glReadPixels(i32 x,i32 y,i32 w,i32 h,u32 format,u32 type,void *pixels)
     if(w<0||h<0||w>2048||h>2048||format!=0x1908||type!=0x1401)return;
     if(!w||!h)return;
     i32 args[6]={x,y,w,h,(i32)format,(i32)type};
-#ifdef GL_FORWARD_QNX
-    uint64_t offset=(uintptr_t)pixels;u32 bytes=0;rec(173,32);PART(args,24);PART(&offset,8);recv_bytes(&bytes,4,0);
+#if defined(GL_FORWARD_QNX) || defined(GL_FORWARD_ANDROID_SHARED_RAM)
+    uint64_t offset=(uintptr_t)pixels;u32 bytes=0;
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+    u32 encoded=0;rec(174,32);PART(args,24);PART(&offset,8);recv_bytes(&bytes,4,0);recv_bytes(&encoded,4,0);
+    if(bytes>(u32)w*(u32)h*4||(!pixels&&bytes)||encoded>bytes||(!bytes&&encoded))transport_failed();
+    if(encoded&&encoded<bytes){unsigned char *packed=malloc(encoded);if(!packed)transport_failed();recv_all(packed,encoded);int okay=me_bulk_unpack(pixels,bytes,packed,encoded);free(packed);if(!okay)transport_failed();}
+    else if(bytes&&encoded==bytes)recv_all(pixels,bytes);else if(bytes)transport_failed();else unlock_record();
+#else
+    rec(173,32);PART(args,24);PART(&offset,8);recv_bytes(&bytes,4,0);
     if(bytes>(u32)w*(u32)h*4||(!pixels&&bytes))transport_failed();
     if(bytes)recv_all(pixels,bytes);else unlock_record();
+#endif
 #else
     if(!pixels)return;
     emit_iv(120,args,6);recv_all(pixels,(unsigned)w*h*4);
@@ -558,6 +634,10 @@ void glGetTexParameterfv(u32 target,u32 pname,float *values) {get_texture_parame
 #ifdef GL_FORWARD_QNX
 #include "qnx-buffer-map.h"
 #include "qnx-required-gl.inc"
+#endif
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+#include "android-buffer-map.h"
+#include "android-gles3-client.h"
 #endif
 #include "egl-client.h"
 #ifdef OEM_GL_NATIVE_BINDINGS

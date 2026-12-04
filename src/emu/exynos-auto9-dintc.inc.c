@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Local ExynosAuto9 combiner model derived from the retained native firmware.
- * Bank offsets 0x280/0x2b0 and enable/disable/pending accesses are observed.
- * Pending clear/level reassertion is a model inference, not silicon validation.
- * No peripheral sources are invented. Unimplemented registers report errors.
+ * Local Auto9 interrupt-combiner model. Firmware accesses identify bank
+ * offsets 0x280/0x2b0 and enable/disable/pending registers.
  */
 #define TYPE_EXYNOS_AUTO9_DINTC "exynos-auto9.dintc"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Dintc, EXYNOS_AUTO9_DINTC)

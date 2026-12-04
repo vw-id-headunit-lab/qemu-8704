@@ -140,7 +140,7 @@
   "commands": [
     {
       "argv": [
-        "/Users/diwen/code/MEB-EMU/.local/deps/zig-aarch64-macos-0.15.2/zig",
+        ".local/deps/zig-aarch64-macos-0.15.2/zig",
         "cc",
         "-target",
         "aarch64-linux-gnu.2.27",
@@ -151,9 +151,9 @@
         "-shared",
         "-pthread",
         "-ldl",
-        "/Users/diwen/code/MEB-EMU/src/hvf_bench/native/unified-touch.c",
+        "src/hvf_bench/native/unified-touch.c",
         "-o",
-        "/Users/diwen/code/MEB-EMU/runtime/guest/native-touch/provider.so"
+        "runtime/guest/native-touch/provider.so"
       ],
       "stdout": "",
       "stderr": "",
@@ -161,16 +161,16 @@
     },
     {
       "argv": [
-        "/Users/diwen/code/MEB-EMU/.local/deps/zig-aarch64-macos-0.15.2/zig",
+        ".local/deps/zig-aarch64-macos-0.15.2/zig",
         "cc",
         "-target",
         "aarch64-linux-gnu.2.27",
         "-O2",
         "-g0",
         "-mno-outline-atomics",
-        "/Users/diwen/code/MEB-EMU/src/emu/native-touch-relay.c",
+        "src/emu/native-touch-relay.c",
         "-o",
-        "/Users/diwen/code/MEB-EMU/runtime/guest/native-touch/relay"
+        "runtime/guest/native-touch/relay"
       ],
       "stdout": "",
       "stderr": "",

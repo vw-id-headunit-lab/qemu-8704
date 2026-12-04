@@ -1,0 +1,20 @@
+{
+  "qemu": "../runtime/darwin/qemu-system-aarch64",
+  "qemu_data": "../runtime/darwin/pc-bios",
+  "kernel": "../src/hvf_bench/runtime/alpine/vmlinuz-virt",
+  "initramfs": "../src/hvf_bench/runtime/alpine/initramfs-virt",
+  "modules": "../src/hvf_bench/runtime/alpine/modloop-virt",
+  "firmware_root": "../var/inputs/analysis/cpu/ivi/icas3cn-gp-image-euto-v9.ext4",
+  "firmware_hmi": "../var/inputs/hmi/vw-restored/vw-hmi.ext4",
+  "hmi_jar": "../src/hvf_bench/local/compile/hmi.jar",
+  "osgi_jar": "../src/hvf_bench/local/compile/osgi.jar",
+  "adapter_jar": "../src/hvf_bench/build/bench-platform.jar",
+  "mesa_archive": "../src/hvf_bench/runtime/mesa/mesa-runtime.tar.gz",
+  "egl_bridge": "../src/hvf_bench/build/libegl-forward-bridge.so",
+  "novnc": "../src/hvf_bench/runtime/novnc",
+  "output": "../var/hvf",
+  "firmware_custom": "../var/inputs/support/vw-verity-native/overlay-verity/lg-custom.ext4",
+  "firmware_navigation": "../var/inputs/seeds/linux/ufs-vh1-data-session.qcow2",
+  "navigation_data": "../var/hvf/navigation-data.ext4",
+  "navigation_map": "../var/inputs/derived/navigation/nanjing-1911-complete.ext4"
+}

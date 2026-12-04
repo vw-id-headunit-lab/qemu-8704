@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Original VM3 DWC3 device reset, global registers and upstream xHCI.
- * No downstream USB peripheral or unrestricted DMA is wired.
+ * VM3 DWC3 device reset, global registers and upstream xHCI.
  */
 #include "hw/usb/hcd-dwc3.h"
 #include "system/reset.h"
@@ -56,13 +55,13 @@ static MemTxResult auto9_dwc3_dctl_write(void *opaque, hwaddr off, uint64_t valu
         if (s->dctl_active || (value & ~((uint64_t)AUTO9_DWC3_DCFG_SPEED_MASK))) {
             return MEMTX_ACCESS_ERROR;
         }
-        /* Software-advertised maximum speed, not a negotiated USB link. */
+        /* Software-advertised maximum speed. */
         s->dcfg = value;
         s->dcfg_writes++;
         return MEMTX_OK;
     }
     if (value & ~((uint64_t)AUTO9_DWC3_CSFTRST)) {
-        return MEMTX_ACCESS_ERROR; /* No gadget run/stop or event DMA. */
+        return MEMTX_ACCESS_ERROR;
     }
     if (value && !s->dctl_active) {
         s->dctl_active = 1;
@@ -84,7 +83,7 @@ static const MemoryRegionOps auto9_dwc3_dctl_ops = {
 static void auto9_usb_empty_dma_init(Object *obj)
 {
     Auto9UsbEmptyDma *s = AUTO9_USB_EMPTY_DMA(obj);
-    /* Deliberately no subregions. Untranslated bus-master requests fail. */
+    /* Empty DMA address space. */
     memory_region_init(&s->blocked, obj, "auto9-dwc3-empty-dma", UINT64_MAX);
     memory_region_init_io(&s->dctl, obj, &auto9_dwc3_dctl_ops, s,
                           "auto9-dwc3-device-config", 8);

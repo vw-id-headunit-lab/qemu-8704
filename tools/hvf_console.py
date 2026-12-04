@@ -1,7 +1,7 @@
 from pathlib import Path
-import sys,json,socket,secrets,time,shlex
+import sys,json,socket,secrets,time,shlex,fcntl
 ROOT=Path(__file__).resolve().parents[1]
-def execute(command,timeout=15,*,port=None,busybox='/bin/busybox'):
+def _exchange(command,timeout=15,*,port=None,busybox='/bin/busybox'):
  if port is None:
   current=json.loads((ROOT/'var/hvf/current.json').read_bytes());s=Path(current['session']);j=json.loads((s/'session.json').read_bytes());port=j['ports']['debug_port']
  marker='MEB_DONE_'+secrets.token_hex(8)
@@ -17,4 +17,11 @@ def execute(command,timeout=15,*,port=None,busybox='/bin/busybox'):
  result=raw.decode('utf8',errors='replace')
  if any(marker+'='+str(status)in result for status in (124,137,143)):raise TimeoutError('Guest command deadline reached; shell retained: '+result)
  return result
+def execute(command,timeout=15,*,port=None,busybox='/bin/busybox'):
+ if port is None:
+  current=json.loads((ROOT/'var/hvf/current.json').read_bytes());s=Path(current['session']);j=json.loads((s/'session.json').read_bytes());port=j['ports']['debug_port']
+ directory=ROOT/'var/hvf';directory.mkdir(parents=True,exist_ok=True)
+ with(directory/('console-'+str(port)+'.lock')).open('a+b')as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  return _exchange(command,timeout,port=port,busybox=busybox)
 if __name__=='__main__':print(execute(sys.argv[1],float(sys.argv[2])if len(sys.argv)>2 else 15),end='')

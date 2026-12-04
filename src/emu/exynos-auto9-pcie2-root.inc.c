@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native Auto9 PCIe2 root-port configuration and unrolled iATU.
- * The secondary bus is deliberately empty: no endpoint, link, IRQ or DMA.
+ * Auto9 PCIe2 root-port configuration and unrolled iATU with an empty
+ * secondary bus.
  */
 #define AUTO9_PCIE2_ATU_BASE 0x13600000
 #define AUTO9_PCIE2_CFG_BASE 0x5fffd000
@@ -12,8 +12,7 @@
 enum { ATU_CR1, ATU_CR2, ATU_BASE_LO, ATU_BASE_HI, ATU_LIMIT,
        ATU_TARGET_LO, ATU_TARGET_HI, ATU_LIMIT_HI, ATU_WORDS };
 
-/* Standard type-1 bridge fields; IDs come from the existing guest DBI writes.
- * Reserved words aren't general RAM. No root BAR backs guest memory. */
+/* Standard type-1 bridge fields; IDs come from guest DBI writes. */
 static const struct {
     uint16_t off;
     uint32_t initial, writable, unlock;
@@ -46,7 +45,7 @@ static const struct {
     {0x09c, 0, 0, 0},
     {0x710, 0, 0x003f0000, 0}, /* Port link lane mode. */
     {0x72c, 0, 0, 0},         /* PHY debug: disconnected. */
-    {0x80c, 0, 0x00001f00, 0}, /* Speed change request cannot train link. */
+    {0x80c, 0, 0x00001f00, 0},
 };
 
 typedef struct Auto9Pcie2Root {
@@ -102,7 +101,6 @@ static bool auto9_pcie2_root_dbi(Auto9Pcie2Root *s, uint32_t off, unsigned size,
         unsigned bank = (word - 0x828) / 12;
         unsigned kind = (word - 0x828) % 12;
         uint32_t *state = kind == 0 ? &s->msi_enable[bank] : &s->msi_mask[bank];
-        /* No attached producer: status always zero, W1C is inert. */
         if (!write) {
             *v = kind == 8 ? 0 : (*state & lane) >> shift;
         } else if (kind != 8) {
@@ -226,7 +224,6 @@ static MemTxResult auto9_pcie2_cfg_access(Auto9Pcie2Root *s, hwaddr off,
         if ((w[ATU_CR2] & AUTO9_PCIE2_ATU_ENABLE) &&
             (w[ATU_CR1] == 4 || w[ATU_CR1] == 5) &&
             first >= w[ATU_BASE_LO] && first + size - 1 <= w[ATU_LIMIT]) {
-            /* Valid routed config transaction to a genuinely empty bus. */
             if (write) {
                 s->cfg_absent_writes++;
             } else {

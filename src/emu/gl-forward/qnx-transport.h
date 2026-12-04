@@ -132,6 +132,7 @@ static void configure_owned_socket(int fd)
  int one=1;
  if(fcntl(fd,2,1)<0||setsockopt(fd,6,1,&one,sizeof(one)))transport_failed();
 }
+const unsigned char meb_qnx_bridge_ipv6[16]={0xfd,0x53,0x7c,0xb8,0x03,0x83,0,3,0,0,0,0,0,0,0xf1,8};
 static void connect_once(void)
 {
  char conf[128];int f=open("/proc/boot/meb-qnx-gl.conf",0);
@@ -139,7 +140,7 @@ static void connect_once(void)
  if(n<35||n>100)transport_failed();conf[n]=0;
  unsigned port=0,k=0;while(conf[k]>='0'&&conf[k]<='9'){port=port*10+conf[k++]-'0';if(port>65535)transport_failed();}
  if(!port||conf[k++]!='\n'||strlen(conf+k)!=33||conf[k+32]!='\n')transport_failed();
- unsigned char address[28]={28,24,port>>8,port&255,0,0,0,0,0xfd,0x53,0x7c,0xb8,0x03,0x83,0,3,0,0,0,0,0,0,1,8,0,0,0,0};
+ unsigned char address[28]={28,24,port>>8,port&255};memcpy(address+8,meb_qnx_bridge_ipv6,16);
  int fd=-1;unsigned failure=0;
  struct {long seconds;int micros;int pad;} timeout={2,0,0};
  for(unsigned attempt=0;attempt<40;attempt++){
@@ -224,6 +225,30 @@ static void qnx_observer_text(const void *text,u32 size)
 {
  rec(168,size);PART(text,size);pthread_mutex_lock(record_mutex);flush_records();pthread_mutex_unlock(record_mutex);
 }
+static unsigned long native_command_mutex[32];
+struct QnxDiagnostic {
+ char magic[24];volatile u32 sequence;u32 version,owner_pid,length;i32 command_status;u32 flags;char text[65536];
+};
+struct QnxDiagnostic meb_qnx_diagnostic={.magic="MEBQNX_DIAGNOSTIC_V1",.version=1};
+static void qnx_diagnostic_publish(const char *text,u32 size,int status)
+{
+ if(size>sizeof(meb_qnx_diagnostic.text))return;
+ __sync_add_and_fetch(&meb_qnx_diagnostic.sequence,1);
+ meb_qnx_diagnostic.owner_pid=getpid();meb_qnx_diagnostic.length=size;meb_qnx_diagnostic.command_status=status;meb_qnx_diagnostic.flags=size==sizeof(meb_qnx_diagnostic.text);
+ memcpy(meb_qnx_diagnostic.text,text,size);__sync_synchronize();__sync_add_and_fetch(&meb_qnx_diagnostic.sequence,1);
+}
+static void *qnx_native_diagnostic(void *unused)
+{
+ char *text=malloc(sizeof(meb_qnx_diagnostic.text));if(!text)return 0;
+ const char *command="/proc/boot/ksh -c 'echo IO_PKT_THREADS; /proc/boot/pidin -p io-pkt-v6-hc threads; echo IO_PKT_EXIT=$?; echo GPU_THREADS; /proc/boot/pidin -p vgpu-arbiter threads; echo GPU_EXIT=$?; echo GPU_STATS; /proc/boot/cat /dev/vgpu/stats; echo STATS_EXIT=$?; echo GTF_THREADS; /proc/boot/pidin -p GtfStartup threads; echo GTF_EXIT=$?' >/tmp/meb-qnx-diagnostic.txt 2>&1";
+ for(;;){
+  pthread_mutex_lock(native_command_mutex);int status=system(command);pthread_mutex_unlock(native_command_mutex);
+  int fd=open("/tmp/meb-qnx-diagnostic.txt",0);u32 size=0;
+  if(fd>=0){while(size<sizeof(meb_qnx_diagnostic.text)){long n=read(fd,text+size,sizeof(meb_qnx_diagnostic.text)-size);if(n<=0)break;size+=(u32)n;}close(fd);qnx_diagnostic_publish(text,size,status);}
+  for(unsigned i=0;i<30;i++)usleep(1000000);
+ }
+ return 0;
+}
 static void *qnx_native_control(void *unused)
 {
  char command[2049],text[32768];
@@ -233,7 +258,7 @@ static void *qnx_native_control(void *unused)
   if(size)recv_all(command,size);else unlock_record();
   if(!size)continue;command[size]=0;
   qnx_observer_text("QNX_NATIVE_CONTROL_BEGIN\n",25);
-  int result=system(command);qnx_checkpoint(92,(unsigned)result);
+  pthread_mutex_lock(native_command_mutex);int result=system(command);pthread_mutex_unlock(native_command_mutex);qnx_checkpoint(92,(unsigned)result);
   int fd=open("/tmp/meb-qnx-control.txt",0);
   if(fd>=0){long length=lseek(fd,0,2);lseek(fd,length>(long)sizeof(text)?length-(long)sizeof(text):0,0);long n;
    while((n=read(fd,text,sizeof(text)))>0)qnx_observer_text(text,(u32)n);close(fd);}
@@ -254,7 +279,9 @@ static _Noreturn void qnx_native_observer(void)
 {
  const char *mode=getenv("MEB_QNX_OBSERVE");int control_only=mode&&!strcmp(mode,"original-control-v1");
  qnx_observer_mode=1; unsetenv("MEB_QNX_OBSERVE");unsetenv("LD_PRELOAD");
+ if(pthread_mutex_init(native_command_mutex,0))transport_failed();
  for(unsigned i=0;i<10;i++)usleep(500000);qnx_checkpoint(7,0);
+ if(control_only){unsigned snapshot;int error=pthread_create(&snapshot,0,qnx_native_diagnostic,0);if(error)qnx_checkpoint(94,(unsigned)error);else pthread_detach(snapshot);}
  unsigned control;int control_error=pthread_create(&control,0,qnx_native_control,0);if(control_error)qnx_checkpoint(93,(unsigned)control_error);else pthread_detach(control);
  if(control_only){unsigned logging;int error=pthread_create(&logging,0,qnx_native_slog,0);if(error)qnx_checkpoint(97,(unsigned)error);else pthread_detach(logging);for(;;)usleep(1000000);}
  const char *commands[]={

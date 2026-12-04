@@ -3,11 +3,12 @@ import bisect,json,math,os,signal,struct,sys,time
 
 class RoadLoop:
     def __init__(self, spec):
-        if spec.get('mode') != 'virtual-road-loop' or spec.get('coordinate_system') != 'WGS84':
-            raise ValueError('Expected declared virtual WGS84 road loop')
+        self.shuttle = spec.get('mode') == 'virtual-road-shuttle'
+        if spec.get('mode') not in ('virtual-road-loop', 'virtual-road-shuttle') or spec.get('coordinate_system') != 'WGS84':
+            raise ValueError('Expected declared virtual WGS84 road loop or shuttle')
         points = spec['points']
-        if not 4 <= len(points) <= 100000 or points[0] != points[-1]:
-            raise ValueError('Expected closed road geometry')
+        if not (2 if self.shuttle else 4) <= len(points) <= 100000 or (not self.shuttle and points[0] != points[-1]):
+            raise ValueError('Expected open shuttle or closed loop road geometry')
         self.points = []
         for point in points:
             if len(point) != 2 or not all(math.isfinite(float(x)) for x in point):
@@ -32,7 +33,7 @@ class RoadLoop:
         return math.hypot((b[0] - a[0]) * self.scale, b[1] - a[1]) * 111195.08
 
     def position(self, meters):
-        meters %= self.length
+        meters = max(0.0, min(self.length, meters)) if self.shuttle else meters % self.length
         i = min(bisect.bisect_right(self.lengths, meters) - 1, len(self.points) - 2)
         ratio = (meters - self.lengths[i]) / (self.lengths[i + 1] - self.lengths[i])
         a, b = self.points[i:i + 2]
@@ -50,11 +51,19 @@ class RoadLoop:
 
     def sample(self, elapsed):
         meters = self.offset + max(0.0, elapsed) * self.speed
-        lon, lat = self.position(meters)
-        a, b = self.position(meters - 4), self.position(meters + 4)
+        phase = meters % (2 * self.length) if self.shuttle else meters % self.length
+        forward = not self.shuttle or phase < self.length
+        distance = phase if forward else 2 * self.length - phase
+        lon, lat = self.position(distance)
+        direction = 1 if forward else -1
+        a, b = self.position(distance - direction * 4), self.position(distance + direction * 4)
         heading = math.degrees(math.atan2((b[0] - a[0]) * self.scale, b[1] - a[1])) % 360
-        return dict(longitude=lon, latitude=lat, heading_deg=heading, speed_mps=self.speed,
-                    distance_m=meters % self.length, lap=int(meters // self.length))
+        sample = dict(longitude=lon, latitude=lat, heading_deg=heading, speed_mps=self.speed,
+                    distance_m=distance, lap=int(meters // (self.length * (2 if self.shuttle else 1))))
+        if self.shuttle:
+            sample.update(direction='outbound' if forward else 'inbound', travelled_m=meters,
+                          one_way_m=self.length, reflection_is_virtual=True)
+        return sample
 
 def atomic_write(path, data):
     temporary = path + '.next-' + str(os.getpid())
@@ -86,6 +95,7 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     started = time.monotonic()
+    next_sample = started
     sequence = 0
     status_path = os.path.join(os.path.dirname(frame), 'simulation-state.json')
     print('VIRTUAL_ROAD_LOOP_STARTED pid=%d hz=%g speed_mps=%g meters=%g' %
@@ -100,14 +110,16 @@ def main():
             struct.pack_into('<Q', packet, 0, int(time.monotonic() * 1000000000))
             atomic_write(frame, packet)
             sequence += 1
-            sample.update(mode='virtual-road-loop', coordinate_system='WGS84', sequence=sequence,
+            sample.update(mode=spec['mode'], coordinate_system='WGS84', sequence=sequence,
                           pid=os.getpid(), hz=route.hz, running=True, observed_unix=time.time(), source=spec['source'])
             atomic_write(status_path, json.dumps(sample, ensure_ascii=False).encode('utf8'))
-            remaining = started + sequence / route.hz - time.monotonic()
+            next_sample += 1.0 / route.hz
+            now = time.monotonic()
+            if next_sample <= now:
+                next_sample += (math.floor((now - next_sample) * route.hz) + 1) / route.hz
+            remaining = next_sample - time.monotonic()
             if remaining > 0:
                 time.sleep(remaining)
-            elif remaining < -1:
-                started = time.monotonic() - sequence / route.hz
     finally:
         struct.pack_into('<I', packet, 53, 0)
         struct.pack_into('<Q', packet, 0, 0)

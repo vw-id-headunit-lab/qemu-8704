@@ -1,6 +1,9 @@
 from pathlib import Path
 import json,os,shlex,secrets,re,subprocess
 from hvf_console import execute,ROOT
+import sys
+sys.path.append(str(ROOT/'src/emu'))
+from macos_process import arguments,executable
 
 def session(guest):
  if guest=='linux':
@@ -8,8 +11,8 @@ def session(guest):
  elif guest=='android':
   j=json.loads((ROOT/'var/hvf/android-current.json').read_bytes());s=Path(j['session']);port=j['control_port'];kernel=str(ROOT/'src/hvf_android/runtime/kernel/Image')
  else:raise ValueError('Unknown guest')
- os.kill(j['qemu_pid'],0);q=subprocess.run(['ps','-p',str(j['qemu_pid']),'-o','command='],capture_output=True,text=True,check=True)
- if str(ROOT/'runtime/darwin/qemu-system-aarch64')not in q.stdout or kernel not in q.stdout or f'port={port},'not in q.stdout:raise ValueError('Guest process identity changed')
+ os.kill(j['qemu_pid'],0);argv=arguments(j['qemu_pid'])
+ if executable(j['qemu_pid'])!=(ROOT/'runtime/darwin/qemu-system-aarch64').resolve()or kernel not in argv or not any(f'port={port},'in value for value in argv):raise ValueError('Guest process identity changed')
  return s,j,port
 
 def run(guest,command):

@@ -2,7 +2,12 @@ import os,glob,struct,json,sys,hashlib,socket,threading,time,errno
 TOKEN=sys.argv[1].encode();assert len(TOKEN)==32
 paths=[p for p in glob.glob('/sys/class/virtio-ports/*/name')if open(p).read().strip()=='bench.qnx-gl'];assert len(paths)==1
 DEVICE='/dev/'+paths[0].split('/')[-2]
-fd=os.open(DEVICE,os.O_RDWR);channels={};counter=0;write_lock=threading.Lock();channels_lock=threading.Lock();closed=threading.Event();counts={'tcp_received':0,'tcp_sent':0,'opened':0}
+counter=int(sys.argv[2])if len(sys.argv)>=3 else 0
+requested_port=int(sys.argv[3])if len(sys.argv)==4 else 0
+assert len(sys.argv)in(2,3,4)and 0<=requested_port<=65535
+assert not any(lo<=requested_port<=hi for lo,hi in ((29700,29799),(29816,29816),(47000,49151),(49200,49799)))
+assert 0<=counter<0x7fffffff
+fd=os.open(DEVICE,os.O_RDWR);channels={};write_lock=threading.Lock();channels_lock=threading.Lock();closed=threading.Event();counts={'tcp_received':0,'tcp_sent':0,'opened':0}
 def send(kind,ident,data=b''):
  wire=struct.pack('>BII',kind,ident,len(data))+data
  with write_lock:
@@ -47,11 +52,11 @@ def from_host():
    else:client.sendall(data);counts['tcp_sent']+=n
  except (OSError,ValueError,ConnectionError)as e:print('HOST',repr(e),flush=True)
  finally:closed.set()
-def listen_native_bridge(address):
+def listen_native_bridge(address,requested=0):
  deadline=time.monotonic()+60
  while True:
   server=socket.socket(socket.AF_INET6,socket.SOCK_STREAM)
-  try:server.bind((address,0))
+  try:server.bind((address,requested))
   except OSError as error:
    server.close()
    if error.errno!=errno.EADDRNOTAVAIL or time.monotonic()>=deadline:raise
@@ -62,7 +67,7 @@ def listen_native_bridge(address):
    server.listen(8);server.settimeout(1);return server
   server.close()
   if time.monotonic()>=deadline:raise RuntimeError('No available bridge port outside original QNX VIWI redirects')
-server=listen_native_bridge('fd53:7cb8:383:3::108');port=server.getsockname()[1]
+server=listen_native_bridge('fd53:7cb8:383:3::f108',requested_port);port=server.getsockname()[1]
 open('/tmp/qnx-gl-relay-ready.json','w').write(json.dumps(dict(pid=os.getpid(),port=port,device=DEVICE,token_sha256=hashlib.sha256(TOKEN).hexdigest())))
 print('READY',port,DEVICE,flush=True);threading.Thread(target=from_host,daemon=True).start()
 while not closed.is_set():

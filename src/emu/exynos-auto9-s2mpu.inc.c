@@ -1,9 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native Auto9 S2MPU permission-table format and observed register interface.
- * Eight VMIDs, 64 x 1GiB descriptors each, optional packed 2-bit L2 permissions.
- * The DMA address space really enforces permissions; it is not system RAM alias.
- * VMID is carried internally in MemTxAttrs.pid (not a PCI PASID on this bus).
- * DMA masters and display engines remain separate devices.
+ * Auto9 S2MPU permission-table and register interface. Eight VMIDs,
+ * 64 x 1GiB L1 descriptors per VMID, packed 2-bit L2 permissions. DMA
+ * permissions use MemTxAttrs.pid for VMID selection; masters are separate.
  */
 #define TYPE_EXYNOS_AUTO9_S2MPU "exynos-auto9.s2mpu"
 #define TYPE_EXYNOS_AUTO9_S2IOMMU "exynos-auto9.s2iommu"

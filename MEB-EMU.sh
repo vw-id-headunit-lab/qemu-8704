@@ -4,6 +4,10 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT"
 PY="$ROOT/.venv/bin/python"
 case "${1:-help}" in
+  appstore)
+    shift
+    exec "$PY" -B "$ROOT/tools/android_appstore.py" "$@"
+    ;;
   setup)
     HOMEBREW_NO_AUTO_UPDATE=1 brew install python@3.14 ninja pkgconf glib pixman dtc keystone
     /opt/homebrew/bin/python3.14 -m venv "$ROOT/.venv"
@@ -21,6 +25,6 @@ case "${1:-help}" in
     exec "$PY" -B "$ROOT/tools/emu_macos.py" "$@"
     ;;
   *)
-    printf '%s\n' 'MEB-EMU 8704 HVF: start | serve | status | stop | setup | doctor | verify | test'
+    printf '%s\n' 'MEB-EMU 8704 HVF: start | serve | status | stop | appstore | setup | doctor | verify | test'
     ;;
 esac

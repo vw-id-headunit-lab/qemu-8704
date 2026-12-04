@@ -40,15 +40,46 @@ static struct ME_EGLReply me_call(unsigned op,const uint64_t a[8],const int64_t 
  return reply;
 }
 #define ME_ARGS(...) (uint64_t[8]){__VA_ARGS__}
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+static unsigned char me_android_display_tag;
+static uint64_t me_android_remote_display;
+static pthread_mutex_t me_android_display_mutex=PTHREAD_MUTEX_INITIALIZER;
+#define ME_ANDROID_DISPLAY ((EGLDisplay)&me_android_display_tag)
+static uint64_t me_android_object_id(uintptr_t value){
+ if(value!=(uintptr_t)ME_ANDROID_DISPLAY)return (uint64_t)value;
+ pthread_mutex_lock(&me_android_display_mutex);
+ if(!me_android_remote_display){struct ME_EGLReply r=me_call(ME_GET_DISPLAY,NULL,NULL,0,NULL,0);if(r.success)me_android_remote_display=r.value;}
+ uint64_t display=me_android_remote_display;pthread_mutex_unlock(&me_android_display_mutex);return display;
+}
+static void me_android_egl_after_fork(void){
+ me_android_remote_display=0;me_android_display_mutex=(pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
+ me_error=EGL_SUCCESS;me_current_display=EGL_NO_DISPLAY;me_current_context=EGL_NO_CONTEXT;me_current_draw=me_current_read=EGL_NO_SURFACE;
+}
+__attribute__((constructor)) static void me_android_egl_fork_handlers(void){if(pthread_atfork(NULL,NULL,me_android_egl_after_fork))abort();}
+#define ME_ID(x) me_android_object_id((uintptr_t)(x))
+#else
 #define ME_ID(x) ((uint64_t)(uintptr_t)(x))
+#endif
 #define ME_SIMPLE(op,...) me_call(op,ME_ARGS(__VA_ARGS__),NULL,0,NULL,0)
 EGLDisplay eglGetDisplay(EGLNativeDisplayType native)
-{ struct ME_EGLReply r=ME_SIMPLE(ME_GET_DISPLAY,ME_ID(native));return (EGLDisplay)(uintptr_t)r.value; }
+{
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ (void)native;return ME_ANDROID_DISPLAY;
+#else
+ struct ME_EGLReply r=ME_SIMPLE(ME_GET_DISPLAY,ME_ID(native));return (EGLDisplay)(uintptr_t)r.value;
+#endif
+}
 EGLDisplay eglGetPlatformDisplay(EGLenum platform,void *native,const EGLAttrib *attrs)
 {
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+ (void)native;(void)attrs;
+ if(platform!=0x31d8&&platform!=0&&platform!=0x31dd){me_error=EGL_BAD_PARAMETER;return EGL_NO_DISPLAY;}
+ return ME_ANDROID_DISPLAY;
+#else
  if(platform!=0x31d8&&platform!=0){me_error=EGL_BAD_PARAMETER;return EGL_NO_DISPLAY;}
  int64_t values[ME_EGL_MAX_ATTRS];int n=me_wide_attributes(attrs,values);
  struct ME_EGLReply r=me_call(ME_GET_DISPLAY,ME_ARGS(ME_ID(native),platform),values,n,NULL,0);return (EGLDisplay)(uintptr_t)r.value;
+#endif
 }
 EGLBoolean eglInitialize(EGLDisplay d,EGLint *major,EGLint *minor)
 { struct ME_EGLReply r=ME_SIMPLE(ME_INITIALIZE,ME_ID(d));if(r.success){if(major)*major=(EGLint)r.value;if(minor)*minor=(EGLint)(r.value>>32);}return r.success; }
@@ -186,6 +217,12 @@ __eglMustCastToProperFunctionPointerType eglGetProcAddress(const char *name)
  if(!name)return NULL;
 #define ME_PROC(n) if(!strcmp(name,#n))return (__eglMustCastToProperFunctionPointerType)n
 #include "gl-procs.inc"
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+#include "android-gles3-procs.inc"
+#endif
+#ifdef GL_FORWARD_ANDROID_SHARED_RAM
+#include "android-gles3-procs.inc"
+#endif
 #ifdef GL_FORWARD_QNX
 #include "qnx-required-gl-procs.inc"
 #endif

@@ -18,13 +18,21 @@ def prepare(root):
   if not stat.S_ISDIR(s.st_mode)or (s.st_uid,s.st_gid)!=(account.pw_uid,account.pw_gid):raise ValueError('Original permission store ownership conflict')
  return account
 
+def registry_rows():
+ path='/';rows=[];seen=set()
+ while path:
+  if path in seen or len(seen)>=64 or (path!='/'and not path.startswith('/?')):raise ValueError('Original registry paging differs')
+  seen.add(path)
+  with urllib.request.urlopen('http://[::1]'+path,timeout=2)as response:page=json.loads(response.read())
+  rows.extend(page['data']);path=page.get('paging',{}).get('next')
+ return rows
+
 def observe(pid):
  proc=Path('/proc')/str(pid)
  if os.readlink(str(proc/'exe'))!='/lge/app_ro/permission/permission':raise ValueError('Original permission process changed')
  status=(proc/'status').read_text()
  if 'Uid:\t2024\t2024\t2024\t2024'not in status:raise ValueError('Original permission process UID mismatch')
- with urllib.request.urlopen('http://[::1]/',timeout=2)as response:registry=json.loads(response.read())
- rows=[r for r in registry['data']if r['name']=='PermissionManagement']
+ rows=[r for r in registry_rows()if r['name']=='PermissionManagement']
  if len(rows)!=1:raise ValueError('PermissionManagement registry must have one original provider')
  port=rows[0]['port'];inodes=set()
  for fd in (proc/'fd').iterdir():

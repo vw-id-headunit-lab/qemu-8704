@@ -7,7 +7,8 @@ import struct
 PROFILE = 'iid-arhud'
 PAGE = 0xe5d01000
                                                                               
-FIELDS = ((PAGE + 1, b'\x00\x72'), (PAGE + 8, b'\x01\x01\x01'))
+ABT_MODE = 3
+FIELDS = ((PAGE + 1, b'\x00\x72'), (PAGE + 8, bytes((ABT_MODE, 1, 1))))
 IFS = 'qnx/qtd/ifs-exynosauto9_evt1-qla_qtd.bin.vw_cn'
 
 
@@ -41,7 +42,14 @@ def contract(profile):
     if (hashlib.sha256(early).hexdigest() != '002113efe9acb972198c7bd55072ace971cb0e3c11743693c5d2b6c491263f6b' or
             b'0x0072' not in early or b'/tmp/eeprom' not in early):
         raise ValueError('Original QNX early HUD selection changed')
-    return dict(profile=profile, vmid=2, variant='0x0072', display=1, cluster=1, hud=1,
+    with factory_file(IFS).open('rb') as stream:
+        stream.seek(14430208)
+        serializer = stream.read(17001)
+    if (hashlib.sha256(serializer).hexdigest() != 'c652be6e5211f8c5ccfa12dc660a22289c0383f93bfd8313ec7fcb4e772f8567' or
+            serializer[0x25b8 + 12 * (ABT_MODE - 1):0x25b8 + 12 * ABT_MODE] != b'1920 x 1080\0'):
+        raise ValueError('Original MCU ABT mode table changed')
+    return dict(profile=profile, vmid=2, variant='0x0072', display=ABT_MODE, cluster=1, hud=1,
+                main_resolution=[1920, 1080],
                 source='explicit virtual MCU display configuration, not a vehicle EEPROM dump',
                 physical=hex(PAGE), bytes_supplied=sum(len(data) for _, data in FIELDS))
 

@@ -1,8 +1,7 @@
-"""Loopback noVNC viewer and binary WebSocket/TCP bridge for a real RFB server.
+"""Loopback noVNC viewer and binary WebSocket/TCP bridge to an RFB peer.
 
-The module never generates framebuffer data. The RFB peer owns all pixels.
 Optional physical pointer edges use a dedicated guest input channel; keyboard
-events continue through noVNC/RFB. No VM, browser, or subprocess is started here.
+events continue through noVNC/RFB.
 """
 from __future__ import annotations
 
@@ -64,10 +63,12 @@ function point(event){const canvas=screen.querySelector('canvas');if(!canvas)ret
 async function pumpInput(){if(sending)return;sending=true;try{while(inputQueue.length){const event=inputQueue.shift();const response=await fetch('/input/pointer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)});if(!response.ok){const error=await response.json();throw Error(error.error||response.status)}}}catch(error){inputQueue.length=0;status.textContent='触控输入发送失败：'+error.message}finally{sending=false;}}
 function sendTouch(action,position){lastPoint=position;const event={action,...position};if(action==='move'&&inputQueue.length&&inputQueue[inputQueue.length-1].action==='move')inputQueue[inputQueue.length-1]=event;else inputQueue.push(event);pumpInput();}
 function flushMove(){animation=0;if(pendingMove){const p=pendingMove;pendingMove=null;sendTouch('move',p)}}
+function cancelTouch(){if(activePointer===null)return;const pointer=activePointer;activePointer=null;if(animation)cancelAnimationFrame(animation);animation=0;pendingMove=null;sendTouch('cancel',lastPoint);if(screen.hasPointerCapture(pointer))screen.releasePointerCapture(pointer);}
 if(touchEnabled){screen.style.touchAction='none';for(const type of ['mousedown','mouseup','mousemove','click','dblclick','contextmenu','touchstart','touchmove','touchend','touchcancel','wheel'])screen.addEventListener(type,event=>{event.preventDefault();event.stopImmediatePropagation()},{capture:true,passive:false});
 screen.addEventListener('pointerdown',event=>{if(activePointer!==null||event.button!==0||!event.isPrimary)return;const position=point(event);if(!position)return;event.preventDefault();event.stopImmediatePropagation();activePointer=event.pointerId;screen.setPointerCapture(event.pointerId);rfb.focus();sendTouch('down',position)},{capture:true,passive:false});
 screen.addEventListener('pointermove',event=>{if(event.pointerId!==activePointer)return;event.preventDefault();event.stopImmediatePropagation();pendingMove=point(event);if(pendingMove&&!animation)animation=requestAnimationFrame(flushMove)},{capture:true,passive:false});
-for(const type of ['pointerup','pointercancel'])screen.addEventListener(type,event=>{if(event.pointerId!==activePointer)return;event.preventDefault();event.stopImmediatePropagation();if(animation)cancelAnimationFrame(animation);flushMove();sendTouch(type==='pointercancel'?'cancel':'up',point(event)||lastPoint);activePointer=null;if(screen.hasPointerCapture(event.pointerId))screen.releasePointerCapture(event.pointerId)},{capture:true,passive:false});}
+for(const type of ['pointerup','pointercancel'])screen.addEventListener(type,event=>{if(event.pointerId!==activePointer)return;event.preventDefault();event.stopImmediatePropagation();if(animation)cancelAnimationFrame(animation);flushMove();sendTouch(type==='pointercancel'?'cancel':'up',point(event)||lastPoint);activePointer=null;if(screen.hasPointerCapture(event.pointerId))screen.releasePointerCapture(event.pointerId)},{capture:true,passive:false});
+screen.addEventListener('lostpointercapture',event=>{if(event.pointerId===activePointer)cancelTouch()});window.addEventListener('blur',cancelTouch);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelTouch()});}
 let pageActive=true;
 const vehicleControls=document.getElementById('vehicle-controls'),vehicleButton=document.getElementById('vehicle-toggle'),vehicleState=document.getElementById('vehicle-state'),vehicleError=document.getElementById('vehicle-error');
 vehicleControls.hidden=!touchEnabled;
@@ -95,7 +96,6 @@ class VNCViewerServer:
 
         viewer = VNCViewerServer(rfb_port=5901)
         print(viewer.url)
-        # Start/observe the separately owned QEMU RFB endpoint.
         viewer.close()
 
     The RFB endpoint is fixed to 127.0.0.1:rfb_port. The HTTP port is selected

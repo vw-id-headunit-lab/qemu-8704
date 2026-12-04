@@ -1,11 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native-address adapter for the unmodified upstream Samsung-authored UFS HCI.
- * The private PCI bus is an implementation detail, never a guest PCI device.
- * Descriptor/data DMA traverses the VGEN/S2MPU path. The default requires
- * uniform VID2..4; the opt-in physical-HCI profile uses only slot0/VID2.
- * Opt-in virtual hosts use separate HCI engines and slots 1/2, not PH state.
- * Bounded Samsung vendor configuration and real software/device reset below.
- * Shared physical PHY, FMP and stock multi-host arbitration are not modeled.
+ * Native-address adapter for the upstream Samsung UFS HCI. Private PCI
+ * bus is host-internal. DMA traverses VGEN/S2MPU: default uniform VID2..4;
+ * physical-HCI profile slot0/VID2. Virtual hosts use separate HCI engines
+ * and slots1/2. Samsung vendor configuration and software/device reset.
  */
 #include "scsi/constants.h"
 #include "hw/pci/pci_host.h"
@@ -66,10 +63,8 @@ struct ExynosAuto9Ufs {
 static void exynos_auto9_ufs_reset_engine(ExynosAuto9Ufs *s);
 static void exynos_auto9_ufs_mailbox_reset(ExynosAuto9Ufs *s, bool machine_reset);
 
-/* Original devb-ufs +0x15da8..0x15dc8 and Auto V9's upstream syscon:
- * UFS0 FSYS2+0x710, bits 1 (read) and 2 (write) shareable. This is
- * configuration retention only; no effect on DMA policy, HCE, PHY or IRQ.
- */
+/* Original devb-ufs +0x15da8..0x15dc8 and upstream Auto V9 syscon:
+ * UFS0 FSYS2+0x710, bits 1 (read) and 2 (write) shareable configuration. */
 #define AUTO9_UFS0_SHAREABILITY 0x17c20710
 #define AUTO9_UFS0_SHAREABILITY_MASK (BIT(1) | BIT(2))
 
@@ -97,11 +92,9 @@ static const MemoryRegionOps exynos_auto9_ufs_shareability_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
-/* Original devb-ufs sub_15B80: vendor VA = standard HCI VA + 0x1100.
- * sub_16330/sub_169E0 use these finite configuration words. Samsung's
- * upstream ufs-exynos.c independently declares reset50, GPIO70 and clocks.
- * Retaining clock/PRDT/MH configuration is NOT a full clock/VF data path.
- */
+/* Original devb-ufs sub_15B80: vendor VA = HCI VA + 0x1100.
+ * sub_16330/sub_169E0 use these configuration words; upstream
+ * ufs-exynos.c also declares reset50, GPIO70 and clock registers. */
 static bool exynos_auto9_ufs_vendor_config(hwaddr offset)
 {
     switch (offset) {
@@ -116,9 +109,7 @@ static bool exynos_auto9_ufs_vendor_config(hwaddr offset)
 static void exynos_auto9_ufs_software_reset(void *opaque)
 {
     ExynosAuto9Ufs *s = opaque;
-    /* Completion follows cancellation of actual backend requests and BHs,
-     * not a read-count, successful-return stub or fixed ready-register value.
-     */
+    /* Reset completes after backend requests and BHs are canceled. */
     exynos_auto9_ufs_reset_engine(s);
     exynos_auto9_ufs_mailbox_reset(s, false);
     s->vendor[0x50 / 4] = 0;
@@ -129,14 +120,12 @@ static MemTxResult exynos_auto9_ufs_vendor_read(void *opaque, hwaddr offset,
 {
     ExynosAuto9Ufs *s = opaque;
     if (size != 4 || offset % 4) { return MEMTX_ACCESS_ERROR; }
-    /* QNX reads the timeout divider as part of the vendor register dump.
-     * This model has no vendor timeout-divider clock; expose the untouched
-     * configuration word without generating a timeout, interrupt or ready bit. */
+    /* Retain the vendor timeout-divider configuration word. */
     if (!s->host_index && offset == 0x08) {
         *value = s->vendor[offset / 4];
         return MEMTX_OK;
     }
-    if (offset == 0x38) { *value = 0; return MEMTX_OK; } /* No modeled vendor IRQ source. */
+    if (offset == 0x38) { *value = 0; return MEMTX_OK; }
     if (offset == 0x50 || offset == 0x70 || exynos_auto9_ufs_vendor_config(offset)) {
         *value = s->vendor[offset / 4]; return MEMTX_OK;
     }
@@ -188,9 +177,8 @@ static const MemoryRegionOps exynos_auto9_ufs_vendor_ops = {
     .valid = { .min_access_size = 4, .max_access_size = 4, .unaligned = false },
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
-/* Pinned original devb-ufs table at 0x18508. The UniPro word retains the
- * 16e9 / 166MHz period; the lane-0 PMA cells retain only table writes.
- * No status, PLL, M-PHY training, physical clock or link is produced here. */
+/* Original devb-ufs table at 0x18508: UniPro retains the 16e9 / 166MHz
+ * period; lane-0 PMA cells retain table writes. */
 static bool exynos_auto9_ufs_pma_supported(hwaddr offset, uint64_t value, bool write)
 {
     switch (offset) {
@@ -219,8 +207,7 @@ static MemTxResult exynos_auto9_ufs_prelink_reject(ExynosAuto9Ufs *s,
     return MEMTX_DECODE_ERROR;
 }
 
-/* Exact UniPro power timer offsets/values in the three original QNX
- * devb-ufs op-0xa tables. No physical timer, PHY transition or IRQ here. */
+/* UniPro power timer offsets/values from the three QNX devb-ufs op-0xa tables. */
 static const struct { hwaddr offset; uint32_t value; } ufs_power_timer[] = {
     {0x7888, 0x1f80}, {0x788c, 0x6e40}, {0x7890, 0x4ec0},
     {0x78b8, 0x2ee0}, {0x78bc, 0x7d00}, {0x78c0, 0x3e80},
@@ -338,11 +325,8 @@ static const MemoryRegionOps exynos_auto9_ufs_pma_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
-/*
- * Physical host +d8 carries the destination mask in bits [10:8].
- * Model polling and one latch per VH, so early PH writes are not lost.
- * No IRQ, disk data or upstream host0 register state is shared with VH.
- */
+/* PH +d8 destination mask occupies bits [10:8]. Polling uses one
+ * latch per VH, retaining early PH writes. */
 #define AUTO9_UFS_MB_STS 0xd0
 #define AUTO9_UFS_MB_CONFIG 0xd4
 #define AUTO9_UFS_MB_PH_TX 0xd8
@@ -512,8 +496,7 @@ static MemTxResult exynos_auto9_ufs_hci_read(void *opaque, hwaddr offset,
             return MEMTX_OK;
         }
         if (offset == A_VER) {
-            /* Legacy HCI 2.1 personality for the original driver; not an
-             * assertion about the physical controller's revision. */
+            /* Legacy HCI 2.1 personality. */
             *value = 0x210;
             return MEMTX_OK;
         }
@@ -666,9 +649,7 @@ static void exynos_auto9_ufs_transport_set(Object *obj, bool value, Error **errp
 {
     ExynosAuto9Ufs *s = EXYNOS_AUTO9_UFS(obj);
     if (!s->engine) { error_setg(errp, "UFS internal transport not realized"); return; }
-    /* Only enable the hidden upstream transport after real machine reset.
-     * This does not enable HCI/HCE or invent UIC/device/transfer completions.
-     */
+    /* Enable the hidden upstream transport after machine reset. */
     pci_default_write_config(s->engine, PCI_COMMAND,
                             value ? PCI_COMMAND_MEMORY | PCI_COMMAND_MASTER : 0, 2);
 }
@@ -717,7 +698,7 @@ static void exynos_auto9_ufs_realize(DeviceState *dev, Error **errp)
     qdev_prop_set_string(DEVICE(s->engine), "serial", serial);
     qdev_prop_set_uint8(DEVICE(s->engine), "nutrs", 32);
     qdev_prop_set_bit(DEVICE(s->engine), "mcq", false);
-    /* Never bounce an unmapped/denied SG page into an invented zero buffer. */
+    /* Propagate denied or unmapped SG access. */
     object_property_set_uint(OBJECT(s->engine), "x-max-bounce-buffer-size", 0, &error_fatal);
     if (!pci_realize_and_unref(s->engine, s->bus, errp)) { return; }
     for (unsigned i = 0; i < 8; i++) {
@@ -730,9 +711,7 @@ static void exynos_auto9_ufs_realize(DeviceState *dev, Error **errp)
     }
     core = UFS(s->engine);
     s->reset_reg = core->reg;
-    /* Standard legacy HCI only. Do not expose upstream MCQ/unused space as
-     * Samsung vendor-register success. Unknown native vendor windows fault.
-     */
+    /* Map legacy HCI; native vendor windows use separate mappings. */
     memory_region_init_io(&s->hci_alias, OBJECT(s), &exynos_auto9_ufs_hci_ops,
                            s, s->host_index ? "auto9-ufs-vh-hci" : "auto9-ufs0-standard-hci", 0x100);
     sysbus_init_mmio(SYS_BUS_DEVICE(s), &s->hci_alias);
@@ -869,16 +848,14 @@ static void exynos_auto9_ufs_reset(DeviceState *dev)
     memset(s->vendor, 0, sizeof(s->vendor));
     s->host0_last_vid = s->host0_invalid = s->host0_s2_denied = 0;
     s->irq_assertions = s->vh_config = 0;
-    /* Cold zero is a virtual initial state, not a measured FSYS reset value. */
+    /* Virtual FSYS reset value. */
     s->shareability = 0;
     s->unipro_period = s->unipro_writes = s->pma_writes = 0;
     s->prelink_rejected = s->prelink_last_pma = 0;
     memset(s->pma_words, 0, sizeof(s->pma_words));
     s->power_timer_mask = s->power_timer_writes = s->power_pma_writes = 0;
     memset(s->power_timer, 0, sizeof(s->power_timer));
-    /* Explicit virtual initial condition: attached device out of reset.
-     * Not a recovered OEM GPIO/PHY snapshot; no link/ready bit is asserted.
-     */
+    /* Virtual initial GPIO state: attached device out of reset. */
     s->vendor[0x70 / 4] = 1;
     s->reset_assert_ns = s->reset_pulse_ns = 0;
 }

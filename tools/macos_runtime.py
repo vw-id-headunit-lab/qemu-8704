@@ -1,4 +1,3 @@
-"""Darwin build and firmware-free carrier checks; never rewrites OEM inputs."""
 import argparse
 import hashlib
 import json
@@ -33,6 +32,12 @@ def build(jobs):
         raise ValueError('Darwin build requires macOS')
     if not SOURCE.exists():
         command([sys.executable, ROOT/'tools/native_sources.py', '--build-root', BUILD])
+    for source in (ROOT/'native/overrides').rglob('*'):
+        if source.is_file():
+            target = SOURCE/source.relative_to(ROOT/'native/overrides')
+            if not target.exists() or source.read_bytes() != target.read_bytes():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
     NATIVE.mkdir(parents=True, exist_ok=True)
     configure = [str(SOURCE/'configure'), '--target-list=aarch64-softmmu',
                  '--disable-werror', '--disable-docs', '--enable-cocoa',
@@ -51,11 +56,16 @@ def build(jobs):
     RUNTIME.mkdir(parents=True, exist_ok=True)
     outputs = []
     for name in ('qemu-system-aarch64', 'qemu-img'):
-        shutil.copy2(NATIVE/name, RUNTIME/name)
-        outputs.append({'path': str(RUNTIME/name), 'sha256': sha(RUNTIME/name)})
-    report = {'host': sys.platform, 'upstream_sha256': sha(ROOT/'native/upstream/qemu-11.1.0.tar.xz'),
-              'overrides': {str(p.relative_to(ROOT)): sha(p) for p in sorted((ROOT/'native/overrides').rglob('*')) if p.is_file()},
-              'binaries': outputs, 'firmware_booted': False}
+        staged = RUNTIME/(name+'.installing')
+        shutil.copy2(NATIVE/name, staged)
+        os.replace(staged, RUNTIME/name)
+        outputs.append({'path': str(RUNTIME/name), 'sha256': sha(RUNTIME/name), 'bytes': (RUNTIME/name).stat().st_size})
+    from native_sources import SOURCE_SHA256
+    metadata = RUNTIME/'build.json'
+    report = json.loads(metadata.read_bytes()) if metadata.exists() else {}
+    report.update(host=sys.platform, upstream_sha256=SOURCE_SHA256,
+                  overrides={str(p.relative_to(ROOT)): sha(p) for p in sorted((ROOT/'native/overrides').rglob('*')) if p.is_file()},
+                  binaries=outputs, firmware_booted=False)
     (RUNTIME/'build.json').write_text(json.dumps(report, indent=2)+'\n')
     return report
 
@@ -115,13 +125,11 @@ def smoke(display):
 
 
 def verify_sources():
-    manifest = json.loads((ROOT/'config/release-manifest.json').read_text())
-    errors = [row['path'] for row in manifest['files']
-              if not (ROOT/row['path']).is_file() or sha(ROOT/row['path']) != row['sha256']]
-    result = {'original_release_files': len(manifest['files']), 'hash_errors': errors,
-              'passed': not errors, 'mac_port_additions_not_frozen_into_windows_release': True}
+    from emu_macos import verify
+    result = verify()
+    result['manifest_scope'] = 'source-and-metadata; runtime ZIP verified separately'
     print(json.dumps(result, indent=2))
-    return 0 if not errors else 2
+    return 0 if result['passed'] else 2
 
 
 def board_check():

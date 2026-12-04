@@ -1,7 +1,4 @@
-"""Translate the QEMU tablet into the bench's existing DSI pointer protocol.
-
-Runs under the firmware's Python 2.7 or Python 3; no host mouse hooks needed.
-"""
+"""Translate the QEMU tablet into the DSI pointer protocol on firmware Python 2.7/3."""
 from __future__ import print_function
 import os
 

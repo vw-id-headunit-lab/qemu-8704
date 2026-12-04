@@ -1,4 +1,4 @@
-"""Loopback-only, in-memory RSI 30001 simulator; never performs device/cloud actions."""
+"""In-memory RSI 30001 simulator."""
 import asyncio
 import copy
 import ipaddress
@@ -80,7 +80,6 @@ class RSIState:
 
     def tick(self):
         self.ticks += 1
-        # Simulator tick counter, explicitly not GNSS epoch or a real fix.
         next(iter(self.items['/gnss/simple/'].values()))['timestamp'] = str(self.ticks)
 
     def services(self, port):
@@ -90,8 +89,6 @@ class RSIState:
                 for name in names]
 
     def catalog(self, origin):
-        # Optional fixture for the existing Go gateway's 30002 service catalog.
-        # Not advertised as a thirteenth 30001 service.
         return [dict(id=identity('gateway:' + name), name='SIMULATION.' + name, apnType='b2c',
                      baseUrl=origin + '/' + name + '/', uri=CATALOG_PATH + identity('gateway:' + name))
                 for name in sorted({p.split('/')[1] for p in RESOURCES})]
@@ -167,7 +164,6 @@ class RSIState:
         if offset < 0 or not 0 <= limit <= 1000:
             raise APIError(400, 'Paging value outside simulator range')
         rows = rows[offset:offset + limit]
-        # Existing Go mode discovery consumes mode directly without $expand.
         summary_only = not 1 <= expand <= 3 and root != '/onlineengineeringmode/networkmode/'
         return self.envelope([self.projected(row, query, summary_only) for row in rows],
                              paging=dict(total=total, offset=offset, limit=limit))
@@ -208,7 +204,6 @@ class RSIState:
             if enums and value not in enums:
                 raise APIError(400, 'Invalid enum value: ' + field)
         if root == '/onlineengineeringmode/networkmode/':
-            # The original fromJSON does not parse mode. Do not invent a setter.
             raise APIError(403, 'Network mode setter is not modeled; fixture mode stays direct')
         if body.get('startRecording') and body.get('stopRecording'):
             raise APIError(400, 'Conflicting recording controls')
@@ -220,7 +215,6 @@ class RSIState:
             row.update(copy.deepcopy(body))
             code = 200
         if root == '/songidentification/identifyControls/':
-            # UI-state simulation only, never starts audio capture or cloud recognition.
             if body.get('startRecording'):
                 row.update(controllerStatus='isRecording', failReason='noMusic')
             elif body.get('stopRecording'):

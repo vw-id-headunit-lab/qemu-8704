@@ -1,6 +1,5 @@
-/* Transparent compatibility forwarding, with opt-in diagnostics: EGL calls forward through the real GLVND
- * libEGL handle. Explicit handles work with the JVM's RTLD_LOCAL JNI scope.
- * No frame, EGL result, configuration, or application state is fabricated. */
+/* Forward EGL calls through the GLVND libEGL handle, with opt-in diagnostics.
+ * Explicit handles support the JVM JNI library loaded with RTLD_LOCAL. */
 typedef void *EGLDisplay;
 typedef void *EGLSurface;
 typedef void *EGLContext;

@@ -1,0 +1,403 @@
+{
+  "schema_version": 1,
+  "minimum_bytes": 5242880,
+  "archive": "qemu-8704-runtime-20261204.zip",
+  "files": [
+    {
+      "path": "runtime/darwin/gl-host",
+      "bytes": 138696,
+      "sha256": "e4a1959f64fdd011025f159ca9003bea32a84bce1c0c5a0e89706f84d26ddc75",
+      "mode": 493
+    },
+    {
+      "path": "runtime/darwin/qemu-img",
+      "bytes": 2769608,
+      "sha256": "78228e1596aca9e04b10d70adf33143203d96bb76d5c5462fb4d4bae17664ffe",
+      "mode": 493
+    },
+    {
+      "path": "runtime/darwin/qemu-nbd",
+      "bytes": 2899192,
+      "sha256": "2dcbc82566a82646239bc1b6d57a1e3520556b475f9d2e22124096a5e7cd4567",
+      "mode": 493
+    },
+    {
+      "path": "runtime/darwin/qemu-system-aarch64",
+      "bytes": 37754576,
+      "sha256": "dd18c20fbe8f4eea6d03a0fb4a4c5dcb38c0779a912bb7d6655f459ca518f271",
+      "mode": 493
+    },
+    {
+      "path": "runtime/darwin/qemu-system-xtensa",
+      "bytes": 20756360,
+      "sha256": "cff366aced44793a074b342b3eb6e5aad28f01e86908b9b136ae4539ffcfb3b2",
+      "mode": 493
+    },
+    {
+      "path": "runtime/guest/android-input/input.jar",
+      "bytes": 2825,
+      "sha256": "f9cd883bca1cb4777d99d94ae177ac51a54ea3c021e9c0c76ce25d1cee9e4d9f",
+      "mode": 420
+    },
+    {
+      "path": "runtime/guest/hmi-agent",
+      "bytes": 47720,
+      "sha256": "807e313942e1a8e0219b5d2893c8737c286aaaa965136f727baf5c9334a9d7fd",
+      "mode": 420
+    },
+    {
+      "path": "runtime/guest/libmeb-qnx-gl-abi.so",
+      "bytes": 24504,
+      "sha256": "326250319938c4bb85cd1182c3f75af8a3bdde4011143bd6b7a74a6f6aad1447",
+      "mode": 493
+    },
+    {
+      "path": "runtime/guest/liboem_gl_forward.so",
+      "bytes": 289944,
+      "sha256": "f91abf539d333f6c2210973936a02dcee1d2a693977c289b6eba924b44725ccf",
+      "mode": 420
+    },
+    {
+      "path": "runtime/guest/native-touch/provider.so",
+      "bytes": 8320,
+      "sha256": "4a5048e02968d1abdf118faa96d087f3e3d0d90d8ba2114f9ad401716f523157",
+      "mode": 493
+    },
+    {
+      "path": "runtime/guest/native-touch/relay",
+      "bytes": 11960,
+      "sha256": "ff9c561150c1bc126ae4ab3dc39336565a670ec4064d41bea57b669e7e72717c",
+      "mode": 493
+    },
+    {
+      "path": "runtime/guest/qnx-gl/libMEBGL2.so",
+      "bytes": 807328,
+      "sha256": "b0b20b9482d54d4645106c3df087c79b1a6d4bb3f6225ea88fc5621e07c84a4b",
+      "mode": 493
+    },
+    {
+      "path": "runtime/guest/qnx-gl/libMEG.so",
+      "bytes": 807320,
+      "sha256": "dbad9e73ffb5d0594ce0a9a077fa48b8944a37b0e11c706dce7126a60bb243e0",
+      "mode": 493
+    },
+    {
+      "path": "runtime/guest/qnx-gl/libmeb-qnx-gl-forward.so",
+      "bytes": 192232,
+      "sha256": "0b38fd54fea82a154ea47f39c2f711737a0b7202ed975c93f9069baf514d5df0",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/build/background-budget",
+      "bytes": 56296,
+      "sha256": "0bfb14873d364291566feb94f2400cda2ee1422f2a655bd44a6849a9c9c35233",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/build/domain-tap",
+      "bytes": 5624,
+      "sha256": "23611e77bf68f1dd4a7470e7f8a2c8a8c5274e40a5c8ad6f7805b4dc816978da",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/build/gralloc.bench.so",
+      "bytes": 814392,
+      "sha256": "e91e8c121ce8257f93b8da9a191f66e57dfb146ada93ed61ef6c6da4c99e5563",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/build/hwcomposer.bench.so",
+      "bytes": 11888,
+      "sha256": "410f26a9156b97aa3ae0ecf6fa1fccb8c93bc6b396b0a01c117466a06b5bda3a",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/build/input-bridge",
+      "bytes": 1069088,
+      "sha256": "50b759c7c37670514a7d39d6984a9036f08fbfdef0f43be2d895e2fd9a53523a",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/build/keystore-software",
+      "bytes": 447770,
+      "sha256": "0ad4c29c8f217cac38851a024ae1cd712c6989cbd2bfc9bc546ba3f122532aaa",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/arm32/arm32-exec",
+      "bytes": 67504,
+      "sha256": "d5aa1d75118cfb71c2b5d7057bc56e3d826b9e10fd451f8ddfd3e4f972db856a",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/arm32/qemu-arm",
+      "bytes": 3283008,
+      "sha256": "8854397ef2fe43065169baade1ecb6a98215c9789708613b47443c710d713d23",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/arm32/qemu-libs/ld-musl-aarch64.so.1",
+      "bytes": 723480,
+      "sha256": "652a04bcb0326733f762eca799887bbc9e070df0a0d6668238769f6dfcdc77c2",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/arm32/qemu-libs/libglib-2.0.so.0",
+      "bytes": 1445168,
+      "sha256": "5708c608ecf9ecad77c467cd9b8316bf385e7186cb0358f14f2d4e601e92799a",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/arm32/qemu-libs/libintl.so.8",
+      "bytes": 198408,
+      "sha256": "8c2588462fad390737fb2bf4bb474642e60e728e6f94c3eff9ce55c21eff1831",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/arm32/qemu-libs/libpcre2-8.so.0",
+      "bytes": 788464,
+      "sha256": "070987f1cfe8cd02a5f188913e4562906dffc9dae12461c996ef2d422901c3b3",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/arm32/qemu-libs/libz.so.1",
+      "bytes": 133008,
+      "sha256": "5f05cb927503c68316a56a1588611cb72b7d05c160b780d92bfa6b8cfccda762",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_android/runtime/kernel/Image",
+      "bytes": 26210816,
+      "sha256": "22d5678eecbced78556e4a44293a15bcac54feb3364fecdd392ab6551c112650",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/mapper/android.hardware.graphics.allocator@2.0-impl.so",
+      "bytes": 24912,
+      "sha256": "e9ddd342b5e86923abe89cfb51786c204a5878e32b1d52a3062fc7e3f7d11bb1",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/mapper/android.hardware.graphics.allocator@2.0-service",
+      "bytes": 11584,
+      "sha256": "3cd4865412585a79ae34dcbf6c4c7e77fd303e5a183973650da8bc43425a338b",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/mapper/android.hardware.graphics.mapper@2.0-impl.so",
+      "bytes": 34432,
+      "sha256": "74ed457539df186142af4ad259cfe3975829e49b01ba13ab8c83ea62666bead9",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/modules/virtio-rng.ko",
+      "bytes": 220672,
+      "sha256": "be5ef3b9d46c552ed218e044bdc6a1fa9044453e43af9e9ab00781dcd6a84219",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/modules/virtio_blk.ko",
+      "bytes": 367696,
+      "sha256": "bdccc4d9f29ded33852187580341c89303602f444d6a0ed0bb6e2f8991ada158",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/modules/virtio_console.ko",
+      "bytes": 519816,
+      "sha256": "6fd0a39a331cc638860ab2f137d4d65e70260487c155265fc8fc143648243475",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/modules/virtio_mmio.ko",
+      "bytes": 313592,
+      "sha256": "dbb6e2cb6815243ff8595a1c8385067a876e4f16297383fe2a857d47852e9912",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/libEGL_swiftshader.so",
+      "bytes": 2723168,
+      "sha256": "bff96edc9965e7889db7cd770fc2305e6f8f2d3b46f9c527825e04be4c9d8760",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/libGLESv1_CM_swiftshader.so",
+      "bytes": 13412832,
+      "sha256": "fc4e2ced2010f4fb7b5125e701ed11fadaaa85e275f34438cac2b0d1f8e6c2b3",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/libGLESv2_swiftshader.so",
+      "bytes": 14037264,
+      "sha256": "e415dd4b2c5a9a3075078645c243c6eafe3dee59998e30060a503bef62768e8d",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/libGLES_meb.so",
+      "bytes": 146760,
+      "sha256": "249c3e99d90503169515bf2c8d16e780f82fed15f84f276801d784283b18a795",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/mbforward.so",
+      "bytes": 959784,
+      "sha256": "973113dea40dcd66eb1bec3f0493d1cf397b87bff68f95a40919b4dd46986585",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/armv7/libGLES_meb.so",
+      "bytes": 881216,
+      "sha256": "b697fe0dc97738302bfd5998f8f68b1be111e28d40b2abf49769e6ea92f2b0a5",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/armv7/libc++_shared.so",
+      "bytes": 1331388,
+      "sha256": "5ce66185949f0a078b67f4f76e34bd5e342877f927ea91561eba28c61c2a51e2",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/armv7/mbegl.so",
+      "bytes": 338296,
+      "sha256": "6036b1b860dbb83e188bb6d240e2f92b84ade1b1a28aea4f132125bf99ff87c3",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/armv7/mbglapi.so",
+      "bytes": 268772,
+      "sha256": "5faaac6059b73503e2922b5cbb8aa5c04bee228db13fe95c20a245940fce9bf7",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/armv7/mbgles1.so",
+      "bytes": 21724,
+      "sha256": "47642a0f5daa4db89ba71cfd8d7d3a21040400b93f1cfa8ac75afb6dda264a90",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/armv7/mbgles2.so",
+      "bytes": 52764,
+      "sha256": "ddafb71359937bc2111787cb4ea3da04f1e4edd97371f44db9dee5c3c39683dd",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/armv7/swrast_dri.so",
+      "bytes": 10189936,
+      "sha256": "3b467ccfd5df2a361eec61da8dc491acfdd922b6092f3a8da015b85ad02ff6e2",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_bench/build/bench-platform.jar",
+      "bytes": 50678,
+      "sha256": "143059afe140a9f0aa8b6e088f11b336937a494c010b683371c9d57b5b8cabd4",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_bench/build/libbounded-rsi-sockets.so",
+      "bytes": 8864,
+      "sha256": "c3db46ab00363a15dd4be41f3eab469eb6ef5c5f99d0605a14547b50cbfee2f5",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_bench/build/libegl-forward-bridge.so",
+      "bytes": 19784,
+      "sha256": "8d2e48bb77716bfc64a9a24dbaede74d5a7c0664485e3c75375d56dc5fd36bda",
+      "mode": 389
+    },
+    {
+      "path": "src/hvf_bench/build/libnavigation-gnss.so",
+      "bytes": 6496,
+      "sha256": "f445f6bba4ff49aa19df09a4d221ac2d1aa5c49cf126c13b7707c6d5ab2fa7c8",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_bench/build/libunified-touch.so",
+      "bytes": 9152,
+      "sha256": "224a15ce1a4bc80995952d48aa5de7781d75a526ae854f84f46688bc62208f52",
+      "mode": 493
+    },
+    {
+      "path": "src/hvf_bench/build/local-rsi-selection.jar",
+      "bytes": 10359,
+      "sha256": "d52d81029649d549cb437cfc0ebad3bd661afc2047c91296ab99f5f28260d314",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_bench/build/rem-input.so",
+      "bytes": 9400,
+      "sha256": "ab81d5043bba88c459c039530ccf80ef0bd5013f26132f44e5580f3b48588a44",
+      "mode": 389
+    },
+    {
+      "path": "src/hvf_bench/runtime/alpine/initramfs-virt",
+      "bytes": 9404792,
+      "sha256": "189402937646965374ef2df5d37f76467135179ae168c88175df2fe3e264a0b0",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_bench/runtime/alpine/modloop-virt",
+      "bytes": 17788928,
+      "sha256": "a726889467d1d4fefa4ba1ed710f28b9db1fbd019ca3eba2d4c6c65b33536343",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_bench/runtime/alpine/vmlinuz-virt",
+      "bytes": 10412544,
+      "sha256": "cd05fed9e617b5df93dc62ece9b78c422fd94e9b432a2f7c092714b139d5eef4",
+      "mode": 420
+    },
+    {
+      "path": "src/hvf_bench/runtime/mesa/mesa-runtime.tar.gz",
+      "bytes": 30048183,
+      "sha256": "48ff9640658b36f1dbce02ab35fdd3d13b901ba5855398bdd2185fed50c1935b",
+      "mode": 420
+    }
+  ],
+  "selection": "Files >=5MiB plus native executables, libraries, kernel modules and compiled Java helpers",
+  "excluded": [
+    {
+      "path": "runtime/gl-host.exe",
+      "reason": "Windows platform"
+    },
+    {
+      "path": "runtime/qemu-system-aarch64.exe",
+      "reason": "Windows platform"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/libLLVM-15.so",
+      "reason": "Unused aarch64 CPU backend in native Metal profile"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/libc++_shared.so",
+      "reason": "Unused aarch64 CPU backend in native Metal profile"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/mbegl.so",
+      "reason": "Unused aarch64 CPU backend in native Metal profile"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/mbglapi.so",
+      "reason": "Unused aarch64 CPU backend in native Metal profile"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/mbgles1.so",
+      "reason": "Unused aarch64 CPU backend in native Metal profile"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/mbgles2.so",
+      "reason": "Unused aarch64 CPU backend in native Metal profile"
+    },
+    {
+      "path": "src/hvf_android/runtime/renderer/softpipe/aarch64/swrast_dri.so",
+      "reason": "Unused aarch64 CPU backend in native Metal profile"
+    },
+    {
+      "path": "src/hvf_bench/build/libmali.so.0",
+      "reason": "Intermediate already embedded in Mesa runtime archive"
+    }
+  ],
+  "platform": "macos-arm64",
+  "graphics_profiles": [
+    "HVF SwiftShader",
+    "native-metal-owned-ram-v1 aarch64 minimal forward + armv7 original CPU ABI"
+  ]
+}

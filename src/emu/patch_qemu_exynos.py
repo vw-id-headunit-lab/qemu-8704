@@ -494,7 +494,7 @@ static MemTxResult ufs_dma_read_prdt(UfsRequest *req, bool *invalid_descriptor)
         return one(text,'static void qtest_irq_handler(void *opaque, int n, int level)\n{',
                    'static void qtest_irq_handler(void *opaque, int n, int level)\n{\n    g_assert(n >= 0 && n < MAX_IRQ);')
     if relative=='hw/dma/pl330.c':
-        text=one(text,'    uint32_t num_chnls;', '    uint32_t num_chnls;\n    bool auto9_sideband; /* Opt-in internal transfer class/channel, not silicon AxID. */\n    uint32_t auto9_idle_periph_mask; /* Busy inputs before any hardware request. */\n    uint32_t auto9_periph_fence_mask; /* GPIO handshakes with one request credit. */')
+        text=one(text,'    uint32_t num_chnls;', '    uint32_t num_chnls;\n    bool auto9_sideband; /* Internal transfer class/channel metadata. */\n    uint32_t auto9_idle_periph_mask; /* Busy inputs before any hardware request. */\n    uint32_t auto9_periph_fence_mask; /* GPIO handshakes with one request credit. */')
         text=one(text,'    bool is_manager;\n    PL330State *parent;',
                  '    bool is_manager;\n    bool auto9_periph_fence;\n    PL330State *parent;')
         text=one(text,'static inline void pl330_fault(PL330Chan *ch, uint32_t flags)\n', '''/* Private native-board metadata; stock PL330 keeps unspecified attributes. */
@@ -712,9 +712,9 @@ static void exynos4210_rtc_class_init(ObjectClass *klass, const void *data)
     uint64_t exynos_ufs_prelink; /* 0=off, 1=original QNX prelink config. */
     bool exynos_ufs_shareability; /* Single UFS0 FSYS2 word, opt-in. */
     bool exynos_ufs_phy_isolation; /* Single UFS0 PMU config bit, opt-in. */
-    uint64_t exynos_acpm_hz; /* Explicit virtual, not measured silicon clock. */
+    uint64_t exynos_acpm_hz; /* Virtual clock frequency. */
     uint64_t exynos_pscdc_profile; /* 0=strict, 1=explicit virtual-oem-v1. */
-    uint64_t exynos_pscdc_cycles; /* Virtual transaction latency, not silicon timing. */
+    uint64_t exynos_pscdc_cycles; /* Virtual transaction latency. */
     uint64_t exynos_pmu_profile; /* 0=absent, 1=explicit virtual-cold-v1. */
     uint64_t exynos_tmu_profile; /* 0=absent, 1=legacy ADC, 2=QNX finite controller. */
     uint64_t exynos_lk_pwm_profile; /* 0=absent, 1=upstream virtual 24MHz PWM. */
@@ -752,8 +752,8 @@ static void exynos4210_rtc_class_init(ObjectClass *klass, const void *data)
     uint64_t exynos_sysmmu_discovery; /* 0=off, 1=virtual v7 identity. */
     uint64_t exynos_eqos_mac; /* 0 = absent, otherwise explicit local MAC. */
     uint64_t exynos_cal_init_profile; /* 0=strict, 1=source-bound CAL config retention. */
-    char *exynos_acpm_firmware; /* Verified scatter-load bytes, not runtime snapshot. */
-    bool exynos_acpm_doorbells; /* Diagnostic until the downstream peripherals are modeled. */
+    char *exynos_acpm_firmware; /* Verified scatter-load input bytes. */
+    bool exynos_acpm_doorbells;
     MemoryRegion exynos_usi;
     DeviceState *exynos_uart;
     uint32_t exynos_usi_con;
@@ -1037,7 +1037,6 @@ static unsigned int virt_num_irqs(const VirtMachineState *vms)
             error_report("x-exynos-vlm requires gic-version=2 (original HCB)");
             exit(EXIT_FAILURE);
         }
-        /* A real UART device: normal TX/RX FIFO state and GIC IRQ handling. */
         vms->exynos_uart = exynos4210_uart_create(0x10300000, 256, 0, serial_hd(1),
                               qdev_get_gpio_in(vms->gic, 345));
         memory_region_init_io(&vms->exynos_usi, OBJECT(vms),
@@ -1069,7 +1068,7 @@ static unsigned int virt_num_irqs(const VirtMachineState *vms)
         alive_code+='            qdev_connect_gpio_out_named(alive, "pin-irq", '+str(pin)+', qdev_get_gpio_in(vms->gic, '+str(irq)+'));\n'
     alive_code+='        }\n'
     aud=platform.native_aud_gpio_layout()
-    alive_code+='        /* AUD physical IRQ is not described by HCB; no invented route. */\n'
+    alive_code+='        /* AUD IRQ is unconnected. */\n'
     alive_code+='        exynos_auto9_gpio_create(vms, 6, '+hex(aud['base'])+', '+hex(aud['encoded_pins'])+', 512);\n'
     alive_code+='''        if (vms->exynos_cal_init_profile > 1) {
             error_report("Unsupported virtual CAL configuration profile"); exit(EXIT_FAILURE);
@@ -1083,8 +1082,7 @@ static unsigned int virt_num_irqs(const VirtMachineState *vms)
             exit(EXIT_FAILURE);
         }
         if (vms->exynos_lk_pwm_profile == 1) {
-            /* Upstream 24MHz virtual PWM, not an Auto9 clock measurement.
-             * LK polls the counter; IRQ outputs are deliberately unconnected. */
+            /* Virtual PWM clock:24MHz; LK polls the counter, IRQs unconnected. */
             DeviceState *pwm = qdev_new("exynos4210.pwm");
             object_property_add_child(OBJECT(vms), "exynos-lk-pwm", OBJECT(pwm));
             sysbus_realize_and_unref(SYS_BUS_DEVICE(pwm), &error_fatal);
@@ -1128,7 +1126,7 @@ static unsigned int virt_num_irqs(const VirtMachineState *vms)
             qdev_prop_set_bit(rtc, "auto9-layout", true);
             sysbus_realize_and_unref(SYS_BUS_DEVICE(rtc), &error_fatal);
             sysbus_mmio_map(SYS_BUS_DEVICE(rtc), 0, 0x10540000);
-            /* HCB has no physical RTC IRQ route: do not invent an SPI. */
+            /* RTC IRQ is unconnected. */
         }
 ''')
     text=one(text,'        Chardev *serial1 = serial_hd(1);','        Chardev *serial1 = vms->exynos_vlm ? NULL : serial_hd(1);')
@@ -1189,10 +1187,8 @@ static void virt_instance_init(Object *obj)
     models=one(models,'/* AUTO9_VM3_VERTEX3_MODEL */',
                Path(__file__).with_name('exynos-auto9-mali-vertex3.inc.c').read_text(encoding='utf-8'))
     models+='\n'+Path(__file__).with_name('exynos-auto9-ti983.inc.c').read_text(encoding='utf-8')
-    text=one(text,'static void create_gic(VirtMachineState *vms, MemoryRegion *mem)\n',models+'\n'+'''/* Auto9 USI configuration words observed at UART+0xc4/+0xc8. The core UART
- * still implements TX/RX FIFOs and IRQs. Configuration is retained and a
- * software reset resets the UART; unmodelled register ranges remain unmapped.
- */
+    text=one(text,'static void create_gic(VirtMachineState *vms, MemoryRegion *mem)\n',models+'\n'+'''/* USI configuration at UART+0xc4/+0xc8; retain config and apply software
+ * reset to the upstream TX/RX FIFO and IRQ implementation. */
 static uint64_t exynos_vlm_usi_read(void *opaque, hwaddr offset, unsigned size)
 {
     VirtMachineState *vms = opaque;

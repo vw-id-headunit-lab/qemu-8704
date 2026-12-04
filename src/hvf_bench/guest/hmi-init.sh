@@ -43,6 +43,13 @@ if [ -n "$ROOT_DISK" ] && [ -n "$HMI_DISK" ]; then
     $BB mount -t ext4 -o ro,noload "$CUSTOM_DISK" /mnt/custom
     $BB mount -o bind /mnt/custom/lib64 /mnt/agl/usr/lib64
     echo "ORIGINAL_8704_CUSTOM_DISK=$CUSTOM_DISK"
+    policy=/mnt/agl/etc/sysctl.d/sai.conf
+    case "$($BB sha256sum "$policy")" in
+        1db79010f84584fcf78865eb89de0ea20c38ebbf6fd76fa23a429a5b0133206f\ *) ;;
+        *) echo ORIGINAL_NETWORK_POLICY_IDENTITY_MISMATCH; $BB poweroff -f; exit 1 ;;
+    esac
+    $BB sysctl -p "$policy" || { echo ORIGINAL_NETWORK_POLICY_FAILED; $BB poweroff -f; exit 1; }
+    echo 'ORIGINAL_NETWORK_POLICY_READY'
     for directory in proc sys dev; do
         $BB mount -o bind "/$directory" "/mnt/agl/$directory"
     done
@@ -126,7 +133,12 @@ if [ -n "$ROOT_DISK" ] && [ -n "$HMI_DISK" ]; then
             while :; do $BB sleep 1; done
         fi
     fi
-    if [ -f /native-rsi-setup ]; then $BB sh /native-rsi-setup; fi
+    if [ -f /native-rsi-setup ]; then
+        if ! $BB sh /native-rsi-setup; then
+            echo ORIGINAL_NATIVE_RSI_SETUP_FAILED
+            while :; do $BB sleep 60; done
+        fi
+    fi
     if [ -f /mesa-runtime.tar.gz ] && [ ! -d /mnt/agl/tmp/mesa ]; then
         $BB mkdir -p /mnt/agl/tmp/mesa
         $BB tar -xzf /mesa-runtime.tar.gz -C /mnt/agl/tmp/mesa
@@ -166,6 +178,9 @@ if [ -n "$ROOT_DISK" ] && [ -n "$HMI_DISK" ]; then
     fi
     if [ -f /bench-platform.jar ]; then
         $BB cp /bench-platform.jar /mnt/agl/tmp/bench-platform.jar
+    fi
+    if [ -f /bench-local-rsi.jar ]; then
+        $BB cp /bench-local-rsi.jar /mnt/agl/tmp/bench-local-rsi.jar
     fi
     if [ -f /bench-vehicle.properties ]; then
         $BB cp /bench-vehicle.properties /mnt/agl/tmp/bench-vehicle.properties
@@ -214,6 +229,8 @@ if [ -n "$ROOT_DISK" ] && [ -n "$HMI_DISK" ]; then
         export PATH=/usr/bin:/usr/sbin:/bin:/sbin
         export BENCH_MISSING_IOCTL_BACKOFF_MS=10
         graphics_options=
+        local_rsi_options=
+        if [ -f /tmp/bench-local-rsi.jar ]; then local_rsi_options=-Xbootclasspath/p:/tmp/bench-local-rsi.jar; fi
         animation_options=
         if [ -f /tmp/bench-disable-animations ]; then
             animation_options=-Dde.vw.mib.widgets.disableanimations=true
@@ -242,7 +259,7 @@ if [ -n "$ROOT_DISK" ] && [ -n "$HMI_DISK" ]; then
                 export LIBGL_ALWAYS_SOFTWARE=1
                 export GALLIUM_DRIVER=llvmpipe
             fi
-            export LP_NUM_THREADS=2
+            export LP_NUM_THREADS=4
             export EGL_PLATFORM=wayland
             export MESA_DEBUG=1
             graphics_options=-Dde.vw.mib.graphics.gles.swapinterval=0
@@ -284,13 +301,14 @@ if [ -n "$ROOT_DISK" ] && [ -n "$HMI_DISK" ]; then
         if [ -f /tmp/libegl-forward-trace.so ]; then
             export LD_PRELOAD=/tmp/libegl-forward-trace.so:$LD_PRELOAD
         fi
-        exec /lge/hmi/jvm/bin/java -Xms128m -Xmx296m $graphics_options $input_options $gateway_options $animation_options \
+        exec /lge/hmi/jvm/bin/java -Xms128m -Xmx296m $graphics_options $input_options $gateway_options $animation_options $local_rsi_options \
           -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -XX:CICompilerCount=2 \
           -XX:+UseParallelOldGC -XX:ParallelGCThreads=2 \
           -XX:ErrorFile=/tmp/hmi-hs-error.log \
           -Djava.library.path=/lge/hmi/libs \
           -Dsun.boot.library.path=/lge/hmi/libs:/lge/app_ro/lib64:/usr/lib64:/usr/lib:/lib:/lge/hmi/jvm/lib/aarch64:/lge/hmi/jvm/lib/aarch64/server \
           -Dde.vw.mib.startup.order=MEB_ASIA \
+          -Dde.vw.mib.genericevents.separate.input.thread=true \
           -Dde.vw.mib.asl.startup.enableCollectivePersistenceLoading=true \
           -DuseStartupBootExtension \
           -DdiagApi.properties=/vw/hmi/config/diagApi.properties \

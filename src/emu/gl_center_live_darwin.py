@@ -78,7 +78,7 @@ class GLCenterReader:
  def check_live(self):
   self.base.check_current_owner()
   state=json.loads((self.session/'native-runtime-state.json').read_bytes())
-  if not state['running'] or state['qemu_pid']!=self.base.pid or (self.session/'integrity.json').exists():
+  if state.get('vm_status')not in ('running','paused')or state.get('stop_reason')or state['qemu_pid']!=self.base.pid or (self.session/'integrity.json').exists():
    raise ValueError('Original session ended')
   from macos_process import alive
   if not alive(self.base.pid) or not alive(self.host_pid):raise ValueError('Original producer ended')
@@ -87,6 +87,11 @@ class GLCenterReader:
   if (self.read(self.task+0x458)!=self.mm or self.read(self.task+0x570)!=self.pid_struct or
       self.read(self.pid_struct+0x50)&0xffffffff!=self.provenance['guest_pid'] or
       self.read(self.pid_struct+0x58)!=self.base.addr['init_pid_ns']):raise ValueError('Original HMI process ended or changed')
+ def source_proof(self):
+  self.check_live()
+  return dict(width=self.geometry[0],height=self.geometry[1],pitch=self.geometry[0]*4,format='XR24',
+   captured_monotonic=time.monotonic(),frame_source='original_hmi_authenticated_ANGLE',
+   qemu_pid=self.base.pid,host_pid=self.host_pid,guest_pid=self.provenance['guest_pid'],guest_uid=724)
  def sample(self,*,raw_pixels=False):
   from PIL import Image
   self.check_live();path=self.session/'gl-forward-frame.ppm';stat=path.stat();stamp=(stat.st_mtime_ns,stat.st_size,stat.st_ino)

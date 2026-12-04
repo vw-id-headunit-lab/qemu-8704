@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Independent DPP and IDMA interrupt words for original VM2/VM3/VM4.
- * Masks bind to the original per-domain driver RMW pairs. No stream
- * completion can be generated until a real DPP/IDMA requester is wired.
+ * DPP and IDMA interrupt words for VM2/VM3/VM4; masks follow the original
+ * per-domain driver RMW pairs.
  */
 #define TYPE_AUTO9_DPP_IRQ "exynos-auto9.dpp-irq"
 #define AUTO9_DPP_WORDS 12
@@ -32,8 +31,7 @@ typedef struct Auto9QnxDppWord {
     unsigned port, kind, offset;
 } Auto9QnxDppWord;
 
-/* Stock Linux dpp_reg_enable, set_config and reset. The IRQ words keep
- * their separate W1C state; these words are not a DMA execution engine. */
+/* Linux dpp_reg_enable, set_config and reset; IRQ words have separate W1C state. */
 static const uint16_t auto9_linux_dpp_offsets[] = { 0x00, 0x08, 0x18, 0xa54, 0xd00 };
 static const uint16_t auto9_linux_idma_offsets[] = {
     0x00, 0x08, 0x0c, 0x10, 0x14, 0x18, 0x24, 0x28, 0x30,
@@ -76,8 +74,7 @@ static Auto9QnxDppSource auto9_qnx_dpp_source(Auto9DppIrq *s, hwaddr idma)
         if (s->qnx_idma_base[i] != idma) {
             continue;
         }
-        /* The DPP/IDMA register pairs follow dpp_reg_set_config. Reject
-         * partial initialisation: no guessed address, size, or crop. */
+        /* The DPP/IDMA register pairs follow dpp_reg_set_config. */
         for (unsigned j = 0; j < G_N_ELEMENTS(s->config[i]); j++) {
             Auto9QnxDppWord *word = &s->config[i][j];
             unsigned offset = auto9_qnx_dpp_config[j].offset;
@@ -118,7 +115,7 @@ static void auto9_dpp_irq_write(void *opaque, hwaddr off, uint64_t value,
     Auto9DppIrqWord *word = opaque;
     word->writes++;
     word->config = value & word->enable_mask;
-    word->pending &= ~(value & word->status_mask); /* W1C, not an IRQ source. */
+    word->pending &= ~(value & word->status_mask); /* W1C. */
 }
 
 static const MemoryRegionOps auto9_dpp_irq_ops = {
@@ -143,7 +140,7 @@ static MemTxResult auto9_qnx_dpp_config_write(void *opaque, hwaddr off,
     Auto9DppIrq *bank = word->bank;
 
     if (word->kind == 2) {
-        /* Original dpp_reg_enable writes this QoS pattern, not an IRQ. */
+        /* Original dpp_reg_enable writes this QoS pattern. */
         if (value != 0x44444444) {
             goto reject;
         }
@@ -155,8 +152,7 @@ static MemTxResult auto9_qnx_dpp_config_write(void *opaque, hwaddr off,
             goto reject;
         }
         if (value & BIT(24)) {
-            /* No transactions are outstanding in this frontend. Complete the
-             * reset synchronously, invalidating only this engine's source. */
+            /* Synchronous reset invalidates only this engine's source. */
             for (unsigned j = 0; j < G_N_ELEMENTS(bank->config[word->port]); j++) {
                 if (auto9_qnx_dpp_config[j].idma == word->kind) {
                     bank->config[word->port][j].value = 0;
@@ -170,7 +166,6 @@ static MemTxResult auto9_qnx_dpp_config_write(void *opaque, hwaddr off,
             return MEMTX_OK;
         }
     }
-    /* Configuration retention alone does not execute a stream or signal it. */
     word->value = value;
     word->writes++;
     return MEMTX_OK;

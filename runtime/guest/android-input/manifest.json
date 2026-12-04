@@ -1,0 +1,42 @@
+{
+  "profile": "original-android-inputmanager-ring-v1",
+  "source": "src/emu/android-input/MebInput.java",
+  "source_sha256": "79f1cfaf36013ada76fc60663acb8e5b886f77faafc08e6549a10a0c4fbfcabf",
+  "sha256": "f9cd883bca1cb4777d99d94ae177ac51a54ea3c021e9c0c76ce25d1cee9e4d9f",
+  "bytes": 2825,
+  "uid": 2000,
+  "original_api": "android.hardware.input.InputManager.injectInputEvent",
+  "injection_mode": 0,
+  "commands": [
+    {
+      "argv": [
+        ".local/deps/openjdk-17.0.21.1/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-classpath",
+        "FIXTURE_HOME/Library/Android/sdk/platforms/android-30/android.jar",
+        "-d",
+        "/var/folders/ml/jtnb0zz148z8jmmkkc42s_7w0000gn/T/meb-input-build-i92u0oik",
+        "src/emu/android-input/MebInput.java"
+      ],
+      "stdout": "",
+      "stderr": "警告: [options] 未与 -source 8 一起设置引导类路径\n1 个警告\n",
+      "exit": 0
+    },
+    {
+      "argv": [
+        "FIXTURE_HOME/Library/Android/sdk/build-tools/36.0.0/d8",
+        "--min-api",
+        "30",
+        "--output",
+        "/var/folders/ml/jtnb0zz148z8jmmkkc42s_7w0000gn/T/meb-input-build-i92u0oik",
+        "/var/folders/ml/jtnb0zz148z8jmmkkc42s_7w0000gn/T/meb-input-build-i92u0oik/MebInput.class"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exit": 0
+    }
+  ]
+}

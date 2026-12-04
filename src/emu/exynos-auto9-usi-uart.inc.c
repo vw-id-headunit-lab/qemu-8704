@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 QNX USI09 and optional Linux USI03/04/08 UARTs.
- * Reuses upstream Samsung UART FIFOs/IRQ/chardev, not a printable RAM window.
- * Cold selector0 and finite C4 reset/C8 options are behavior-level assumptions.
- * Only observed UART mode is implemented here; SPI/I2C selections reject.
+ * Auto9 QNX USI09 and optional Linux USI03/04/08 UARTs, using upstream
+ * Samsung FIFOs/IRQ/chardev. Virtual cold selector0, C4 reset and C8 options.
+ * SPI/I2C selector writes are rejected.
  */
 #define TYPE_EXYNOS_AUTO9_USI_UART "exynos-auto9.usi-uart"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9UsiUart, EXYNOS_AUTO9_USI_UART)

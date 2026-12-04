@@ -1,4 +1,3 @@
-# One-way host wall-clock feed; original Time service produces HMI updates.
 HOST_CLOCK_READY=false
 $BB cp /host-clock.py /mnt/agl/tmp/host-clock.py || return 1
 CLOCK_DEVICE=

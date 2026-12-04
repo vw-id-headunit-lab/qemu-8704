@@ -6,11 +6,25 @@ for node in /sys/block/vd*/serial; do
  if [ "$(cat "$node")" = bench-data ]; then d=${node%/serial};DATA_DISK=/dev/${d##*/};fi
 done
 [ -n "$DATA_DISK" ] || { echo ANDROID_PRIVATE_DATA_MISSING;exit 1; }
-if ! blkid "$DATA_DISK" | grep -q 'TYPE="ext4"'; then
- chroot /android /system/bin/mke2fs -t ext4 -O ^metadata_csum,^64bit -m 0 "$DATA_DISK"
-fi
+[ -s /bench-imported-data ] || { echo ANDROID_IMPORTED_DATA_MANIFEST_MISSING;exit 1; }
+expected_uuid=$(cat /bench-imported-data)
+blkid "$DATA_DISK" | grep -q 'TYPE="ext4"' || { echo ANDROID_IMPORTED_DATA_NOT_EXT4;exit 1; }
+blkid "$DATA_DISK" | grep -Fq "UUID=\"$expected_uuid\"" || { echo ANDROID_IMPORTED_DATA_UUID_DIFFERENT;exit 1; }
+echo ANDROID_IMPORTED_DATA_UUID=$expected_uuid
 mkdir -p /android/metadata /android/data
 mount -t ext4 -o noatime "$DATA_DISK" /android/data
+[ -s /bench-imported-files.sha256 ] || { echo ANDROID_IMPORTED_FILES_MANIFEST_MISSING;exit 1; }
+import_manifest_sha=$(sha256sum /bench-imported-files.sha256)
+import_manifest_sha=${import_manifest_sha%% *}
+if [ -f /android/data/.meb-import-verified ]; then
+ [ "$(cat /android/data/.meb-import-verified)" = "$import_manifest_sha" ] || { echo ANDROID_IMPORTED_FILES_MANIFEST_DIFFERENT;exit 1; }
+ echo ANDROID_IMPORTED_FILES_PREVIOUSLY_VERIFIED
+else
+ sha256sum -c /bench-imported-files.sha256
+ printf '%s\n' "$import_manifest_sha" >/android/data/.meb-import-verified
+ chmod 600 /android/data/.meb-import-verified
+ echo ANDROID_IMPORTED_FILES_VERIFIED
+fi
 mkdir -p /android/dev/block/by-name /android/data/local/tmp /android/data/cache
 ln -sf "$DATA_DISK" /android/dev/block/by-name/userdata
 chmod 1777 /android/data/local/tmp
@@ -40,6 +54,8 @@ mount -o bind /rw/prop.default /android/system/etc/prop.default
 mount -o bind /rw/vendor.default.prop /android/vendor/default.prop
 mount -o bind /rw/system.build.prop /android/system/build.prop
 mount -o bind /rw/vendor.build.prop /android/vendor/build.prop
+cp /framework-rsic-properties /android/bench/rsiclient.properties
+mount -o bind /android/bench/rsiclient.properties /android/system/etc/rsi/conf/rsiclient.properties
 for dir in bin lib lib64; do mount -o bind /lower/vendor/$dir /android/vendor/$dir;done
 cp /bench-mapper-android.hardware.graphics.allocator@2.0-service /android/bench/allocator2
 chmod 755 /android/bench/allocator2
@@ -89,6 +105,16 @@ service bench-domain-network /bench/busybox sh /bench/network.sh
     capabilities NET_ADMIN NET_RAW
     seclabel u:r:shell:s0
     disabled
+service bench-background-budget /bench/background-budget 10021 com.ebanma.dvr
+    class core
+    user root
+    group root
+    seclabel u:r:shell:s0
+service bench-input /bench/input-bridge
+    class core
+    user root
+    group root input
+    seclabel u:r:shell:s0
 service bench-control /bench/busybox sh /bench/control.sh
     class core
     user root
@@ -96,6 +122,10 @@ service bench-control /bench/busybox sh /bench/control.sh
     seclabel u:r:shell:s0
     disabled
 RC
+cp /bench-background-budget /android/bench/background-budget
+chmod 755 /android/bench/background-budget
+cp /bench-input-bridge /android/bench/input-bridge
+chmod 755 /android/bench/input-bridge
 cp /bench-domain-tap /android/bench/domain-tap
 chmod 755 /android/bench/domain-tap
 cp /framework-network /android/bench/network.sh
@@ -127,6 +157,7 @@ mount -t devpts devpts /android/dev/pts
 for node in binder hwbinder vndbinder ashmem random urandom null;do [ ! -e /android/dev/$node ] || chmod 666 /android/dev/$node;done
 umount /android/apex/com.android.runtime
 umount /android/data
+mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /android/mnt
 export INIT_SECOND_STAGE=true INIT_STARTED_AT=0 INIT_SELINUX_TOOK=0
 cd /
 echo ANDROID_ORIGINAL_SECOND_STAGE_EXEC

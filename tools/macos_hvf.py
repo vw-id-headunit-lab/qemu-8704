@@ -32,12 +32,26 @@ def wait_stopped(owners,timeout=60):
   if not owners:return
   if time.monotonic()>=deadline:raise TimeoutError('Original stop is still completing; retained owners: '+str(sorted(owners)))
   time.sleep(.05)
+def configure_auxiliary_scheduling():
+ from hvf_guest_command import session
+ from hvf_qnx import owner
+ from macos_process import arguments,executable
+ _,linux,_=session('linux');_,android,_=session('android');s,pid=owner();argv=arguments(pid)
+ if pid in (linux['qemu_pid'],android['qemu_pid'])or executable(pid)!=(ROOT/'runtime/darwin/qemu-system-aarch64').resolve()or not any(value.startswith('tcg,')for value in argv):raise ValueError('Auxiliary scheduling owner differs')
+ command=['/usr/sbin/taskpolicy','-b','-p',str(pid)];q=subprocess.run(command,capture_output=True,text=True);q.check_returncode()
+ previous_nice=os.getpriority(os.PRIO_PROCESS,pid);nice_command=['/usr/bin/renice','10','-p',str(pid)];n=subprocess.run(nice_command,capture_output=True,text=True);n.check_returncode()
+ observed_nice=os.getpriority(os.PRIO_PROCESS,pid)
+ if observed_nice!=10:raise RuntimeError('Auxiliary CPU priority was not applied')
+ record=dict(auxiliary_qemu_pid=pid,auxiliary_session=str(s),main_hvf_qemu_pid=linux['qemu_pid'],android_hvf_qemu_pid=android['qemu_pid'],command=command,stdout=q.stdout,stderr=q.stderr,exit=q.returncode,rollback_command=['/usr/sbin/taskpolicy','-B','-p',str(pid)],observed_unix=time.time())
+ record.update(previous_nice=previous_nice,observed_nice=observed_nice,nice_command=nice_command,nice_stdout=n.stdout,nice_stderr=n.stderr,nice_exit=n.returncode,nice_rollback_command=['/usr/bin/renice',str(previous_nice),'-p',str(pid)])
+ (ROOT/'var/hvf/host-scheduling.json').write_text(json.dumps(record,indent=2)+'\n');return record
+
 def main():
  p=argparse.ArgumentParser();p.add_argument('action',choices=['start','serve','status','stop']);p.add_argument('--worker',action='store_true');p.add_argument('--session',type=Path);p.add_argument('--language',choices=['zh_CN','en_US'],default='zh_CN');a=p.parse_args();c=Config.load(CONFIG);root=c['output'];current=root/'current.json'
  if a.worker:
   paths=dict(c.paths);paths['output']=a.session;os.environ['MEB_HVF_UNTIL_STOP']='1'
   from hmi_bench.launcher import run
-  return run(Config(c.source,paths),'hmi',3600,open_viewer=False,debug_shell=True,language=a.language,disable_animations=True)
+  return run(Config(c.source,paths),'hmi',3600,open_viewer=False,debug_shell=True,language=a.language,disable_animations=False)
  previous=json.loads(current.read_bytes())if current.exists()else None
  record=Path(previous['session'])/'session.json'if previous else root/'session.json'
  state=json.loads(record.read_bytes())if record.exists()else {'state':'not_started'}
@@ -76,7 +90,8 @@ def main():
   from hvf_dashboard import ensure as dashboard
   from hvf_qnx import ensure as qnx
   from hvf_network import ensure as network
-  qnx();network();print(dashboard());return 0
+  from hvf_android import ensure as android
+  qnx();network();android();configure_auxiliary_scheduling();print(dashboard());return 0
  if previous:
   try:
    from hvf_guest_command import session as guest_session
@@ -86,7 +101,8 @@ def main():
    from hvf_dashboard import ensure as dashboard
    from hvf_qnx import ensure as qnx
    from hvf_network import ensure as network
-   qnx();network();print(json.dumps({'route':'HVF','firmware':'8704','session':previous['session'],'dashboard_url':dashboard()},indent=2));return 0
+   from hvf_android import ensure as android
+   qnx();network();android();configure_auxiliary_scheduling();print(json.dumps({'route':'HVF','firmware':'8704','session':previous['session'],'dashboard_url':dashboard()},indent=2));return 0
  c.validate('hmi');out=root/time.strftime('hmi-%Y%m%dT%H%M%SZ',time.gmtime());out.mkdir(parents=True,exist_ok=False)
  with(out/'worker.stdout').open('xb')as stdout,(out/'worker.stderr').open('xb')as stderr:
   child=subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'start','--worker','--session',str(out),'--language',a.language],cwd=ROOT,stdout=stdout,stderr=stderr,start_new_session=True)
@@ -99,7 +115,8 @@ def main():
     from hvf_dashboard import ensure as dashboard
     from hvf_qnx import ensure as qnx
     from hvf_network import ensure as network
-    qnx();network();print(json.dumps({'route':'HVF','firmware':'8704','worker_pid':child.pid,'qemu_pid':j['qemu_pid'],'viewer_url':j.get('viewer_url'),'dashboard_url':dashboard(),'session':str(out)},indent=2));return 0
+    from hvf_android import ensure as android
+    qnx();network();android();configure_auxiliary_scheduling();print(json.dumps({'route':'HVF','firmware':'8704','worker_pid':child.pid,'qemu_pid':j['qemu_pid'],'viewer_url':j.get('viewer_url'),'dashboard_url':dashboard(),'session':str(out)},indent=2));return 0
    if j.get('state')in('error','ended'):raise RuntimeError(json.dumps(j))
   if child.poll()is not None:raise RuntimeError((out/'worker.stderr').read_text())
   time.sleep(.1)

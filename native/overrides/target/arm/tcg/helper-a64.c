@@ -206,8 +206,7 @@ void HELPER(auto9_qnx_gtf_watch)(CPUARMState *env, uint64_t pc, uint32_t insn)
     if (site == G_N_ELEMENTS(sites)) {
         return;
     }
-    /* Keep the IC GTF, HUD WDI and other VM2 clients separate. No guest
-     * pointer or page-table address is emitted to the trace. */
+    /* Separate IC GTF, HUD WDI and other VM2 clients. */
     uint64_t ttbr0 = env->cp15.ttbr0_el[1] & ~UINT64_C(1);
     const unsigned kind = sites[site].result;
     bool graphics = kind >= GTF_GRAPHICS_ENTRY;
@@ -249,8 +248,7 @@ void HELPER(auto9_qnx_gtf_watch)(CPUARMState *env, uint64_t pc, uint32_t insn)
             /* Before the original provider call: report only the boolean argument. */
             result = (uint8_t)env->xregs[1] != 0;
         } else if (kind == GTF_HUD_LOAD_RESULT) {
-            /* The original callback stores W0 as the model ID, with -1 unset.
-             * Record only whether an ID was returned, not its numeric value. */
+            /* Callback W0 is the model ID, with -1 unset; record its presence. */
             result = (int32_t)env->xregs[0] != -1;
             bucket = result;
         } else if (kind == GTF_HUD_SCREEN_RESULT) {
@@ -274,8 +272,7 @@ void HELPER(auto9_qnx_gtf_watch)(CPUARMState *env, uint64_t pc, uint32_t insn)
         if (!ttbr0 || ttbr0 != qatomic_read(&wdi_ttbr0)) {
             return;
         }
-        /* Track both return classes. EGL succeeds with nonzero, Screen
-         * succeeds with zero. Record the raw return, never a guest pointer. */
+        /* EGL succeeds with nonzero; Screen succeeds with zero. */
         if (kind == GTF_WDI_STATUS) {
             seen = &wdi_status[(uint32_t)env->xregs[0] != 0][word];
         } else if (kind == GTF_WDI_ATTEMPT) {
@@ -372,11 +369,11 @@ void HELPER(auto9_qnx_gtf_watch)(CPUARMState *env, uint64_t pc, uint32_t insn)
         } else if (kind == GTF_GRAPHICS_COMMAND) {
             result = 13;
         } else if (kind == GTF_GRAPHICS_DRAW_ARRAYS || kind == GTF_GRAPHICS_DRAW_ELEMENTS) {
-            result = 1; /* Non-empty draw request, not job or pixels. */
+            result = 1; /* Nonempty draw request. */
         } else if (kind == GTF_GRAPHICS_KBASE_AS_UPDATE) {
-            result = (reg - 0x2418) >> 6; /* Address-space index; no addresses. */
+            result = (reg - 0x2418) >> 6; /* Address-space index. */
         } else if (kind == GTF_GRAPHICS_KBASE_JOB_START) {
-            result = (reg - 0x1860) >> 7; /* Slot index, not completion. */
+            result = (reg - 0x1860) >> 7; /* Job-slot index. */
         }
         if (graphics) {
             static const char *const names[] = { "other-or-unbound", "gtf", "wdi" };
@@ -423,7 +420,7 @@ void HELPER(auto9_qnx_gtf_watch)(CPUARMState *env, uint64_t pc, uint32_t insn)
 }
 #endif
 
-/* Observe the shipped VM3 Linux signal frame input without changing it. */
+/* Observe the VM3 Linux signal frame input. */
 #ifndef CONFIG_USER_ONLY
 #include "qemu/bswap.h"
 #include "trace.h"
@@ -514,7 +511,7 @@ void HELPER(auto9_vm3_hmi_signal)(CPUARMState *env)
 }
 #endif
 
-/* Observe the original Linux persistence KIPC route and dequeue, not its data. */
+/* Observe Linux persistence KIPC route and dequeue. */
 #ifndef CONFIG_USER_ONLY
 #include "qemu/bswap.h"
 #include "trace.h"
@@ -560,7 +557,6 @@ void HELPER(auto9_vm3_kipc_watch)(CPUARMState *env, uint32_t edge)
     }
     len = lduw_le_p(hdr + 4);
     body = ldq_le_p(hdr + 6);
-    /* The fixed envelope is classified locally; no guest bytes are logged. */
     if (len >= sizeof(msg) && len <= 0x6800 &&
         auto9_vm3_signal_read(cpu, body, msg, sizeof(msg))) {
         uint32_t iface = ldl_le_p(msg);
@@ -582,7 +578,7 @@ void HELPER(auto9_vm3_kipc_watch)(CPUARMState *env, uint32_t edge)
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #ifndef CONFIG_USER_ONLY
 #include "exec/icount.h"
-/* Host observation only: bound the QNX peer trace to original Linux clock init. */
+/* Bound the QNX peer trace to Linux clock initialization. */
 static unsigned auto9_vm3_vclk_startup_window;
 
 /* Original VM3 clock frontend: separate repeated query-8 from clk_register.
@@ -762,8 +758,8 @@ void HELPER(auto9_vm3_vclk_watch)(CPUARMState *env, uint32_t site)
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #ifndef CONFIG_USER_ONLY
 
-/* Restrict debug reads to the original VM2 user RAM. Unknown shared-memory
- * translations are explicitly unobserved, not treated as sequence zero. */
+/* Restrict debug reads to VM2 user RAM; unknown shared translations
+ * remain unobserved. */
 static bool auto9_qnx_vclk_read(CPUState *cpu, uint64_t va, uint8_t *buf,
                                unsigned size)
 {

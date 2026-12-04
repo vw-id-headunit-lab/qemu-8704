@@ -1,14 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Bounded Auto9 CMU fabric: five TOP, eight observed MIF, and nine original
- * CAL-declared auxiliary PLLs (AUD/MMC signed fractional K included), plus
- * source-bound mux/div/QCH configuration and opt-in behavioral PSCDC.
- * Port addresses come from the original HCB, not an
- * identity mapping/RAM substitute. The virtual reset selects the 26MHz
- * reference; it is NOT a recovered BL2/physical CMU register snapshot.
- * PLL fields/formula: upstream Samsung clk-pll.c; addresses: original ACPM
- * sub_2074E/sub_20F88 and Samsung clk-exynosautov9.c. Lock deadlines use the
- * programmed reference-cycle counter, not read counts or constant ready.
- * Per-domain gates, full clock-tree wiring and analog dynamics are absent.
+ * Auto9 CMU: five TOP, eight MIF and nine CAL auxiliary PLLs, including
+ * AUD/MMC signed fractional K; mux/div/QCH and optional PSCDC. Addresses
+ * follow HCB, ACPM sub_2074E/sub_20F88 and clk-exynosautov9.c. PLL fields
+ * follow clk-pll.c; deadlines use the reference-cycle counter. Virtual
+ * reset selects the 26MHz reference.
  */
 #define TYPE_EXYNOS_AUTO9_CMU "exynos-auto9.cmu-fabric"
 #include "qapi/visitor.h"
@@ -48,7 +43,6 @@ struct ExynosAuto9Cmu {
     uint32_t queue_entries[8], mirror_entries[8];
     uint32_t queue_control, mirror_control, queue_valid, mirror_valid;
     uint32_t queue_rejected, mirror_rejected, last_queue_request, last_mirror_request;
-    /* Explicit opt-in virtual transaction contract, NOT recovered Auto9 ISA. */
     uint64_t pscdc_profile, pscdc_cycles;
     QEMUTimer *pscdc_deadline;
     uint32_t active_queue[8], active_mirror[2], active_count;
@@ -164,7 +158,7 @@ static void exynos_auto9_pscdc_complete(void *opaque)
     if (!exynos_auto9_pscdc_sources_ready(s)) {
         s->queue_waits++;
         timer_mod(s->pscdc_deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + exynos_auto9_pscdc_delay(s));
-        return; /* A missing clock cannot be turned into a completed request. */
+        return;
     }
     if (s->standalone_mirror) {
         exynos_auto9_pscdc_replica_commit(s);
@@ -371,11 +365,9 @@ static void exynos_auto9_cmu_lock(void *opaque)
 static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
 {
     if (exynos_auto9_cal_cmu_declared(base + offset)) { return true; }
-    /* Original dptx_save row129208 restores CONTROLLER_OPTION bits28/29.
-     * Configuration retention only, NOT physical automatic clock gating. */
+    /* Original dptx_save row129208 restores CONTROLLER_OPTION bits28/29. */
     if (base == 0x18a00000 && offset == 0x800) { return true; }
-    /* Sorted original CAL mux/div config declarations, O(log N). This is
-     * not a broad RAM window, a reset snapshot, or status/lock emulation. */
+    /* Sorted original CAL mux/div config declarations, O(log N). */
     size_t lo = 0, hi = G_N_ELEMENTS(exynos_auto9_cmu_declared_config);
     uint64_t address = base + offset;
     while (lo < hi) {
@@ -385,11 +377,7 @@ static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
     }
     if (offset < 0x8000 && lo < G_N_ELEMENTS(exynos_auto9_cmu_declared_config) &&
         exynos_auto9_cmu_declared_config[lo] == address) { return true; }
-    /* These are selection/divisor words, NOT status/lock/error registers.
-     * Unknown offsets still fault. Only configuration retention is claimed
-     * for domain clocks not wired to the selected TOP PLL outputs yet.
-     */
-    /* Original sub_20DE0 auto-gating config, not a fabricated ready bit. */
+    /* Original sub_20DE0 auto-gating config. */
     if (offset == 0x800 && (base == 0x1bf00000 || base == 0x1b200000 ||
         base == 0x1b030000 || base == 0x10400000 || base == 0x1b240000 ||
         base == 0x10020000 || base == 0x1b400000 || base == 0x1b600000 ||
@@ -411,15 +399,10 @@ static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
             return true;
         default: break;
         }
-        /* Legacy observed interval, supplemented by original CAL above.
-         * Missing upstream names are not proof of physical reserved holes.
-         */
         if (offset >= 0x1800 && offset <= 0x18dc && offset % 4 == 0 &&
             offset != 0x1814 && offset != 0x1824 && offset != 0x18ac && offset != 0x18b0) { return true; }
     } else {
-        /* Domain-specific original sub_20F88/2074E/208C2/208F8/20C8A accesses.
-         * Do NOT pretend all 39 heterogeneous CMUs share every register.
-         */
+        /* Domain-specific original sub_20F88/2074E/208C2/208F8/20C8A accesses. */
         switch (base) {
         case 0x1b400000: case 0x1b600000: case 0x1c400000: case 0x1c600000:
             /* sub_204B4's four-bank mux selection and gating configuration. */
@@ -432,11 +415,11 @@ static bool exynos_auto9_cmu_config(hwaddr offset, bool top, hwaddr base)
             return offset == 0x600 || offset == 0x610 || offset == 0x620 ||
                    offset == 0x804 || offset == 0x820 || offset == 0x828 || offset == 0x854;
         case 0x19c00000:
-            /* Original sub_1F218 configuration, not completion status. */
+            /* Original sub_1F218 configuration. */
             return offset == 0x600 || offset == 0x610 || offset == 0x850 || offset == 0xa00;
         case 0x19600000: return offset == 0x804; /* Original sub_1F03C. */
-        /* Remaining original startup functions 20D58/20974/209CA/20A44/
-         * 20AD4/20BB0/20D94: exact finite configuration ranges, no status ACK. */
+        /* Original startup functions 20D58/20974/209CA/20A44/
+         * 20AD4/20BB0/20D94: finite configuration ranges. */
         case 0x17700000:
             return offset == 0x600 || offset == 0x610 || offset == 0x1000 || offset == 0x1004;
         case 0x17040000:
@@ -490,9 +473,8 @@ static int exynos_auto9_cmu_pll_register(hwaddr base, hwaddr offset, unsigned *k
     }
     return -1;
 }
-/* Same-SoC upstream clk-exynosautov9.c (fsys1_gate_clks): the gate
- * control is bit 21 in these discrete words. It is not a PLL lock/ACK.
- * No USB/MMC hardware clock consumer is wired to these bits yet. */
+/* Same-SoC upstream clk-exynosautov9.c (fsys1_gate_clks):
+ * gate control is bit 21 in these discrete words. */
 #define AUTO9_FSYS1_GATE_ENABLE (1U << 21)
 
 static int exynos_auto9_fsys1_gate_index(hwaddr base, hwaddr offset)
@@ -615,7 +597,6 @@ static MemTxResult exynos_auto9_cmu_write(void *opaque, hwaddr offset,
             qemu_log_mask(LOG_UNIMP, "Auto9 CMU invalid/unsupported PLL request\n");
             return MEMTX_DECODE_ERROR;
         }
-        /* A guest write of the lock bit cannot complete queued work. */
         if (*word != config || !(config & AUTO9_PLL_ENABLE)) {
             timer_del(p->deadline);
             s->locked_mask &= ~(1U << index);

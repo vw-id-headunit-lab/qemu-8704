@@ -12,7 +12,7 @@ SOURCE_SHA256='6ee1d1a61f68212476b27108c26da5f449dc09b626d42f8279ba0dc2e08fa858'
 
 
 def ensure_archive(archive):
-    """Fetch only the pinned open-source QEMU archive, never OEM firmware."""
+    """Fetch the pinned open-source QEMU archive."""
     archive=Path(archive)
     if archive.exists():return
     archive.parent.mkdir(parents=True,exist_ok=True)

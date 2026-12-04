@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * VM3 USB v3.1 HS control bank. No electrical PHY, external VBUS, charger
- * detection, or USB attachment. LINK_SW_RST is asserted/released by software.
+ * VM3 USB v3.1 HS control bank; LINK_SW_RST follows software writes.
  */
 #define TYPE_AUTO9_USB_PHY "exynos-auto9.usb-phy"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9UsbPhy, AUTO9_USB_PHY)
@@ -16,7 +15,7 @@ static const struct {
     { 0x54, 0x3340335f }, /* HSP control; physical status bits read inactive */
     { 0x58, 0xf37ff777 }, /* HSP_TUNE */
     { 0x5c, 0x01000000 }, /* HSP_TEST.SIDDQ; test interface not implemented */
-    /* Cold ReWA setup. Enabling the wake engine still fails closed. */
+    /* Cold ReWA configuration. */
     { 0x100, 0 },          /* REWA_ENABLE: no remote wake engine */
     { 0x108, 0x11000000 }, /* HSREWA_CTRL: bypass and line monitor selectors */
     { 0x10c, 0xffffffff }, /* HSREWA_REFTO */

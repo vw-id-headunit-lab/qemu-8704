@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Opt-in management CPU sharing the existing AP-visible SRAM and mailbox.
- * Firmware comes from verified BL2 copies, never a synthetic public header.
- * The explicit virtual clock is not a claim of measured silicon frequency.
+ * Opt-in management CPU sharing AP-visible SRAM and mailbox.
+ * Firmware is loaded from verified BL2 copies; the clock is virtual.
  */
 #define TYPE_EXYNOS_AUTO9_APM_CORE "exynos-auto9.apm-core"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9ApmCore, EXYNOS_AUTO9_APM_CORE)
@@ -14,8 +13,8 @@ struct ExynosAuto9ApmCore {
     uint32_t control, reload, initial_count;
     int64_t epoch_ns;
     bool unmapped_seen;
-    /* Capture at the actual transaction, BEFORE asynchronous debug stop and
-     * guest exception/dump code can change PC/SP/LR. Observability only. */
+    /* Capture the transaction before asynchronous debug stop or guest dumps
+     * can change PC/SP/LR. */
     uint64_t fault_address;
     uint32_t fault_size, fault_write, fault_pc, fault_sp, fault_lr, fault_r4, fault_r5;
 };
@@ -37,9 +36,7 @@ static void exynos_auto9_apm_unmapped_stop(ExynosAuto9ApmCore *s, hwaddr address
                       s->arm ? s->arm->cpu->env.regs[15] : 0);
         s->unmapped_seen = true;
     }
-    /* Preserve the actual failing transaction/exception instead of returning
-     * made-up ready data or allowing a recursive dump fault to abort the host.
-     */
+    /* Preserve the failing transaction before handling a recursive dump fault. */
     qemu_system_debug_request();
     if (s->arm) { cpu_exit(CPU(s->arm->cpu)); }
 }
@@ -107,9 +104,7 @@ static uint32_t exynos_auto9_apm_counter_value(ExynosAuto9ApmCore *s)
     }
     ticks = muldiv64(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) - s->epoch_ns,
                      s->clock_hz, NANOSECONDS_PER_SECOND);
-    /* Original sub_4A10/4A90 uses the low 16-bit free-running downcounter.
-     * Only this observed mode is supplied; the 0x73 IRQ/one-shot mode is not.
-     */
+    /* Original sub_4A10/4A90 uses the low 16-bit free-running downcounter. */
     return (s->initial_count + s->reload + 1 -
             ticks % (s->reload + 1)) % (s->reload + 1);
 }
@@ -185,16 +180,14 @@ static void exynos_auto9_apm_core_init(Object *obj)
     memory_region_init_io(&s->unmapped, obj, &exynos_auto9_apm_unmapped_ops, s,
                           "exynos-apm-unmapped-stop", 1ULL << 32);
     memory_region_add_subregion_overlap(&s->memory, 0, &s->unmapped, -100);
-    /* Observed MCU/AP peripheral aliases differ by 0x90000000. Forward to
-     * actual AP models, propagate failures; never create a second zero bank.
-     */
+    /* MCU/AP peripheral aliases differ by 0x90000000; forward to AP models. */
     memory_region_init_io(&s->peripheral_bus, obj, &exynos_auto9_apm_bus_ops, s,
                           "exynos-apm-peripheral-bus", 0x20000000);
     memory_region_add_subregion_overlap(&s->memory, 0xa0000000, &s->peripheral_bus, -10);
     memory_region_init_io(&s->counter, obj, &exynos_auto9_apm_counter_ops, s,
                           "exynos-apm-counter", 0x1000);
     memory_region_add_subregion(&s->memory, 0xa0430000, &s->counter);
-    /* AP alias is for qtest clock/state verification, not fake producer data. */
+    /* AP alias exposes MCU clock/state to qtest. */
     memory_region_init_alias(&s->counter_ap_alias, obj, "exynos-apm-counter-ap",
                              &s->counter, 0, 0x1000);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->counter_ap_alias);
@@ -248,10 +241,8 @@ static CpuInstanceProperties exynos_auto9_apm_cpu_props(MachineState *ms,
                                                        unsigned cpu_index)
 {
     if (cpu_index >= ms->smp.cpus) {
-        /* The auxiliary core is not an application CPU/hotplug slot. Leave
-         * application socket/core properties absent instead of indexing past
-         * the eight-entry original topology when QMP enumerates all CPUs.
-         */
+        /* Exclude the auxiliary core from application socket/core topology
+         * enumerated by QMP. */
         return (CpuInstanceProperties) { 0 };
     }
     return virt_cpu_index_to_props(ms, cpu_index);

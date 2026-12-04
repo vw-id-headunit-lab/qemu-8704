@@ -4,12 +4,12 @@
     {
       "path": "hw/arm/exynos-auto9-sss-native.inc.c",
       "original_compiler_input_sha256": "ddad42bced3280179653c007ccbd18e9afae5d863095cc5ea0ab0c8178249b42",
-      "public_sha256": "83b5f0879c733672d4dc24f023a9050f9409524651e75e7f3aa5f235bdd8d32e"
+      "public_sha256": "307ff99ac1d48c7edbcff147b6ce8a1f10246fca9c22f93f7f545073fbd026e1"
     },
     {
       "path": "hw/char/exynos4210_uart.c",
       "original_compiler_input_sha256": "78f92d326dc3c70450d8a8abf9358ee847fdd7f90334c75877e50a26766e0fbe",
-      "public_sha256": "ae3cf941c1bfa34da171b110eacae3a222fbdc02cf38f8707b1709c0e4b75ca0"
+      "public_sha256": "007ce5c8667082ee375c25eee78dc2ee23cfc4a2d0e8dac04a16978e8b71f4b7"
     },
     {
       "path": "hw/arm/exynos-auto9-sysmmu-native.inc.c",
@@ -19,7 +19,7 @@
     {
       "path": "target/arm/tcg/op_helper.c",
       "original_compiler_input_sha256": "abef52af2b25bcec2e41ebf68b2dcc06500d8d3de156f2dba72da0e8c421258d",
-      "public_sha256": "e944c1fe9dab7b8777f0d9bc48d70b8a55641936e0018d565705bf1d828b0b3c"
+      "public_sha256": "beb90c72b6131cc5a753dc2f42ebe447b89dc425b251ee37e618933eab2ef374"
     },
     {
       "path": "target/arm/tcg/translate-a64.c",
@@ -29,7 +29,12 @@
     {
       "path": "target/arm/tcg/helper-a64.c",
       "original_compiler_input_sha256": "d878f16355a4a29ca78560a8913956d443a6e30bafbe7465e9dbdc4b22dcad64",
-      "public_sha256": "6d7a549fb0f412eafab220846ebbbb458186ec5ebe418e1986cc4aef5adecb69"
+      "public_sha256": "c4397c59ccf8f2ae00a5fb8a9ad9a192f67b933bc2671d40646b4e251ef0487d"
+    },
+    {
+      "path": "ui/vnc.c",
+      "original_compiler_input_sha256": "491a8906ccffc3b39367ec30d35212f4dea011faab1a2ac4176978f7f0c51f0e",
+      "public_sha256": "a8e5066388e9ac0a7133d86a0c8a70c6b6a1ac362a51c098f2d8afce437fb49c"
     }
   ]
 }

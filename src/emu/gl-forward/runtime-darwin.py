@@ -217,7 +217,7 @@ class Host:
   self.log=(self.output/'gl-forward-host.stderr').open('xb')
   try:self.process=subprocess.Popen([str(inputs['host'])],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=self.log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
   except BaseException:self.listener.close();self.log.close();raise
-  self.arguments=['-chardev',f'socket,id=glbridge,host=127.0.0.1,port={port}']
+  self.arguments=['-chardev',f'socket,id=glbridge,host=127.0.0.1,port={port},nodelay=on']
   thread=threading.Thread(target=self.accept,daemon=True);self.threads.append(thread);thread.start();self.save(True);return self
  def accept(self):
   try:
@@ -226,6 +226,7 @@ class Host:
     except socket.timeout:
      if self.process.poll()is not None:raise RuntimeError('GL host exited before QEMU connected')
    if self.closed.is_set():return
+   self.connection.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
    self.save(True)
    for f in [self.uplink,self.downlink]:
     t=threading.Thread(target=f,daemon=True);self.threads.append(t);t.start()

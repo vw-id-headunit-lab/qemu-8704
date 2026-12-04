@@ -1,4 +1,4 @@
-"""Fetch a version-pinned noVNC package; verify npm integrity; run no install scripts."""
+"""Fetch a version-pinned noVNC package and verify npm integrity."""
 import argparse
 import base64
 import hashlib

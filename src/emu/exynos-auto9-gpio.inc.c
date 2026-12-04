@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Native normal-GPIO/EINT layout. Bank widths and parent IRQs come from HCB.
- * Pin mux, input/output levels, edge/level pending, W1C and service arbitration.
- * Filter configuration is retained; analogue/debounce timing is not emulated.
+ * Normal-GPIO/EINT layout: HCB bank widths and parent IRQs. Pin mux,
+ * levels, edge/level pending, W1C, service arbitration and filter configuration.
  */
 #define TYPE_EXYNOS_AUTO9_GPIO "exynos-auto9.gpio"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Gpio, EXYNOS_AUTO9_GPIO)

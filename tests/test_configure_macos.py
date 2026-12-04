@@ -1,4 +1,4 @@
-"""Synthetic path fixtures; these tests do not validate OEM image contents."""
+"""Synthetic path fixtures."""
 import hashlib
 import importlib.util
 import json

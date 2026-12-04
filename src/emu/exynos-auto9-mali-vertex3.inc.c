@@ -33,8 +33,7 @@ static bool auto9_vm3_vertex3_read(Auto9MaliG3d1 *s, uint64_t va,
     return auto9_vm3_vertex_read(s, va, data, size, input, 64, used);
 }
 
-/* Resolve the attribute record's selected, ordinary 1-D buffer. Reject
- * signed offsets, wrapping, instancing modes and truncated fourth records. */
+/* Resolve linear attribute buffers with checked offsets and extents. */
 static bool auto9_vm3_vertex3_address(const uint8_t rec[16], uint32_t offset,
                                       unsigned first, unsigned width, unsigned step,
                                       bool output, uint64_t *base)
@@ -368,8 +367,7 @@ static uint32_t auto9_vm3_vertex3_job(Auto9MaliG3d1 *s, uint64_t head,
             }
         }
     }
-    /* All outputs are planned before the first store; no input/descriptor
-     * or status alias and no overlapping outputs may be overwritten. */
+    /* Plan outputs before storing; require disjoint outputs and input/status regions. */
     for (unsigned i = 0; i < nwrite; i++) {
         const Auto9Vm3Vertex3Span *w = &writes[i];
         for (unsigned j = 0; j < nread; j++) {
@@ -414,9 +412,7 @@ static uint32_t auto9_vm3_vertex3_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Bind the 448-byte shader by its instruction-selected attributes, not by
- * captured addresses, offsets or strides. Only the known linear formats
- * are supported. All loads/stores must agree with the live allocation. */
+/* Bind 448-byte shader attributes to checked live linear allocations. */
 static int auto9_vm3_vertex448_span_cmp(const void *a, const void *b)
 {
     uint64_t pa = ((const Auto9Vm3ClearSpan *)a)->pa;
@@ -450,7 +446,6 @@ static bool auto9_vm3_vertex448_disjoint(Auto9Vm3ClearSpan *reads, unsigned nrea
 static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
                                        unsigned slot, uint64_t status_pa)
 {
-    /* Count variants observed for this exact 448 B shader. */
     enum { MAX_VERTICES = 150, META_SPANS = 28 };
     typedef uint8_t EncodedVertex[4][16];
     static const uint32_t formats[8] = {
@@ -537,8 +532,7 @@ static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
     unsigned output_tags[4] = {0};
     bool local_448_outputs = true, local_dual_uv_outputs = true;
     bool bf_592_profile = short_shader && first == 0x11f8, bf_592 = false;
-    /* At 0x11f8, the captured 592 B shader also used 0x44 on both
-     * tightly packed outputs. Do not infer that layout for other jobs. */
+    /* The 592 B profile at first=0x11f8 permits 0x44 on both packed outputs. */
     bool both44_592 = false;
     /* Index 87 keeps the position record untagged and puts 0x3f on
      * the shared color/UV record only. */
@@ -587,8 +581,7 @@ static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
         uint32_t size = ldl_le_p(rec + 12);
         uint64_t bias = (word & 512) ? first : 0;
         stride[i] = ldl_le_p(rec + 8);
-        /* Type 1 uses linear indexing, not the divisor addressing modes.
-         * Capture the high bytes only for this pinned shader's local outputs. */
+        /* Type-1 outputs use linear indexing; record local output tags. */
         bool output_448 = !vertex45 && output;
         bool output_608 = tagged_608_profile && output;
         bool output_592 = (bf_592_profile || pos44_592_profile || uv03_592_profile || pair1113_profile) && output;
@@ -675,8 +668,7 @@ static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
         return G3D00_JOB_CONFIG_FAULT;
     }
     if (tagged_448) {
-        /* Observed (position, interleaved color/UV) records. Other counts,
-         * mode pairs and storage layouts keep the existing strict rejection. */
+        /* Position and interleaved color/UV tag pairs for the captured profiles. */
         unsigned tags = (position_tag << 8) | color_tag;
         if (!local_448_outputs || color_tag != output_tags[2] ||
             !((count == 18 && (tags == 0xffff ||
@@ -768,7 +760,7 @@ static uint32_t auto9_vm3_vertex448_job(Auto9MaliG3d1 *s, uint64_t head,
     for (unsigned i = 0; i < nwrite; i++) {
         out[i] = (Auto9Vm3ClearSpan){ writes[i].pa, writes[i].length };
     }
-    /* O(n log n) preflight, followed by the unchanged guest write order. */
+    /* O(n log n) preflight; preserve guest store order. */
     if (!auto9_vm3_vertex448_disjoint(reads, nread, out, nwrite)) {
         return G3D00_JOB_WRITE_FAULT;
     }

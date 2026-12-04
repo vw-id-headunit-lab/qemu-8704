@@ -1934,6 +1934,9 @@ def probe(output, seconds, steps, map_pram=False, hcb=False, exynos_uart=False, 
             change.update(payload=str(payload),payload_sha256=vm.sha(payload));metadata['changes'].append(change)
         if loaded:
             data,changes=loaded_kernels_hcb(data,loaded);metadata['changes']+=changes
+        if offline_policy:
+            from offline_development import handover_boot_hcb
+            data,change=handover_boot_hcb(data,hcb_image.read_bytes());metadata['changes'].append(change)
         if hcb_ram or payload_sized_qnx or loaded:
             hcb_image=output/'hcb-virtual-board.img';hcb_image.write_bytes(data)
             metadata['derived_hcb_sha256']=vm.sha(hcb_image)

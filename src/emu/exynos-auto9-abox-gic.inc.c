@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Independent ABOX GICv2 register file for the original VM3/VM4 drivers.
- * No DSP or audio IRQ wiring; never route these registers to the AP GIC.
+ * Independent ABOX GICv2 register file for VM3/VM4, separate from AP GIC.
  */
 #define TYPE_AUTO9_ABOX_GIC "exynos-auto9.abox-gic"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9AboxGic, AUTO9_ABOX_GIC)
@@ -46,8 +45,7 @@ static const MemoryRegionOps auto9_abox_cpu_ops = {
     .impl = { .min_access_size = 4, .max_access_size = 4 },
 };
 
-/* Shared SYSREG word observed by VM4 after its real vLM property read.
- * Eight two-bit AXIUSER config lanes. No stream/DSP is attached. */
+/* Shared SYSREG word: eight two-bit AXIUSER config lanes. */
 static uint64_t auto9_abox_axi_read(void *opaque, hwaddr off, unsigned size)
 {
     Auto9AboxGic *s = opaque;
@@ -117,7 +115,7 @@ static void auto9_abox_gic_create(VirtMachineState *vms)
     DeviceState *gic = qdev_new("arm_gic");
     object_property_add_child(OBJECT(vms), "exynos-abox-gic", OBJECT(dev));
     object_property_add_child(OBJECT(dev), "controller", OBJECT(gic));
-    /* Explicit virtual count: covers the captured INTID 230. No DSP inputs. */
+    /* Virtual interrupt count covers INTID 230. */
     qdev_prop_set_uint32(gic, "num-cpu", 1);
     qdev_prop_set_uint32(gic, "num-irq", 256);
     qdev_prop_set_uint32(gic, "revision", 2);

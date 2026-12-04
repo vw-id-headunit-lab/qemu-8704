@@ -1,13 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Auto9 PCIe2 cold ELBI probe and opt-in native PHY configuration.
- * Source-bound latches only; no link, PLL lock, IRQ or endpoint producer.
+ * Auto9 PCIe2 cold ELBI probe and optional native PHY configuration latches.
  */
 #define TYPE_AUTO9_PCIE2_ELBI "exynos-auto9.pcie2-elbi"
 OBJECT_DECLARE_SIMPLE_TYPE(Auto9Pcie2Elbi, AUTO9_PCIE2_ELBI)
 
-/* Original Linux channel 2, two lanes, bifurcation=false, SRIS=false.
- * Only the original cold/no-link configuration path. Write values are
- * bounded to that path; status words are zero (no endpoint or lock). */
+/* Linux channel 2: two lanes, bifurcation=false, SRIS=false.
+ * Finite cold-configuration words and accepted values. */
 static const struct {
     uint32_t address;
     uint8_t readable, write_count;
@@ -16,25 +14,22 @@ static const struct {
     {0x17730804, 1, 1, 0x0, 0x0},
     {0x17a80054, 0, 2, 0x1, 0x0},
     {0x17a80080, 0, 1, 0x4, 0x0},
-    /* Late poweron reads +0x2e8/+0x2c8 then writes 1 at +0x54 and polls
-     * (+0x2c8 & 0x1f)==0x11. The original timeout path then stores 0 at
-     * +0x54 (`str wzr`). Keep status 0 (no link); do not synthesize 0x11. */
+    /* Late poweron reads +0x2e8/+0x2c8, writes 1 at +0x54 and polls
+     * (+0x2c8 & 0x1f)==0x11. Timeout stores 0 at +0x54 (str wzr). */
     {0x17a802c8, 1, 0, 0x0, 0x0},
     {0x17a802e8, 1, 0, 0x0, 0x0},
-    /* Original late consumer: readl +0x3bc, OR 0x11, write; write 2 at
-     * +0x3a0; readl +0x3a8, AND 0xfffff000, write. No link. */
+    /* Late consumer: read/OR 0x11/write +0x3bc; write 2 to +0x3a0;
+     * read/AND 0xfffff000/write +0x3a8. */
     {0x17a803a0, 0, 1, 0x2, 0x0},
     {0x17a803a4, 1, 2, 0x0, 0x2},
     {0x17a803a8, 1, 1, 0x0, 0x0},
     {0x17a803bc, 1, 1, 0x11, 0x0},
     {0x17a803d4, 1, 1, 0x0, 0x0},
-    /* The original late ELBI consumer reads +0xc00, then writes 0/3 and
-     * two exact companion words. Latch them without bringing up a link. */
+    /* Late ELBI consumer reads +0xc00, writes 0/3 and two companion words. */
     {0x17a80c00, 1, 2, 0x0, 0x3},
     {0x17a80c04, 0, 1, 0x200000, 0x0},
     {0x17a80c08, 0, 1, 0xffffffff, 0x0},
-    /* Original timeout dump: readl +0xc88 down to +0xc0c (32 words).
-     * Return 0; this is not link or endpoint state. */
+    /* Timeout dump reads +0xc88 down to +0xc0c (32 words). */
     {0x17a80c0c, 1, 0, 0x0, 0x0},
     {0x17a80c10, 1, 0, 0x0, 0x0},
     {0x17a80c14, 1, 0, 0x0, 0x0},
@@ -151,8 +146,7 @@ typedef struct Auto9Pcie2ColdAperture {
     uint32_t base;
 } Auto9Pcie2ColdAperture;
 
-/* Original root-port setup words and the MSI target-address latches.
- * No downstream config window, MSI output, iATU, DMA or link. */
+/* Root-port setup words and MSI target-address latches. */
 static const struct {
     uint32_t address, mask;
     bool ro_unlock;
@@ -160,7 +154,7 @@ static const struct {
     {0x13000000, 0xffffffff, true}, /* Vendor/device: original writes both halfwords. */
     {0x13000044, 0x00000103, false}, /* Power-management control. */
     {0x1300007c, 0x000383ff, true}, /* Link capability fields programmed by original. */
-    {0x13000080, 0x00000020, false}, /* Retrain request, never asserts link status. */
+    {0x13000080, 0x00000020, false}, /* Retrain request. */
     {0x130000a0, 0x0000000f, false}, /* Target speed. */
     {0x13000820, 0xffffffff, false}, /* MSI address low/high only. */
     {0x13000824, 0xffffffff, false},
@@ -194,7 +188,7 @@ static MemTxResult auto9_pcie2_cold_access(Auto9Pcie2Elbi *s,
                                            uint32_t address,
                                            uint64_t *value, bool write)
 {
-    /* O(log n), never use an address as an array index. */
+    /* Binary search over sorted cold-register addresses. */
     unsigned lo = 0, hi = ARRAY_SIZE(auto9_pcie2_cold_words);
     while (lo < hi) {
         unsigned mid = lo + (hi - lo) / 2;
@@ -286,7 +280,7 @@ static MemTxResult auto9_pcie2_dbi_access(Auto9Pcie2ColdAperture *a, hwaddr off,
                 goto rejected;
             }
             uint32_t updated = (s->dbi[i] & ~mask) | ((*value << (offset * 8)) & mask);
-            /* Retrain is a command. A disconnected PHY cannot complete a link. */
+            /* Retrain is a command; retain the disconnected status. */
             s->dbi[i] = base == 0x13000080 ? 0 : updated;
             if (base == 0x130008bc) {
                 s->dbi_ro_write = s->dbi[i] & 1;
@@ -296,8 +290,7 @@ static MemTxResult auto9_pcie2_dbi_access(Auto9Pcie2ColdAperture *a, hwaddr off,
         goto accepted;
     }
     if (s->root.enabled && a->base == 0x13000000 && off < 0x700) {
-        /* Architected PCI configuration space: reserved fields read zero,
-         * writes have no side effects. It is not a vendor MMIO catch-all. */
+        /* Reserved PCI configuration fields read zero and ignore writes. */
         if (write) {
             s->dbi_writes++;
         } else {

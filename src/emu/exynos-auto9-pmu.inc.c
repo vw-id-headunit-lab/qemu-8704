@@ -1,13 +1,9 @@
 #include "chardev/char-fe.h"
 #include "chardev/char.h"
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Explicit virtual-cold-v1 PMU, bound to original ACPM13188/15B38/1582C.
- * Config/atomic addresses come from those instructions, not a RAM window.
- * Cold input/status values are virtual zero, NOT recovered physical reset.
- * Set/clear bit-index aliases match the Samsung/Tensor public PMU family;
- * the Auto9 connection is inferred from the original writes, not silicon QA.
- * Timers do real virtual-time work. No ready marker, OS branch or image patch.
- * Analog power sequencing, CPU release, and physical IRQ delivery are absent.
+ * Virtual-cold-v1 PMU configuration bound to ACPM13188/15B38/1582C.
+ * Input/status words reset to virtual zero. Atomic aliases select bit indices;
+ * timers advance on virtual time.
  */
 #define TYPE_EXYNOS_AUTO9_PMU "exynos-auto9.pmu"
 #include "qapi/visitor.h"
@@ -51,8 +47,7 @@ struct ExynosAuto9Pmu {
     uint32_t display_phy_reads, display_phy_writes, ufs_flag_reads, ufs_flag_writes;
     /* Optional board strap input. Its Auto9 electrical reset value is unknown. */
     uint32_t om_input_active, om_input_value, om_input_reads, om_input_cpu_reads;
-    /* Read-only first64 access records. Host debugger accesses are explicitly
-     * separated from TCG CPU accesses. No handshake value is synthesized. */
+    /* Read-only first64 access records; host debugger and TCG CPU accesses are separate. */
     struct { uint64_t pc; uint32_t value; int cpu; bool write; } ufs_access[64];
     bool pcie23_phy_control, ufs0_phy_isolation, usb0_phy_isolation, abox_dsp_off;
     uint32_t usb0_phy_reads, usb0_phy_writes;
@@ -73,13 +68,11 @@ struct ExynosAuto9Pmu {
     uint32_t pcie23_phy_reads, pcie23_phy_writes;
     uint32_t ufs0_phy_reads, ufs0_phy_writes;
     uint32_t ufs_access_count, ufs_access_dropped, ufs_cpu_reads, ufs_cpu_writes;
-    /* Explicit opaque input bank for three original debug-dump words only.
-     * Physical fields UNKNOWN. No ACK/status/rail/clock semantics inferred. */
+    /* Input bank for three original debug-dump words. */
     uint32_t debug_profile, debug_words[3], debug_reads[3];
-    /* Optional message transport, NOT a recovered HCU/power instruction set.
-     * Original193DC uses1520[8]/1524[10:11];160AC(9) uses1CA0[13]/1CA4[5:6].
-     * A declared virtual peer consumes the byte before asserting ACK. No ADC,
-     * rail, CPU-release or physical PMIC effect is inferred from the payload. */
+    /* Message transport: original193DC uses1520[8]/1524[10:11];
+     * 160AC(9) uses1CA0[13]/1CA4[5:6].
+     * The virtual peer consumes the byte before asserting ACK. */
     QEMUTimer *link_deadline;
     uint32_t link_profile, link_peer, link_selector, link_selected;
     uint32_t link_state, link_route, link_status[2], link_active_payload;
@@ -87,8 +80,6 @@ struct ExynosAuto9Pmu {
     uint32_t link_last_route, link_received[2], link_received_valid;
     uint32_t link_history[32], link_history_count;
     uint64_t link_last_delivery_ns;
-    /* Explicit shadow/latch hypothesis for original195E8/19628. These
-     * virtual output pins have NO inferred rail, CPU or physical IRQ route. */
     ExynosAuto9PmuSignal signals[2];
     qemu_irq signal_outputs[64];
     uint32_t signal_profile, signal_peer, status1204, core_status_mask;
@@ -138,7 +129,6 @@ static void exynos_auto9_pmu_signal_expire(void *opaque)
     unsigned i = t->index;
     if (s->signal_state[i] == 1) {
         if (s->signal_peer == 1) {
-            /* Actual latched outputs change only when the commit completes. */
             s->signal_latched[i] = s->signal_pending[i];
             for (unsigned bit = 0; bit < 32; bit++) {
                 qemu_set_irq(s->signal_outputs[i * 32 + bit],
@@ -150,7 +140,7 @@ static void exynos_auto9_pmu_signal_expire(void *opaque)
             s->signal_state[i] = 2;
         } else {
             s->signal_failed++;
-            s->signal_state[i] = 0; /* No consumer: NO acknowledgement. */
+            s->signal_state[i] = 0;
         }
     } else if (s->signal_state[i] == 3) {
         s->signal_ack[i] = 0;
@@ -174,13 +164,11 @@ static bool exynos_auto9_pmu_signal_request(ExynosAuto9Pmu *s, unsigned i,
         return true;
     } else if (s->signal_state[i] == 2) { s->signal_state[i] = 3; }
     else { return true; }
-    /* Explicit virtual64/26MHz tick latency, not observed physical timing. */
+    /* Virtual transport latency: 64 ticks at 26 MHz. */
     timer_mod(s->signals[i].deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 2462);
     return true;
 }
-/* Only byte pairs actually present at the original callers19D3C/19EEC.
- * Their physical meanings are UNKNOWN. This is an explicit endpoint allowlist,
- * not a claim to decode the command or execute silicon microcode. O(1). */
+/* Byte pairs present at original callers19D3C/19EEC form the endpoint allowlist. */
 static bool exynos_auto9_pmu_link_payload(uint32_t payload)
 {
     switch (payload) {
@@ -195,7 +183,6 @@ static void exynos_auto9_pmu_link_expire(void *opaque)
     unsigned route = s->link_route, ack = route ? 5 : 10, error = route ? 6 : 11;
     if (s->link_state == 1) {
         if (s->link_peer == 1) {
-            /* Commit an actual virtual packet to the selected peer mailbox. */
             s->link_received[route] = s->link_active_payload;
             s->link_received_valid |= 1U << route;
             s->link_last_payload = s->link_active_payload;
@@ -241,8 +228,6 @@ static bool exynos_auto9_pmu_link_request(ExynosAuto9Pmu *s, unsigned route,
         if (s->link_state == 2) { s->link_state = 3; }
         else { s->link_status[route] = 0; return true; }
     }
-    /* Explicit virtual transport latency:64 ticks at26MHz, not measured silicon.
-     * ACK and release only change at deadlines, never as a read side effect. */
     timer_mod(s->link_deadline, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 2462);
     return true;
 }
@@ -542,11 +527,9 @@ static MemTxResult exynos_auto9_pmu_read(void *opaque, hwaddr off,
     }
     if (off < 0x4000 && exynos_auto9_pmu_config(off)) { *value = s->words[off / 4]; return MEMTX_OK; }
     if (s->signal_profile == 1) {
-        /* Original11B5C/op0 saves this single-bit input; it is NOT an ACK.
-         * Explicit virtual input, with unknown physical reset/meaning. */
+        /* Original11B5C/op0 saves this single-bit input. */
         if (off == 0x1204) { *value = s->status1204; return MEMTX_OK; }
-        /* Exactly eight op0/mask1 literals at11C60..11E90. These external
-         * inputs are NOT connected to virtual CPU power or fabricated ACKs. */
+        /* Eight op0/mask1 literals at11C60..11E90. */
         if (off >= 0x1004 && off <= 0x1184 && (off - 0x1004) % 0x80 == 0) {
             *value = (s->core_status_mask >> ((off - 0x1004) / 0x80)) & 1;
             return MEMTX_OK;
@@ -557,12 +540,9 @@ static MemTxResult exynos_auto9_pmu_read(void *opaque, hwaddr off,
         }
         if (exynos_auto9_pmu_signal_config(off)) { *value = s->words[off / 4]; return MEMTX_OK; }
         if (off == 0x156c || off == 0x1570) { *value = s->signal_ack[(off - 0x156c) / 4]; return MEMTX_OK; }
-        /* Declared cold SYSTEM_OPTION input, not a silicon reset value.
-         * Original1576C uses bit3 to select its timeout policy. */
+        /* Original1576C uses SYSTEM_OPTION bit3 to select its timeout policy. */
         if (off == 0x3a0c) { *value = 0; return MEMTX_OK; }
     }
-    /* Selected cold external inputs: no warm reset or asserted input signal.
-     * They are read-only and never become successful power transitions. */
     if (off == 0x404 || off == 0x500) { *value = 0; return MEMTX_OK; }
     if (off == 0x1524) { *value = s->link_status[0]; return MEMTX_OK; }
     if (s->link_profile == 1) {
@@ -607,7 +587,6 @@ static MemTxResult exynos_auto9_pmu_write(void *opaque, hwaddr off,
     }
     if (s->pcie23_phy_control && off == AUTO9_PMU_PCIE23_PHY_CONTROL) {
         if (value & ~1ULL) { goto reject; }
-        /* Register latch only: neither PLL lock nor PCIe link is produced. */
         s->words[off / 4] = value;
         s->pcie23_phy_writes++;
         s->writes++;
@@ -632,7 +611,7 @@ static MemTxResult exynos_auto9_pmu_write(void *opaque, hwaddr off,
         goto reject;
     }
     if (s->usb0_phy_isolation && off == AUTO9_PMU_USB0_PHY_ISOLATION) {
-        /* Original UTMI regmap bit0: release isolation, not USB link ready. */
+        /* Original UTMI regmap bit0 releases isolation. */
         if (value & ~1ULL) { goto reject; }
         s->words[off / 4] = value;
         s->usb0_phy_writes++;
@@ -657,7 +636,6 @@ static MemTxResult exynos_auto9_pmu_write(void *opaque, hwaddr off,
     }
     if (s->ufs0_phy_isolation && off == AUTO9_PMU_UFS0_PHY_ISOLATION) {
         if (value & ~1ULL) { goto reject; }
-        /* Cold zero and writable bit0 only. No PMA, link, lock or IRQ result. */
         s->words[off / 4] = value;
         s->ufs0_phy_writes++;
         s->writes++;
@@ -710,8 +688,7 @@ reject:
                    (unsigned long long)off, (unsigned long long)value);
     return MEMTX_DECODE_ERROR;
 }
-/* An unconnected event line is low. Only a real virtual GPIO edge can latch
- * a pending bit; configuration writes never manufacture an interrupt. */
+/* An unconnected event line is low; a virtual GPIO edge latches a pending bit. */
 static void exynos_auto9_pmu_event(void *opaque, int line, int level)
 {
     ExynosAuto9Pmu *s = opaque;
@@ -863,10 +840,9 @@ static void exynos_auto9_pmu_debug_set(Object *obj, Visitor *v, const char *name
         }
     }
 }
-/* The same explicit external observation bank supplies two source-declared
- * CMU words that the original raw dump reads. No clock status is invented;
- * original setters poll600/610 bit16, NOT these604/614 bit28 fields.
- * Sparse shared input ownership avoids a second MMIO aperture/RAM overlay. */
+/* The external observation bank supplies the two source-declared CMU words.
+ * Original setters poll600/610 bit16, distinct from604/614 bit28.
+ * Shared input ownership avoids a second MMIO aperture/RAM overlay. */
 static bool exynos_auto9_pmu_debug_cmu(hwaddr base, hwaddr off, uint64_t *value)
 {
     if (base != 0x18a00000 || (off != 0x604 && off != 0x614)) { return false; }

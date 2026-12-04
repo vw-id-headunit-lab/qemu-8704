@@ -10,7 +10,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(Auto9MaliG3d1, AUTO9_MALI_G3D1)
 #define AUTO9_G3D1_RESET_DONE BIT(8)
 #define AUTO9_G3D1_CACHE_DONE BIT(17)
 #define AUTO9_G3D1_CACHE_NS 1000
-#define AUTO9_G3D00_CYCLE_PERIOD_NS 10 /* Virtual 100 MHz, not a silicon rate. */
+#define AUTO9_G3D00_CYCLE_PERIOD_NS 10 /* Virtual 100 MHz clock. */
 #define AUTO9_G3D1_JM_SLOTS 3
 #define AUTO9_G3D00_AS0_BASE 0x2400
 #define AUTO9_G3D00_AS_STRIDE 0x40
@@ -91,8 +91,7 @@ typedef struct Auto9Vm3AfbcProducer {
     bool tiler;
 } Auto9Vm3AfbcProducer;
 
-/* Bounded internal texture storage for pinned stock atlas jobs. It is not
- * an AFBC bitstream or a guest scanout buffer. */
+/* Bounded internal texture storage for pinned stock atlas jobs. */
 typedef struct Auto9Vm3AtlasImage {
     uint64_t ttbr, va, preload_va, generation;
     unsigned pages;
@@ -120,7 +119,7 @@ struct Auto9MaliG3d1 {
     uint64_t as0_active_ttbr, as0_active_memattr, as0_active_transcfg;
     uint64_t as0_lock_region;
     uint32_t control_jobs, job_starts, job_completions, job_failures;
-    /* Descriptor attempts, not JS submissions or distinct guest indexes. */
+    /* Descriptor-attempt count. */
     uint64_t vm3_desc_attempts, vm3_desc_completed, vm3_desc_failed;
     uint32_t vm3_control, vm3_control_accesses, vm3_control_denied;
     uint32_t vm3_foreign_job_irq_clear, vm3_foreign_mmu_irq_clear;
@@ -247,7 +246,6 @@ static bool auto9_mali_g3d1_config_access(Auto9MaliG3d1 *s, hwaddr off,
         }
         latch = &s->coherency;
     } else if (off >= 0xf00 && off <= 0xf0c && !(off & 3)) {
-        /* Preserve implementation-defined bits; no execution side effects. */
         latch = &s->config[(off - 0xf00) / 4];
     } else {
         return false;
@@ -622,9 +620,8 @@ static void auto9_g3d00_tiler_bytes(Auto9MaliG3d1 *s, const char *object,
     }
 }
 
-/* Capture the first two real v7 Tiler jobs and their immediate inputs after
- * the preceding vertex writebacks. Every read uses VM2's checked AS0 walker.
- * No tiler heap, polygon list, or render target is modified by this path. */
+/* Capture the first two v7 Tiler jobs and immediate inputs after vertex
+ * writebacks, using the checked AS0 walker. */
 static void auto9_g3d00_tiler_sample(Auto9MaliG3d1 *s, uint64_t head)
 {
     uint8_t job[256], ctx[192], renderer[64], attr[8], buffer[16];
@@ -838,7 +835,6 @@ static void auto9_g3d00_vertex_arrays(Auto9MaliG3d1 *s, uint64_t table,
                                  i, buffer, sizeof(buffer));
         va = ldq_le_p(buffer) & UINT64_C(0x00ffffffffffffc0);
         size = MIN(ldl_le_p(buffer + 12), sizeof(values));
-        /* Preview only the beginning of each real input, not destination RAM. */
         if (!output && (buffer[0] & 63) == 1 && va &&
             auto9_g3d00_dma_read(s, va, values, size)) {
             auto9_g3d00_vertex_bytes(s->vertex_samples, "attribute-input", i,
@@ -847,11 +843,7 @@ static void auto9_g3d00_vertex_arrays(Auto9MaliG3d1 *s, uint64_t table,
     }
 }
 
-/*
- * Genxml v7: vertex job has a Draw at +64, its renderer state pointer at
- * Draw+56, and shader VA at renderer+0. Capture only a bounded code prefix
- * for the missing renderer, never mark this descriptor as executed.
- */
+/* Genxml v7 vertex Draw: job+64; renderer state: Draw+56; shader VA: renderer+0. */
 static void auto9_g3d00_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
                                      unsigned slot)
 {
@@ -918,14 +910,12 @@ static void auto9_g3d00_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
     }
 }
 
-/* Gen7 format-0 clause header and tag termination. Stop at the first END
- * clause, not at a guessed byte size. This is framing, not ISA validation;
- * the decoder still needs to check branch targets and instruction semantics. */
+/* Gen7 format-0 clause framing terminates at the first END clause. */
 static unsigned auto9_g3d1_bifrost_extent(const uint8_t *code, unsigned capacity,
                                          unsigned *stop, unsigned *reason)
 {
     bool start = true, shader_end = false;
-    *reason = 6; /* Budget without a proven END clause. */
+    *reason = 6; /* No END clause within the input budget. */
     for (unsigned off = 0; off + 16 <= capacity; off += 16) {
         *stop = off;
         const uint8_t *word = code + off;
@@ -966,8 +956,6 @@ static unsigned auto9_g3d1_bifrost_extent(const uint8_t *code, unsigned capacity
     return 0;
 }
 
-/* Read descriptor metadata and framed code from VM3's DMA view. Never log
- * vertex values, uniform words, texture data or guest addresses. */
 static void auto9_g3d1_vm3_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
                                         unsigned slot)
 {
@@ -1029,8 +1017,6 @@ static void auto9_g3d1_vm3_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
                                      code + off, MIN(extent - off, 128));
         }
     } else if (!strcmp(digest, "62a6124a87f441f2b2db955321aa278f89e576a6d1ba290052526c77a6c63486")) {
-        /* This exact prefix was independently observed in two OEM VM3
-         * sessions. Do not spill any unframed adjacent GPU memory. */
         auto9_g3d00_sample_bytes("vm3-vertex", sample, "pinned-prefix", 0, code, PREFIX);
     }
     qemu_log_mask(LOG_GUEST_ERROR,
@@ -1041,8 +1027,7 @@ static void auto9_g3d1_vm3_vertex_sample(Auto9MaliG3d1 *s, uint64_t head,
     qemu_log_mask(LOG_GUEST_ERROR,
         "Auto9 G3D1 VM3 vertex boundary: sample=%u stop=%u reason=%u\n",
         sample, stop, reason);
-    /* The observed ABI uses two input attributes and two varyings. Report
-     * their descriptors and storage lengths, but not buffer pointers. */
+    /* ABI requires two input attributes and two varyings. */
     if (lduw_le_p(renderer + 12) == 2 && lduw_le_p(renderer + 14) == 2) {
         const unsigned offsets[] = { 72, 88, 64, 80 };
         for (unsigned i = 0; i < G_N_ELEMENTS(offsets); i++) {
@@ -1238,8 +1223,6 @@ static uint32_t auto9_g3d00_tile_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Retain only a bounded, in-process history. No physical or virtual
- * addresses, shader inputs, or raw position/color words enter the trace. */
 static void auto9_vm3_vertex3_origin(Auto9MaliG3d1 *s, const uint64_t pa[4][2],
                                        const uint8_t pos[4][16], const uint8_t vary[4][16])
 {
@@ -1312,8 +1295,7 @@ static void auto9_vm3_color_origin(Auto9MaliG3d1 *s, uint64_t pos, uint64_t vary
         mapped[0], mapped[1], positive, negative, zero, invalid, zero_xyz);
 }
 
-/* VM3's original nonindexed four-vertex fan consumes the real stock
- * viewport outputs. Only the geometry is executed here, not its RSD or texture. */
+/* VM3 nonindexed four-vertex fan consumes viewport outputs. */
 typedef struct Auto9Vm3ClipVertex {
     double xyzw[4], rgba[4], uv[2], uv2[2];
 } Auto9Vm3ClipVertex;
@@ -1638,8 +1620,7 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
             (ldl_le_p(rsd + 72) & 3) != 1 || ldl_le_p(rsd + 76) != 0x10ed000) {
             return G3D00_JOB_CONFIG_FAULT;
         }
-        /* This fragment reads only push uniforms. The tiler consumes no
-         * varying data, and must not require or fabricate a varying table. */
+        /* This fragment reads only push uniforms. */
         memset(attr, 0, sizeof(attr));
         memset(buffer, 0, sizeof(buffer));
     }
@@ -1973,9 +1954,7 @@ static uint32_t auto9_g3d1_vm3_fan_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* The two real slot-1 jobs supplied the same non-instanced, linear ABI.
- * Decode addresses from the guest descriptors; never reuse captured VAs or
- * vertex values. Commit both varyings before the caller completes the job. */
+/* Decode input addresses and commit both varyings before completing the job. */
 static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
                                         unsigned slot, uint64_t status_pa,
                                         unsigned *stage)
@@ -1996,7 +1975,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
     uint32_t count, stride;
     float u[8];
 
-    *stage = 1; /* Slot, then descriptor and invocation. */
+    *stage = 1;
     if (slot != 1) {
         return G3D00_JOB_CONFIG_FAULT;
     }
@@ -2012,7 +1991,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
         return G3D00_JOB_CONFIG_FAULT;
     }
     count++;
-    *stage = 3; /* Pointer layout and renderer state. */
+    *stage = 3;
     uint64_t state = ldq_le_p(draw + 56), fau = ldq_le_p(draw + 48);
     uint64_t attributes = ldq_le_p(draw + 72), varyings = ldq_le_p(draw + 88);
     uint64_t ab = ldq_le_p(draw + 64), vb = ldq_le_p(draw + 80);
@@ -2029,7 +2008,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
         ldl_le_p(renderer + 48) != 0x26000) {
         return G3D00_JOB_CONFIG_FAULT;
     }
-    *stage = 4; /* Program mapping and identity. */
+    *stage = 4;
     if (!auto9_g3d00_dma_read(s, shader_va, shader, sizeof(shader))) {
         return G3D00_JOB_READ_FAULT;
     }
@@ -2039,7 +2018,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
     if (!match) {
         return G3D00_JOB_CONFIG_FAULT;
     }
-    *stage = 5; /* Attribute/varying ABI and source shape. */
+    *stage = 5;
     if (!auto9_g3d00_dma_read(s, attributes, attr, sizeof(attr)) ||
         !auto9_g3d00_dma_read(s, varyings, vary, sizeof(vary)) ||
         !auto9_g3d00_dma_read(s, ab, source, sizeof(source)) ||
@@ -2064,7 +2043,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
         return G3D00_JOB_CONFIG_FAULT;
     }
     input &= ~UINT64_C(63);
-    *stage = 6; /* Output mapping and alias checks. */
+    *stage = 6;
     if (!input) {
         return G3D00_JOB_WRITE_FAULT;
     }
@@ -2112,7 +2091,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
             off += n;
         }
     }
-    *stage = 7; /* Vertex reads and numeric execution. */
+    *stage = 7;
     for (unsigned i = 0; i < 8; i++) {
         uint32_t word = ldl_le_p(uniforms + 4 * i);
         memcpy(&u[i], &word, sizeof(word));
@@ -2139,7 +2118,7 @@ static uint32_t auto9_g3d00_viewport_job(Auto9MaliG3d1 *s, uint64_t head,
             stl_le_p(position + i * 16 + j * 4, word);
         }
     }
-    *stage = 8; /* Actual DMA store. */
+    *stage = 8;
     for (unsigned i = first_store; i < span_count; i++) {
         if (address_space_write(&address_space_memory, spans[i].pa, MEMTXATTRS_UNSPECIFIED,
                                 data[spans[i].stream] + spans[i].offset, spans[i].bytes) != MEMTX_OK) {
@@ -2498,9 +2477,8 @@ static bool auto9_vm3_clear_plan(Auto9MaliG3d1 *s, uint64_t base, unsigned rows,
     return true;
 }
 
-/* Hash logical rows of the preflighted DMA plan; never expose addresses.
- * Merge contiguous chunks within each row so GPU and DRM page sizes need
- * not agree. Width and height are part of the byte-level format. */
+/* Hash logical rows of the DMA plan, merging contiguous chunks per row.
+ * Width and height are part of the byte format. */
 static void auto9_vm3_center_footprint(const Auto9Vm3ClearSpan *spans, unsigned count,
                                      char digest[65])
 {
@@ -2605,11 +2583,8 @@ static char *auto9_vm3_center_history(Object *obj, Error **errp)
     return g_string_free(result, false);
 }
 
-/* Stock full-frame zero-color jobs: the existing 4x resolve and a
- * 1560x700 single-sample clear. Zero is identical under either swizzle
- * and no nonzero dithered color or Z/S operation is implemented here.
- * This virtual engine never uses TE to skip stores. Invalidate CRC
- * entries; do not invent silicon CRC values. */
+/* Full-frame zero-color jobs: 4x resolve and a 1560x700 single-sample clear.
+ * Zero is invariant under either swizzle; invalidate CRC entries after stores. */
 static uint32_t auto9_g3d1_vm3_zero_resolve(Auto9MaliG3d1 *s, uint64_t head,
                                             uint64_t status_pa, const uint8_t job[64],
                                             const uint8_t fb[128], const uint8_t ext[64],
@@ -2827,14 +2802,12 @@ static const uint32_t *auto9_vm3_atlas_lookup(Auto9MaliG3d1 *s, unsigned height,
         if (!img) {
             continue;
         }
-        /* The backing check rejects a different head page before reading it. */
         if (auto9_vm3_atlas_backing(s, img, base, false, out, count, &miss)) {
             qemu_log_mask(LOG_GUEST_ERROR,
                 "Auto9 VM3 private atlas hit: height=%u slot=%u generation=%" PRIu64 "\n",
                 height, i, img->generation);
             return img->rgba;
         }
-        /* Report the candidate that passed the most identity checks. */
         if (!failed || (miss >> 4) > (deepest >> 4) ||
             ((miss >> 4) == (deepest >> 4) && (miss & 15) > (deepest & 15))) {
             failed = img;
@@ -3664,8 +3637,7 @@ static uint32_t auto9_vm3_interleaved_texture(Auto9MaliG3d1 *s,
         if (!copy) {
             return G3D00_JOB_CONFIG_FAULT;
         }
-        /* O(W*H) checked copy of the active texels. No padding, AFBC
-         * header interpretation, or destination-overlapping input. */
+        /* O(W*H) checked copy of active texels. */
         for (unsigned y = 0; y < H; y++) {
             uint64_t off = (uint64_t)y * step;
             if (!auto9_vm3_stock_read(s, row < 0 ? base - off : base + off,
@@ -3758,8 +3730,7 @@ static const uint8_t *auto9_vm3_stock_texel(const Auto9Vm3StockTexture *tex,
     return tex->data + (size_t)(y >> 4) * tex->row_stride + (x >> 4) * 1024 + offset * 4;
 }
 
-/* Classify only active texels: unused edges of padded tiles can contain
- * nonzero bytes unrelated to the producer. No texture bytes are logged. */
+/* Classify active texels; unused padded edges can contain unrelated nonzero bytes. */
 static void auto9_vm3_stock_texture_profile(const Auto9Vm3StockTexture *tex,
                                            uint64_t *rgb, uint64_t *alpha)
 {
@@ -4110,10 +4081,8 @@ static bool auto9_vm3_afbc_commit(const Auto9Vm3ClearSpan *spans, unsigned count
     return true;
 }
 
-/* The known RT clears clean pixels in dirty tiles and has no pre-frame
- * shader. The optional exact Z/S profile stores the uniform Z/S clear;
- * its pinned draw state does not test or modify individual Z/S samples.
- * Blend reads per-sample tile color. TE, precision and dither are approximate. */
+/* The RT clears clean pixels in dirty tiles. The optional Z/S profile
+ * stores uniform Z/S clear; blend reads per-sample tile color. */
 static void auto9_vm3_textured_state_fault(Auto9MaliG3d1 *s,
         const Auto9G3d00TileBatch *batch, const Auto9Vm3ClearSpan *out,
         unsigned count, unsigned ordinal, unsigned stage, unsigned status,
@@ -4133,11 +4102,9 @@ static void auto9_vm3_textured_state_fault(Auto9MaliG3d1 *s,
         (unsigned)batch->radial_fan, (unsigned)batch->dual_uv, (unsigned)batch->interleaved_fan,
         (unsigned)!!batch->textures, (unsigned)!!batch->samplers,
         (unsigned)!!batch->push_uniforms);
-    /* Read only the failing batch's descriptors, not texture data or FAU.
-     * Use the resolver's mapping and destination exclusion even on fault. */
     if (batch->textures && !(batch->textures & 31) &&
         auto9_vm3_stock_read(s, batch->textures, texture, sizeof(texture), out, count)) {
-        memset(texture + 16, 0, 8); /* Surface pointer is not needed. */
+        memset(texture + 16, 0, 8);
         auto9_g3d00_sample_bytes("vm3-center-texture-fault", n, "texture", 0, texture, sizeof(texture));
     }
     if (batch->samplers && !(batch->samplers & 31) &&
@@ -4572,9 +4539,7 @@ static uint32_t auto9_g3d1_vm3_textured_resolve(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Capture the exact Z-write descriptor family. Check the same private
- * translation as an actual color job, but
- * record only a destination footprint; no pixel, address, or DMA write. */
+/* Record the exact Z-write descriptor family as a destination footprint. */
 static void auto9_vm3_center_depth_observe(Auto9MaliG3d1 *s, const uint8_t job[64],
                                          const uint8_t fb[128], const uint8_t ext[64],
                                          const uint8_t rt[64], unsigned attempt)
@@ -4620,8 +4585,6 @@ static void auto9_vm3_center_depth_observe(Auto9MaliG3d1 *s, const uint8_t job[6
     }
 }
 
-/* Collect only bounded scalar state from a rejected no-tiler job. Never
- * publish a guest address, source pixels or change the completion status. */
 static void auto9_vm3_empty_fragment_fault(Auto9MaliG3d1 *s, const uint8_t job[64],
                                            const uint8_t fb[128], const uint8_t ext[64],
                                            const uint8_t rt[64], unsigned stage, uint32_t result)
@@ -4889,8 +4852,8 @@ static bool auto9_vm3_pf_header_map(Auto9MaliG3d1 *s, uint64_t base, bool write,
     return true;
 }
 
-/* Record programmed AFBC color header mappings, not write completion.
- * Match the whole 128/256 KiB header footprint across address spaces. */
+/* Match programmed AFBC color header mappings across address spaces,
+ * using the whole 128/256 KiB footprint. */
 static void auto9_vm3_pf_producer(Auto9MaliG3d1 *s, const uint8_t fb[128],
                                   const uint8_t rt[64], bool tiler, unsigned target)
 {
@@ -6150,15 +6113,12 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
                 (unsigned)(has_crc_ext && ldq_le_p(ext)), has_crc_ext ? ldl_le_p(ext + 8) : 0,
                 has_crc_ext ? (ldl_le_p(ext + 12) >> 11) & 15 : 0);
         }
-        /* A nonempty tiler context needs real upstream geometry execution. */
         if (*tiler) {
             unsigned matched = 0, indexed = 0;
             bool supported_indexed = wh == 0x02bb0617;
             for (unsigned i = 0; i < s->tile_batch_count; i++) {
                 const Auto9G3d00TileBatch *b = &s->tile_batch[i];
                 if (b->store_point && b->ttbr == s->as0_active_ttbr && b->context == *tiler) {
-                    /* Resolve in draw order only after the genuine STORE
-                     * operands and the framebuffer contract are known. */
                     *renderer = b->renderer;
                     *stage = FRAG_SHADER;
                     if (++s->vm3_point_fragment_jobs <= 12) {
@@ -6194,8 +6154,6 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
             if (matched && wh == VM3_PF_WH && (uint32_t)ldl_le_p(rt + 4) == 0x86888d99U) {
                 result = auto9_vm3_atlas_always_resolve(s, head, status_pa, job, fb, ext, rt, stage);
             } else if (indexed && !supported_indexed) {
-                /* An IDVS batch does not imply the downstream fragment
-                 * program is implemented. Never resolve it as a stock fan. */
                 *stage = FRAG_SHADER;
                 qemu_log_mask(LOG_GUEST_ERROR,
                     "Auto9 VM3 indexed fragment pending: dimensions=%ux%u batches=%u\n",
@@ -6295,7 +6253,6 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
     if (!spans || !image) {
         return G3D00_JOB_CONFIG_FAULT;
     }
-    /* Preflight every owning VM page before making any write. */
     *stage = FRAG_TRANSLATE;
     if (crc_read && !auto9_g3d00_crc_span(s, ext, width, height)) {
         return G3D00_JOB_WRITE_FAULT;
@@ -6373,8 +6330,7 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
             return G3D00_JOB_CONFIG_FAULT;
         }
     }
-    /* No transaction elimination on this virtual device. Even when the OEM
-     * requests CRC comparison, write every tile and do not invent CRC data. */
+    /* Write every tile and invalidate CRC entries. */
     *stage = FRAG_WRITE;
     offset = 0;
     for (unsigned i = 0; i < pages; i++) {
@@ -6390,9 +6346,8 @@ static uint32_t auto9_g3d00_fragment_job(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Identify only exactly bounded linear color RT0 mappings. Do not issue
- * stores or broaden the supported descriptor set. Read translation is
- * intentional: a failed write might still have an identifiable mapping. */
+/* Identify bounded linear color RT0 mappings using read translation.
+ * Readable mappings remain identifiable after a failed write. */
 static bool auto9_vm3_center_rt_mapping(Auto9MaliG3d1 *s, const uint8_t fb[128],
                                        const uint8_t rt[64], char footprint[65],
                                        uint32_t shape[4])
@@ -6806,8 +6761,6 @@ static bool auto9_vm3_compute_sum(const uint8_t *pair, uint32_t *result)
     return true;
 }
 
-/* Use the same ordinal as the existing rejected-job reader. This reports
- * exactly one failure site and never logs addresses or shader operands. */
 static uint32_t auto9_vm3_compute_write_fault(Auto9MaliG3d1 *s,
                                               const char *stage, unsigned store,
                                               unsigned detail)
@@ -6820,8 +6773,7 @@ static uint32_t auto9_vm3_compute_write_fault(Auto9MaliG3d1 *s,
     return G3D00_JOB_WRITE_FAULT;
 }
 
-/* Two native single-invocation Compute programs, not a generic dispatcher.
- * Their only writes are the exact six STOREs decoded from the pinned ISA. */
+/* Two pinned Compute programs execute the six decoded STOREs. */
 static uint32_t auto9_vm3_compute_job(Auto9MaliG3d1 *s, uint64_t head,
                                       uint64_t status_pa)
 {
@@ -6973,9 +6925,6 @@ static void auto9_g3d1_vm3_geometry_observe(Auto9MaliG3d1 *s, uint64_t head,
                                             unsigned type, unsigned slot,
                                             unsigned sample, bool stopped);
 
-/* First rejection at each real viewport check, independent of the startup
- * success sample budget. Read only descriptor metadata and framed code;
- * never read the vertex contents, push values or output buffers here. */
 static void auto9_qnx_vertex_fault(Auto9MaliG3d1 *s, uint64_t head,
                                   unsigned slot, unsigned stage, uint32_t status)
 {
@@ -7033,7 +6982,6 @@ static void auto9_qnx_vertex_fault(Auto9MaliG3d1 *s, uint64_t head,
     }
 }
 
-/* Run one supported descriptor. Commit status after its real operation. */
 static uint32_t auto9_g3d00_control_descriptor(Auto9MaliG3d1 *s, uint64_t head,
                                               unsigned slot, unsigned type)
 {
@@ -7216,9 +7164,6 @@ static uint32_t auto9_g3d00_control_descriptor(Auto9MaliG3d1 *s, uint64_t head,
                                                    200 + s->vm3_interleaved_fans, false);
                 }
             }
-            /* The old index-14 stop has a valid zero-offset fan but an
-             * independent blend program. Capture it even if geometry now
-             * succeeds; fragment execution still needs its own checks. */
             if (batch->interleaved_fan && s->vm3_interleaved_fans <= 16 &&
                 qemu_loglevel_mask(LOG_GUEST_ERROR)) {
                 uint8_t descriptor[24];
@@ -7276,8 +7221,7 @@ static uint32_t auto9_g3d00_control_descriptor(Auto9MaliG3d1 *s, uint64_t head,
     return G3D00_JOB_DONE;
 }
 
-/* Verify the pinned driver's point program's six DMA destinations without
- * accessing their contents or reporting the underlying guest addresses. */
+/* Validate the pinned point program's six DMA destination mappings. */
 static void auto9_vm3_point_store_map(Auto9MaliG3d1 *s, uint64_t head,
                                     const uint8_t job[48], const uint8_t draw[104],
                                     const uint8_t renderer[80], const uint8_t *code,
@@ -7409,8 +7353,6 @@ static void auto9_vm3_blend_probe(Auto9MaliG3d1 *s, const uint8_t renderer[80], 
     }
 }
 
-/* Distinguish the first downstream draw without capturing guest textures,
- * uniforms, pixels or any of their addresses. Geometry is not executed. */
 static void auto9_g3d1_vm3_geometry_observe(Auto9MaliG3d1 *s, uint64_t head,
                                              unsigned type, unsigned slot,
                                              unsigned sample, bool stopped)
@@ -7630,7 +7572,6 @@ static void auto9_vm3_tiler_stop_sample(Auto9MaliG3d1 *s, uint64_t head,
     auto9_g3d1_vm3_geometry_observe(s, head, 7, slot, sample, true);
 }
 
-/* Read only layout metadata for the pinned original vertex programs. */
 static void auto9_vm3_vertex_layout(Auto9MaliG3d1 *s, const uint8_t draw[96],
                                     unsigned fault, unsigned profile)
 {
@@ -7735,8 +7676,6 @@ static void auto9_vm3_vertex4_program(Auto9MaliG3d1 *s, uint64_t program,
     }
 }
 
-/* Read only the type-4 descriptor that actually reached a stop. A snapshot
- * of binding metadata and delimited instructions is not execution. */
 static void auto9_vm3_failed_compute(Auto9MaliG3d1 *s, uint64_t head, unsigned fault)
 {
     uint8_t payload[160], rsd[64], code[4096];
@@ -7820,8 +7759,6 @@ static void auto9_vm3_failed_compute(Auto9MaliG3d1 *s, uint64_t head, unsigned f
     }
 }
 
-/* Independently sample rejected vertex work, not only the first 24
- * submissions (which were typically successful Weston shaders). */
 static void auto9_vm3_failed_vertex(Auto9MaliG3d1 *s, uint64_t head,
                                     unsigned draw_offset, unsigned fault)
 {
@@ -7956,8 +7893,6 @@ static void auto9_vm3_indexed_inputs(Auto9MaliG3d1 *s, const uint8_t primitive[3
     }
 }
 
-/* Observe bounded, readable headers after a real failure. Never call the
- * descriptor executor or mark a skipped job complete. */
 static void auto9_vm3_chain_fault(Auto9MaliG3d1 *s, uint64_t head,
                                   const uint8_t header[32], const uint64_t *prefix,
                                   unsigned count, unsigned slot, const char *why,
@@ -8270,7 +8205,7 @@ static bool auto9_g3d00_job_access(Auto9MaliG3d1 *s, hwaddr off,
         }
         *value = (uint32_t)(job->head >> ((off & 4) ? 32 : 0));
         return true;
-    case 0x08: case 0x0c: /* No hardware replay tail for the synchronous path. */
+    case 0x08: case 0x0c:
         if (write) {
             return false;
         }
@@ -8369,7 +8304,6 @@ static void auto9_mali_g3d1_reset_complete(void *opaque)
 static void auto9_mali_g3d1_cache_complete(void *opaque)
 {
     Auto9MaliG3d1 *s = opaque;
-    /* This model has no cached copies; control-job DMA writes RAM directly. */
     if (s->control_jobs) {
         auto9_g3d00_flush_ordering(s);
     }
@@ -8498,7 +8432,7 @@ static MemTxResult auto9_mali_g3d1_read(void *opaque, hwaddr off, uint64_t *valu
             return MEMTX_OK;
         }
         s->vm3_control_denied++;
-        *value = 0; /* No VM3 state is exported to another requester. */
+        *value = 0;
         return MEMTX_OK;
     }
     if (control_caller && (auto9_g3d00_as0_access(s, off, value, false) ||
@@ -8515,7 +8449,7 @@ static MemTxResult auto9_mali_g3d1_read(void *opaque, hwaddr off, uint64_t *valu
         return MEMTX_OK;
     }
     if (s->reset_irq && off == 0x34) {
-        *value = 0; /* No running shader or performance counter. */
+        *value = 0;
         return MEMTX_OK;
     }
     if (s->config_enabled && auto9_mali_g3d1_config_access(s, off, value, false)) {
@@ -8525,9 +8459,7 @@ static MemTxResult auto9_mali_g3d1_read(void *opaque, hwaddr off, uint64_t *valu
         return MEMTX_OK;
     }
     if (s->jm_topology) {
-        /* A virtual three-slot register topology for the OEM scheduler.
-         * The third selector is used by original kbase; it does not
-         * establish a third independently executing silicon pipeline. */
+        /* Three-slot register topology for the OEM scheduler. */
         static const uint32_t features[] = { BIT(9), 0x9c, 0x18 };
         if (off == 0x1c) {
             *value = BIT(AUTO9_G3D1_JM_SLOTS) - 1;
@@ -8535,7 +8467,7 @@ static MemTxResult auto9_mali_g3d1_read(void *opaque, hwaddr off, uint64_t *valu
             *value = features[(off - 0xc0) / 4];
         } else if (off == 0x1010 || (off >= 0x1800 && off < 0x1980 &&
                    ((off & 0x7f) == 0x24 || (off & 0x7f) == 0x60))) {
-            *value = 0; /* No active job or queued command. */
+            *value = 0;
         } else {
             goto other_features;
         }
@@ -8544,11 +8476,8 @@ static MemTxResult auto9_mali_g3d1_read(void *opaque, hwaddr off, uint64_t *valu
     }
 other_features:
     if (s->discovery) {
-        /*
-         * Read-only GPU feature aperture (original kbase_gpuprops).
-         * No shader, tiler, L2 or coherency engine advertised.
-         * 48-bit VA/40-bit PA describe the virtual address interface only.
-         */
+        /* Read-only GPU feature aperture (original kbase_gpuprops),
+ * exposing the model's 48-bit VA/40-bit PA interface. */
         switch (off) {
         case 0x14:
             *value = 0x2830;
@@ -8630,7 +8559,6 @@ static MemTxResult auto9_mali_g3d1_write(void *opaque, hwaddr off, uint64_t valu
             s->cycle_running = 0;
             s->cycle_stops++;
         }
-        /* Counter operations have no effect on job or IRQ state. */
         return MEMTX_OK;
     }
     if (s->reset_irq) {

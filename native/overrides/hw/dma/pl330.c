@@ -240,7 +240,7 @@ struct PL330State {
 #define PERIPH_SEC_STATE 4
     /* cfg 0 bits and pieces */
     uint32_t num_chnls;
-    bool auto9_sideband; /* Opt-in internal transfer class/channel, not silicon AxID. */
+    bool auto9_sideband; /* Internal transfer class/channel metadata. */
     uint32_t auto9_idle_periph_mask; /* Busy inputs before any hardware request. */
     uint32_t auto9_periph_fence_mask; /* GPIO handshakes with one request credit. */
     uint8_t num_periph_req;

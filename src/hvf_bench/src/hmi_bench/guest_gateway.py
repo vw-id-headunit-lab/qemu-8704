@@ -52,7 +52,7 @@ def netdev_arguments(api_port, sdk_port=None):
 async def multiplex(reader, writer, backend_port):
     """Fixed-target bridge. Frames: type:u8, channel:u32be, length:u32be, data.
 
-    1=open, 2=data, 3=write EOF, 4=close. No frame carries a destination.
+    1=open, 2=data, 3=write EOF, 4=close.
     """
     channels, tasks = {}, set()
     lock = asyncio.Lock()

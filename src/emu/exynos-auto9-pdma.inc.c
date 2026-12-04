@@ -1,12 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Real upstream PL330 connected through the modeled VGEN and S2MPU.
- * The native board programs all sixteen PDMA AxID entries to VM3. The upstream
- * PL330 lacks Samsung's per-channel AxID sideband; accept uniform VID state
- * only, rejecting mixed contexts instead of silently selecting the wrong VM.
- * Factory DT gives instruction and per-channel AR/AW wrapper addresses.
- * Prefix composition is a declared behavior-level model, not a silicon spec.
- * Private requester_id metadata distinguishes actual fetch/read/write paths;
- * no permissions or completion are invented. Prefixes sampled per transaction.
+ * Upstream PL330 through VGEN/S2MPU. Native PDMA AxID entries use VM3;
+ * the adapter accepts uniform VID state. Factory DT supplies instruction
+ * and channel AR/AW wrapper addresses. Requester_id selects fetch/read/write
+ * prefixes, sampled per transaction.
  */
 #define TYPE_EXYNOS_AUTO9_PDMA "exynos-auto9.pdma"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Pdma, EXYNOS_AUTO9_PDMA)
@@ -191,10 +187,8 @@ static void exynos_auto9_pdma_create(VirtMachineState *vms, hwaddr base,
     /* OEM SPI6 RX/TX are requests 12/13. Its virtual ready line accounts
      * for the current FIFO, not another uncommitted PL330 burst. */
     qdev_prop_set_uint32(engine, "x-auto9-peripheral-fence-mask", (1u << 12) | (1u << 13));
-    /* OEM IVI DTS ties EQoS "mcgr" to PDMA0 request 22. The EQoS
-     * control-plane model has no PPS request producer yet. Absence of a
-     * request means busy to the PL330 GPIO convention, not always-ready.
-     * Leave other request lines and all memory DMA behavior unchanged. */
+    /* IVI DTS connects EQoS mcgr to PDMA0 request 22. Until a producer
+     * is connected, use PL330 GPIO BUSY for this request. */
     if (vms->exynos_eqos_mac) {
         qdev_prop_set_uint32(engine, "x-auto9-idle-peripheral-mask", 1u << 22);
     }

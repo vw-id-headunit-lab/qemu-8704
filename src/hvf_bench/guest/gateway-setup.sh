@@ -1,5 +1,3 @@
-# Opt-in RAM-only Go HTTP gateways. The QEMU link has restrict=on and only
-# explicit guestfwd endpoints; no general Internet forwarding or hostfwd ports.
 GUEST_GATEWAY_READY=false
 echo 'GUEST_GATEWAY_SETUP_BEGIN'
 $BB cp /http-gateway-go /mnt/agl/tmp/http-gateway-go || return 1
@@ -15,7 +13,6 @@ done
 if [ -z "$GATEWAY_LINK" ]; then echo 'GUEST_GATEWAY_NO_VIRTIO_LINK'; return 1; fi
 $BB ip link set "$GATEWAY_LINK" up || return 1
 $BB ip addr add 10.0.2.15/24 dev "$GATEWAY_LINK" || return 1
-# This /24 connected route is sufficient. Deliberately no default route or DNS.
 echo "GUEST_GATEWAY_LOCAL_LINK=$GATEWAY_LINK endpoint=10.0.2.100 restrict=on"
 $BB chroot /mnt/agl /tmp/bench-tcp-relay --target 10.0.2.100:30001 \
     --listen 127.0.0.1:30001 --listen 10.0.2.15:30001 --listen '[::1]:30001' \

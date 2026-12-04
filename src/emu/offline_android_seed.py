@@ -13,6 +13,8 @@ KERNEL_SHA = '471ce1178f76ae9b4dfba3f87110bfef4f31e432574dafda7f89330f87ca3a29'
 
 def _native_command_proof(source):
     capture = source / 'exynos-uart.bin'
+    if not capture.is_file() or not (source / 'native-console-commands.jsonl').is_file():
+        return False
     with (source / 'native-console-commands.jsonl').open() as records:
         for line in records:
             item = json.loads(line)
@@ -69,6 +71,9 @@ def select(policy, environ=None):
 
     if not (source / 'result.json').is_file():
         raise ValueError('Private seed session has not closed')
+    runtime = source / 'native-runtime-state.json'
+    if runtime.is_file() and 'panic' in str(load('native-runtime-state.json').get('stop_reason', '')).lower():
+        raise ValueError('Private seed ended in an observed native panic')
     integrity = load('integrity.json')
     dev = load('offline-development.json')
     origin = load('android-ufs-overlay.json')

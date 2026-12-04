@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * 8704 MCU SPI6 startup peer, derived from the selected original VLE routines.
- * Only the A0 reset/answer and B1 START phase is implemented. No application
- * KIPC messages, vehicle data, HSM work, or arbitrary acknowledgements.
+ * 8704 MCU SPI6 startup peer from selected VLE routines: A0 reset/answer
+ * and B1 START phases.
  */
 #include "hw/ssi/ssi.h"
 #define TYPE_AUTO9_MCU_SPI "exynos-auto9.mcu-spi6-startup"

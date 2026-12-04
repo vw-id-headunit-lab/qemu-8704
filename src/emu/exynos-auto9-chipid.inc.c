@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Chip identity, not a functional-device success stub. Product ID is specified
- * by Samsung's upstream exynos-chipid driver; revision is an explicit virtual
- * board property. UID is configurable virtual identity, not a physical ECU ID.
+ * Product ID follows the upstream exynos-chipid driver; revision and UID
+ * are configurable virtual-board properties.
  */
 #define TYPE_EXYNOS_AUTO9_CHIPID "exynos-auto9.chipid"
 OBJECT_DECLARE_SIMPLE_TYPE(ExynosAuto9Chipid, EXYNOS_AUTO9_CHIPID)

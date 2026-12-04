@@ -3,13 +3,13 @@
   "assets": {
     "host": {
       "path": "runtime/darwin/gl-host",
-      "sha256": "84feb689843f3fc6e9e5eb026aca673e9e0fa7ca5f105a4b6158618b2cbcb3bb",
-      "bytes": 114904
+      "sha256": "e4a1959f64fdd011025f159ca9003bea32a84bce1c0c5a0e89706f84d26ddc75",
+      "bytes": 138696
     },
     "carrier": {
       "path": "runtime/darwin/qemu-system-aarch64",
-      "sha256": "19f33ea32086ad8aa495705b28855cf6a1ab2e7297ed5ecce38de9d72afe1873",
-      "bytes": 37736384
+      "sha256": "dd18c20fbe8f4eea6d03a0fb4a4c5dcb38c0779a912bb7d6655f459ca518f271",
+      "bytes": 37754576
     },
     "agent": {
       "path": "runtime/guest/hmi-agent",

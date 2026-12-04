@@ -1,11 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Source-bound QNX I2C17 and opt-in original Linux I2C1/5/9/19 AUTO ports.
- * Real QEMU I2C bus, 64-byte FIFOs, per-byte virtual deadlines and GIC IRQ.
- * No native endpoint is attached. Missing peers really NACK, never fake IDs.
- * Virtual cold zeros and 22500ns/byte are declared assumptions, not silicon.
- * Manual/10-bit/high-speed wire modes and physical SCL/clock timing absent.
- * Linux idle1/trailing timing is explicitly inferred from original consumers;
- * the legacy QNX17 status/completion coding remains independent.
+ * QNX I2C17 and opt-in Linux I2C1/5/9/19 AUTO ports. QEMU I2C bus,
+ * 64-byte FIFOs, per-byte virtual deadlines and GIC IRQ. Virtual cold zeros
+ * and 22500ns/byte. Linux idle1/trailing coding is separate from QNX17.
  */
 #include "hw/i2c/i2c.h"
 #define TYPE_EXYNOS_AUTO9_I2C "exynos-auto9.i2c"
@@ -69,8 +65,7 @@ static void exynos_auto9_i2c_finish(ExynosAuto9I2c *s, uint32_t error)
     if (error) { s->regs[0x24 / 4] |= error; }
     else {
         s->completed++; s->regs[0x24 / 4] |= 0x80;
-        /* Original Linux enables trailing bit6 for a final partial RX batch.
-         * Its deadline is assumed to coincide with actual last-byte completion. */
+        /* Original Linux enables trailing bit6 for a final partial RX batch. */
         if (s->linux_port && s->reading && s->rx_num) { s->regs[0x24 / 4] |= 0x40; }
     }
     exynos_auto9_i2c_irq(s);
@@ -142,8 +137,7 @@ static MemTxResult exynos_auto9_i2c_read(void *opaque, hwaddr off,
         *value = s->rx[s->rx_head]; s->rx_head = (s->rx_head + 1) & 63; s->rx_num--;
         exynos_auto9_i2c_irq(s); break;
     case 0x50:
-        /* Original Auto9 Linux SDA completion consumer waits for low4==1.
-         * Explicit virtual idle coding, not recovered silicon FSM states. */
+        /* Original Linux SDA completion waits for low4==1; virtual idle code. */
         *value = s->linux_port ? (s->pending || s->owned ? 0x20000 : 1) :
             (s->pending || s->owned ? 0x20000 : 0) | (s->address_phase ? 1 : 0);
         break;
@@ -179,7 +173,6 @@ static MemTxResult exynos_auto9_i2c_write(void *opaque, hwaddr off,
             /* Original QNX receive arms RUN before enabling RXCHON. */
             s->regs[0] = value; return MEMTX_OK;
         }
-        /* Mid-transaction config changes have unknown physical semantics. */
         return exynos_auto9_i2c_reject(s, off, true);
     }
     if (off == 0x44 && (value & 0x80000000)) {

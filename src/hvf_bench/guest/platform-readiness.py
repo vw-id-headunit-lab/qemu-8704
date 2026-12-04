@@ -1,8 +1,4 @@
-"""Bounded readiness checks, compatible with the firmware Python 2.7 and Python 3.
-
-Only observes the guest's own IPv6 address, registry and original mockup. Empty
-resource collections are valid; a listening socket alone is not readiness.
-"""
+"""Bounded guest address, registry and data-plane readiness checks for firmware Python 2.7/3."""
 from __future__ import print_function
 import os
 import re
@@ -126,7 +122,6 @@ def decode_http(raw):
 
 def get_json(port, path):
     # The firmware Python is also missing _socket. Its shipped curl is complete.
-    # Only fixed local ports/paths are accepted, never user strings in a shell.
     if port not in (80, 7770) or not re.match(r'^/[A-Za-z/]*/?$', path):
         raise ValueError('Unexpected readiness endpoint')
     budget = 2.0 if HTTP_DEADLINE is None else min(2.0, HTTP_DEADLINE - steady_time())
@@ -150,8 +145,6 @@ def check(mode, expected):
         return address_ready()
     if mode == 'registry':
         # Registry has no service document before the first provider registers.
-        # This is ONLY the prerequisite for launching that provider. The later
-        # services gate validates registry JSON plus every required data plane.
         with open('/proc/net/tcp6') as stream:
             return any(len(row) > 3 and row[1] == '00000000000000000000000001000000:0050'
                        and row[3] == '0A' for row in (line.split() for line in stream))
@@ -198,7 +191,6 @@ def wait_ready(mode, expected, pids, timeout, clock=None, sleep=time.sleep,
             raise RuntimeError('required process exited')
         try:
             if checker(mode, expected):
-                # The probe must not outlive its deadline or accept a dying process.
                 if clock() - start > timeout:
                     raise RuntimeError('readiness deadline exceeded')
                 if any(not process_alive(pid) for pid in pids):

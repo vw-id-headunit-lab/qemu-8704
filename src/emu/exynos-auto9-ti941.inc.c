@@ -1,10 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Finite original ti941_iid control endpoint, not a complete TI chip model.
- * Original SHA c652be6e...8567: I2C17/1A, GPIO10830080+4 bit2 PDB,
- * byte pointer SEND, STOP,20ms delay, one-byte RECV. Public TI941AS documents
- * the indirect interface and matching DSI clock setup, not OEM23/24 fields.
- * Explicit virtual-ti941-iid-v1 models an unconnected cable probe only.
- * No video, DSI clock, FPD training, deserializer, HDCP or factory frame.
+ * ti941_iid control endpoint, profile virtual-ti941-iid-v1. Original
+ * c652be6e...8567: I2C17/1A, GPIO10830080+4 bit2 PDB, byte-pointer SEND,
+ * STOP, 20ms delay, one-byte RECV. TI941AS indirect interface and DSI setup.
  */
 #include "hw/i2c/i2c.h"
 #include "qapi/visitor.h"
@@ -47,15 +44,14 @@ static void exynos_auto9_ti941_register_reset(ExynosAuto9Ti941 *s)
     memset(s->bridge_ctl, 0, sizeof(s->bridge_ctl));
     s->dual_ctl2[0] = s->dual_ctl2[1] = 7;
     memset(s->indirect, 0, sizeof(s->indirect));
-    /* These are declared virtual cold values. Only original accesses are
-     * implemented; unspecified silicon/strap defaults are NOT recovered. */
+    /* Declared virtual cold values. */
 }
 static void exynos_auto9_ti941_power_expire(void *opaque)
 {
     ExynosAuto9Ti941 *s = opaque;
     if (s->profile == 1 && s->pdb) {
         s->powered = 1; s->powerups++;
-        qemu_set_irq(s->active_output, 1); /* I2C control interface only. */
+        qemu_set_irq(s->active_output, 1);
     }
 }
 static void exynos_auto9_ti941_probe_expire(void *opaque)
@@ -64,12 +60,8 @@ static void exynos_auto9_ti941_probe_expire(void *opaque)
     if (!s->powered || !s->probe_pending) { return; }
     s->probe_pending = 0;
     if (!s->cable_present) {
-        /* Original153C..1558 recognizes4 as cable absent. This is an
-         * explicit OEM probe hypothesis, NOT a documented TI status field. */
         s->probe_result = 4; s->probe_completions++;
     } else {
-        /* An attached cable is not evidence of trained FPD/DSI. Never
-         * generate the original successful1B signature without a backend. */
         s->probe_result = 0; s->untrained_probes++;
     }
 }
@@ -141,7 +133,7 @@ static bool exynos_auto9_ti941_write_reg(ExynosAuto9Ti941 *s, unsigned reg, uint
             if (reg == 0x4f) { s->bridge_ctl[port] = value; }
             else { s->dual_ctl2[port] = value; }
         }
-        /* 5C forced clock/link request bits are retained, NOT actual lock. */
+        /* Retain 0x5c clock/link request bits. */
         return true;
     case 0x5b: s->dual_ctl1 = value; return true;
     case 0x23: case 0x24:
@@ -207,10 +199,9 @@ static int exynos_auto9_ti941_send(I2CSlave *dev, uint8_t value)
     if (s->phase != 1 || !exynos_auto9_ti941_write_reg(s, s->pointer, value)) { goto nack; }
     s->writes++;
     if (s->history_count < ARRAY_SIZE(s->history)) {
-        /* Preserve port, indirect selector/address and actual accepted byte. */
         s->history[s->history_count++] = (s->port_sel << 24) | (s->indirect_ctl << 16) | (s->pointer << 8) | value;
     } else { s->history_dropped++; }
-    s->phase = 3; /* Finite one-byte writes; no unproved sequential side effects. */
+    s->phase = 3; /* One-byte write transactions. */
     return 0;
 nack:
     s->rejected++; s->nacks++; return 1;

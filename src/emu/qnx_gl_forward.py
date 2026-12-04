@@ -124,11 +124,13 @@ def forward_image(raw,assets,config,*,observe=False,fault_trace=False,control_on
  observer=next(x for x in entries if x['name']==SCRIPT);observer_off,observer_n=struct.unpack_from('<II',raw,observer['pos']+24);observer_original=raw[IMAGEFS+observer_off:IMAGEFS+observer_off+observer_n]
  observer_line=b"\nMEB_QNX_OBSERVE=original-process-v1 LD_PRELOAD=/proc/boot/libmeb-qnx-gl-forward.so qon -d /proc/boot/ksh -c ':' >/tmp/meb-qnx-observer.log 2>&1\n"
  if control_only:observer_line=observer_line.replace(b"original-process-v1",b"original-control-v1")
- observer_first=observer_original.index(b'\n')+1;observer_candidate=observer_original[:observer_first]+observer_line+observer_original[observer_first:] if observe else observer_original;observer_at=append(observer_candidate,4);struct.pack_into('<II',records,observer['pos']-start+24,observer_at,len(observer_candidate))
- observer_receipt=dict(member=SCRIPT,original_sha256=digest(observer_original),modified_sha256=digest(observer_candidate),mode='original-control-v1'if control_only else'original-process-v1',enabled=observe,commands='native original pidin/slog2info/ls from independent QNX ksh process',graphics_source=False)
+ observer_ready=b'    waitfor_ipv6 vlan0\n'
+ if observer_original.count(observer_ready)!=1:raise ValueError('Original QNX IPv6 startup prerequisite changed')
+ observer_candidate=observer_original.replace(observer_ready,observer_ready+observer_line)if observe else observer_original;observer_at=append(observer_candidate,4);struct.pack_into('<II',records,observer['pos']-start+24,observer_at,len(observer_candidate))
+ observer_receipt=dict(member=SCRIPT,original_sha256=digest(observer_original),modified_sha256=digest(observer_candidate),mode='original-control-v1'if control_only else'original-process-v1',enabled=observe,start_after='original waitfor_ipv6 vlan0',commands='native original pidin/slog2info/ls from independent QNX ksh process',graphics_source=False)
 
  port=int(config.splitlines()[0]);assert 1<=port<=65535
- pf=next(x for x in entries if x['name']=='etc/pf/pf_all.conf');pf_off,pf_n=struct.unpack_from('<II',raw,pf['pos']+24);pf_original=raw[IMAGEFS+pf_off:IMAGEFS+pf_off+pf_n];rule=('pass out quick on vlan0 inet6 proto 6 from fd53:7cb8:383:3::73 to fd53:7cb8:383:3::108 port '+str(port)+' keep state\n').encode();anchor=b'pass quick $log_pass on vlan0 inet6 proto 58 icmp6-type { 1, 2 }';assert pf_original.count(anchor)==1
+ pf=next(x for x in entries if x['name']=='etc/pf/pf_all.conf');pf_off,pf_n=struct.unpack_from('<II',raw,pf['pos']+24);pf_original=raw[IMAGEFS+pf_off:IMAGEFS+pf_off+pf_n];rule=('pass out quick on vlan0 inet6 proto 6 from fd53:7cb8:383:3::73 to fd53:7cb8:383:3::f108 port '+str(port)+' keep state\n').encode();anchor=b'pass quick $log_pass on vlan0 inet6 proto 58 icmp6-type { 1, 2 }';assert pf_original.count(anchor)==1
  pf_candidate=pf_original.replace(anchor,rule+anchor);pf_at=append(pf_candidate,4);struct.pack_into('<II',records,pf['pos']-start+24,pf_at,len(pf_candidate));network_policy=dict(member=pf['name'],original_sha256=digest(pf_original),modified_sha256=digest(pf_candidate),exact_rule=rule.decode().strip(),all_original_rules_preserved=True)
  boot=next(x for x in entries if x['name']=='proc/boot/.script')
  boot_off,boot_n=struct.unpack_from('<II',raw,boot['pos']+24);boot_original=raw[IMAGEFS+boot_off:IMAGEFS+boot_off+boot_n]
@@ -171,7 +173,9 @@ def stage_forward(command,output,display_profile):
  from original_8704_vm import ROOT
  from vlm_platform import factory_file
  if display_profile!='iid-arhud'or not offline_bench_hmi.selected()or os.environ.get('OEM_8704_QNX_HUD_STARTUP')or os.environ.get('MEB_QNX_GL_ABI_PROBE'):raise ValueError('Require one private original GTF forward profile')
- state=json.loads((ROOT/'var/hvf/qnx-gl-forward.json').read_text());p=subprocess.run(['ps','-p',str(state['pid']),'-o','command='],capture_output=True,text=True,check=True)
+ state=json.loads((ROOT/'var/hvf/qnx-gl-forward.json').read_text())
+ if state.get('bridge_address')!='fd53:7cb8:383:3::f108':raise ValueError('Private QNX graphics endpoint is not isolated from original VM3')
+ p=subprocess.run(['ps','-p',str(state['pid']),'-o','command='],capture_output=True,text=True,check=True)
  if str(ROOT/'tools/hvf_qnx_gl_forward.py')not in p.stdout:raise ValueError('Forward owner changed')
  port=int(state['relay_port']);token=state['token']
  if not 1<=port<=65535 or len(token)!=32 or any(c not in '0123456789abcdef'for c in token):raise ValueError('Forward config differs')
@@ -183,5 +187,5 @@ def stage_forward(command,output,display_profile):
  candidate,record=forward_image(original.read_bytes(),assets,(str(port)+'\n'+token+'\n').encode(),observe=os.environ.get('MEB_QNX_NATIVE_OBSERVER')in('original-process-v1','original-control-v1'),fault_trace=os.environ.get('MEB_QNX_FAULT_TRACE')=='native-fault-v1',control_only=os.environ.get('MEB_QNX_NATIVE_OBSERVER')=='original-control-v1')
  with p.open('xb')as f:f.write(candidate)
  assert digest(p.read_bytes())==record['private_ifs_sha256']and digest(original.read_bytes())==IFS_SHA
- command[command.index(exact)]=f'loader,file={p},addr=0x91080000,force-raw=on';record.update(profile=FORWARD_PROFILE,private_ifs=str(p),original_ifs=str(original),linux_qemu_pid=state['linux_qemu_pid'],relay_owner=state['pid'],relay_port=port,channel_floor=max(map(int,state['channels']),default=0),host_sha256=digest((ROOT/'runtime/darwin/gl-host').read_bytes()))
+ command[command.index(exact)]=f'loader,file={p},addr=0x91080000,force-raw=on';record.update(profile=FORWARD_PROFILE,private_ifs=str(p),original_ifs=str(original),linux_qemu_pid=state['linux_qemu_pid'],relay_owner=state['pid'],relay_port=port,channel_floor=max(map(int,state['channels']),default=state.get('channel_floor',0)),host_sha256=digest((ROOT/'runtime/darwin/gl-host').read_bytes()))
  (output/'qnx-gl-forward-private.json').write_text(json.dumps(record,indent=2)+'\n');return record

@@ -1,4 +1,3 @@
-# Sourced by the guest bootstrap after the original root and HMI partitions mount.
 WESTON_READY=false
 echo 'VIRTIO_DISPLAY_SETUP_BEGIN'
 $BB modprobe virtio_pci

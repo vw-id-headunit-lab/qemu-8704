@@ -1,3 +1,3 @@
-"""Local HMI bench infrastructure, without firmware or vendor libraries."""
+"""Local HMI bench infrastructure."""
 
 __version__ = "0.1.0"

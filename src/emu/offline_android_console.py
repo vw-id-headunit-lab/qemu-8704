@@ -13,7 +13,7 @@ RESPONSE_TAG = 'original-vm4-tag'
 
 
 def _ramdisk_members(raw):
-    max_bytes=128*1024**2
+    max_bytes=256*1024**2
     if raw[:2]==b'\x1f\x8b':
         with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
             data=stream.read(max_bytes+1)

@@ -110,6 +110,35 @@ def _native_cpu_config(vendor,hcb):
         init_script=VENDOR_INIT_RC,execution_context='u:r:vendor_init:s0',
         kernel_online_mask_written=False,watchdog_changed=False,original_HCB_changed=False)
 
+def handover_boot_hcb(raw,original):
+    import struct
+    from vlm_platform import replace_cbi_record
+    if hashlib.sha256(original).hexdigest()!='cf218e39cb2afc9fd06b009198f53ca41112a12b52a89e1b2a868cf8716a6606':
+        raise ValueError('Original handover configuration differs')
+    start=original.index(b'VDTHYP\0\0')+8
+    reference=parse_dtb(original[start:start+struct.unpack_from('>I',original,start+4)[0]])
+    path='/vlm/hyp/cpus';property='boot-affinity';before=reference[path][property]
+    if before!=b'0\0':raise ValueError('Unexpected original Hypervisor boot affinity')
+    configured={0};owners={}
+    for name,props in reference.items():
+        if not name.endswith('/vcpus')or 'handover-affinity'not in props:continue
+        values=[int(v)for v in props['handover-affinity'].rstrip(b'\0').decode().split(',')]
+        if not values or not all(0<=v<8 for v in values):raise ValueError('Original handover CPU range differs')
+        configured.update(values);owners[name]=values
+    if configured!={0,6,7}:raise ValueError('Original physical handover CPU set differs')
+    after=(','.join(str(v)for v in sorted(configured))).encode()+b'\0'
+    def edit(nodes):
+        if nodes[path].get(property)!=before:raise ValueError('Nested or changed Hypervisor boot affinity')
+        for name in reference:
+            if name.endswith('/vcpus')or name.startswith('/vlm/hyp/property/'):
+                if nodes[name]!=reference[name]:raise ValueError('Original CPU ownership or property permissions changed')
+        nodes[path][property]=after
+    result=replace_cbi_record(raw,b'VDTHYP\0\0',edit)
+    return result,dict(node=path,property=property,before=before.rstrip(b'\0').decode(),after=after.rstrip(b'\0').decode(),
+        handover_owners=owners,operation='Original Hypervisor boots configured physical handover cores through its own PSCI path',
+        original_hcb_sha256=hashlib.sha256(original).hexdigest(),parent_sha256=hashlib.sha256(raw).hexdigest(),derived_sha256=hashlib.sha256(result).hexdigest(),
+        original_file_changed=False,CPU_assignment_changed=False,property_permissions_changed=False,Hypervisor_code_changed=False,guest_kernel_changed=False,guest_ready_state_written=False)
+
 def adapt_ramdisk(original):
     from android_local_shell import _ramdisk_members
     members=_ramdisk_members(original)
@@ -130,7 +159,7 @@ def adapt_ramdisk(original):
     vendor=_source('vendor_a','/etc/init/init.exynosauto9.rc').decode('utf-8')
     needle='    exec_start wait_for_keymaster\n'
     if vendor.count(needle)!=1:raise ValueError('Require exact original keymaster wait site')
-    vendor=vendor.replace(needle,'')
+    if software_keystore_selected():vendor=vendor.replace(needle,'')
     if vendor.count('/vendor/etc/fstab.exynosauto9')!=2:raise ValueError('Unknown vendor mount_all sites')
     vendor=vendor.replace('/vendor/etc/fstab.exynosauto9','/odm/etc/fstab.offline-dev')
     fstab=_unencrypted(_source('vendor_a','/etc/fstab.exynosauto9'))
@@ -167,6 +196,13 @@ def adapt_ramdisk(original):
     init_context=original_label('vendor_a','/etc/init/init.exynosauto9.rc')
     odm_labels['/odm/etc/init']=init_context
     odm_labels[VENDOR_INIT_RC]=init_context
+    from offline_android_graphics import selected as graphics_selected
+    graphics=None
+    if graphics_selected():
+        from offline_android_graphics import plan as graphics_plan,fstab_lines
+        graphics=graphics_plan()
+        fstab=fstab+b'\n'+fstab_lines(graphics)
+        odm_files['fstab.offline-dev']=(fstab,0o644)
     if software_keystore_selected():
         context=original_label('vendor_a','/etc/vintf/manifest.xml')
         odm_labels['/odm/etc/vintf']=context
@@ -204,6 +240,17 @@ def adapt_ramdisk(original):
 on init
     start offline_dev_console
 
+on post-fs-data
+    start offline_dev_power_input
+
+service offline_dev_power_input /system/bin/sh -c "cmd -w settings put global stay_on_while_plugged_in 7 && cmd -w settings put system screen_off_timeout 2147483647 && cmd -w battery set ac 1"
+    class core
+    disabled
+    oneshot
+    user shell
+    group shell log readproc
+    seclabel u:r:shell:s0
+
 service offline_dev_console /system/bin/sh
     class core
     console
@@ -225,17 +272,34 @@ service offline_dev_console /system/bin/sh
         token=b'    setprop sys.offline_development 1\n'
         if services.count(token)!=1:raise ValueError('Require one private development audio marker')
         services=services.replace(token,token+b'    setprop ro.hardware.audio.primary default\n    setprop sys.offline_audio ORIGINAL_DEFAULT_SOFTWARE\n    write /dev/kmsg \"OFFLINE AUDIO: original default software backend\"\n')
+    if graphics is not None:
+        token=b'    setprop sys.offline_development 1\n'
+        if services.count(token)!=1:raise ValueError('Private graphics startup site differs')
+        suffix=graphics.get('driver_suffix','swiftshader')
+        services=services.replace(token,token+('    setprop ro.hardware.egl '+suffix+'\n').encode())
     from vlm_platform import original as platform_original
     vendor_bytes,cpu_online=_native_cpu_config(vendor.encode(),platform_original('hcb/hcb.img').read_bytes())
     from offline_preinit import build
-    preinit,preinit_meta=build({'init.rc':base.encode(),'vendor-init.rc':vendor_bytes,'services.rc':services,'fstab.exynosauto9':fstab,ZYGOTE_RC:zygote},odm_files=odm_files,odm_links={n:t for n,t in links.items()if n!='etc'},odm_labels=odm_labels)
+    private_links={n:t for n,t in links.items()if n!='etc'}
+    preinit,preinit_meta=build({'init.rc':base.encode(),'vendor-init.rc':vendor_bytes,'services.rc':services,'fstab.exynosauto9':fstab,ZYGOTE_RC:zygote},odm_files=odm_files,odm_links=private_links,odm_labels=odm_labels,graphics=graphics,desktop_wakelock=True)
     preinit_meta['asm_sha256']=hashlib.sha256(preinit_meta.pop('asm').encode()).hexdigest()
     if software_keystore_selected():preinit_meta['software_keystore_routing']=software_meta
     from offline_odm_image import empty_ext4
     private_image=empty_ext4()
+    graphics_meta=None
     entries=[('offline-init',preinit,stat.S_IFREG|0o750),('offline-odm.ext4',private_image,stat.S_IFREG|0o600)]
+    early_fstab=fstab
+    if graphics is not None:
+        if graphics['profile']in('mesa-cpu-dualabi-v2','native-metal-owned-ram-v1'):
+            from offline_android_softpipe import images as graphics_images
+            images,graphics_meta=graphics_images()
+            entries.extend((name,data,stat.S_IFREG|0o600)for name,data in images)
+        else:
+            from offline_android_graphics import image as graphics_image
+            graphics_image_bytes,graphics_meta=graphics_image()
+            entries.append(('offline-egl.ext4',graphics_image_bytes,stat.S_IFREG|0o600))
     for name in ('first_stage_ramdisk/fstab.exynosauto9','fstab.exynosauto9'):
-        if name in members:entries.append((name,fstab,stat.S_IFREG|0o644))
+        if name in members:entries.append((name,early_fstab,stat.S_IFREG|0o644))
     cpio=b''.join(_entry(n,b,m,50000+i)for i,(n,b,m)in enumerate(entries))+_entry('TRAILER!!!')
     result=original+gzip.compress(cpio,mtime=0)
     if not _ramdisk_members(result).issuperset(n for n,_,_ in entries):raise ValueError('Derived ramdisk did not roundtrip')
@@ -249,7 +313,8 @@ service offline_dev_console /system/bin/sh
       'native_cpu_online':cpu_online,
       'preinit':preinit_meta,'preinit_interpreter':'No dynamic interpreter; direct Linux syscalls, then exec original /init',
       'fstab_selector':'androidboot.fstab_suffix=offline-dev; /odm/etc/fstab.offline-dev; no mount on immutable vendor files',
-      'odm_original_files_preserved':[n for n in sorted(odm_names)],'odm_original_links_preserved':{n:t for n,t in links.items()if n!='etc'},
+      'odm_original_files_preserved':[n for n in sorted(odm_names)],'odm_original_links_preserved':private_links,
+      'native_graphics':graphics_meta,
       'odm_etc_view':'Original /vendor/odm/etc link replaced in private RAM-backed ext4 by directory containing all four byte-identical originals plus explicit development fstab',
       'guest_selinux_enforcing_changed':False,
       'private_inode_original_selinux_labels':odm_labels,
@@ -267,10 +332,22 @@ def adapt_dtb(raw):
     text=text.replace('loglevel=3','loglevel='+level)
     if any(t.partition('=')[0]in('rdinit','androidboot.init_rc','androidboot.offline_development','androidboot.fstab_suffix')for t in text.split()):raise ValueError('Existing development boot policy')
     text+=' rdinit=/offline-init androidboot.init_rc=/oem/offline-dev/init.rc androidboot.offline_development=1 androidboot.fstab_suffix=offline-dev'
+    changed=['/chosen/bootargs']
+    from offline_android_graphics import selected as software_graphics_selected
+    if software_graphics_selected():
+        path='/G3D1@19700000';gpu=nodes[path]
+        if gpu.get('compatible')!=b'arm,mali\0' or gpu.get('status')!=b'okay\0':
+            raise ValueError('Original Android Mali device differs')
+        gpu['status']=b'disabled\0';changed.append(path+'/status')
+    if software_audio_selected():
+        path='/abox@0x19D40000';audio=nodes[path]
+        if audio.get('compatible')!=b'samsung,abox\0' or audio.get('status')!=b'okay\0':
+            raise ValueError('Original Android ABOX device differs')
+        audio['status']=b'disabled\0';changed.append(path+'/status')
     nodes['/chosen']['bootargs']=text.encode()+b'\0';new=rebuild_fdt(raw,nodes)
     if parse_dtb(new)!=nodes:raise ValueError('Development DT roundtrip failed')
     return new,{'original_sha256':hashlib.sha256(raw).hexdigest(),'derived_sha256':hashlib.sha256(new).hexdigest(),
-      'bootargs_before':old[:-1].decode('ascii'),'bootargs_after':text,'changed_properties':['/chosen/bootargs'],
+      'bootargs_before':old[:-1].decode('ascii'),'bootargs_after':text,'changed_properties':changed,
       'kernel_changed':False,'factory_secure_boot':False,'console_log_level':int(level)}
 
 

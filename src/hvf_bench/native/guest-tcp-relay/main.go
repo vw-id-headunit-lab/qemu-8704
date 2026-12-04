@@ -1,4 +1,3 @@
-// Fixed-target multiplex bridge over one restricted QEMU guestfwd stream.
 package main
 
 import (
@@ -23,7 +22,7 @@ type stringsFlag []string
 func (s *stringsFlag) String() string     { return strings.Join(*s, ",") }
 func (s *stringsFlag) Set(v string) error { *s = append(*s, v); return nil }
 
-// One mux per process/target. No incoming frame can select a host destination.
+// One mux per process and target.
 type mux struct {
 	conn  net.Conn
 	write sync.Mutex

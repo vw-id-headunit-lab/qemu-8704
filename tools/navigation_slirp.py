@@ -1,5 +1,9 @@
 from pathlib import Path
-import ctypes as C,os,select,struct,sys,time
+import ctypes as C,os,select,struct,sys,time,json
+if json.loads(Path(sys.argv[1]).read_bytes()).get('enabled') is False:
+ print('NAVIGATION_OFFLINE_POLICY active; external frames discarded',file=sys.stderr,flush=True)
+ while os.read(0,262144):pass
+ sys.exit(0)
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src/hvf_bench/src'))
 from hmi_bench.navigation_fixture import uplink
 p,_=uplink(sys.argv[1])
